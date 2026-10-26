@@ -1,0 +1,197 @@
+id: 2025-06
+title: Physics (PF) – 2 June 2025
+course: "10060"
+date: 2025-06-02
+duration: 2 hours
+source: docs/exam_sets/10060 Fysik (PG) Physics (PF) 20250602 - Copy.pdf
+notes: Wrong answers do not count negatively. Partially correct multi-answers count positively.
+questions:
+  - n: 2
+    page: 3
+    title: Is the new sample compatible?
+    category: data
+    type: single
+    text: Earlier samples weighed 20.1, 20.2, 20.5 and 19.8 g. A new sample weighs 20.6 g. Can we assume it has the same mass?
+    options: {A: "Yes", B: "Maybe", C: "No"}
+    suggested: [data.compatibility]
+    answer: [A]
+    answer_note: "Based on the 2σ rule: z = |20.6 − 20.15|/0.29 = 1.6 < 2."
+    explanation: The mean is 20.15 g and the sample standard deviation is s = 0.29 g. The new value is 1.6 s from the mean, which is within the usual 2σ band.
+
+  - n: 3
+    page: 4
+    title: Power-law exponent from data
+    category: data
+    type: single
+    text: "k = [1.2, 1.5, 2.2, 2.4, 3.4], T = [2.56, 2.29, 1.89, 1.81, 1.52]. T ∝ k^α. Find α."
+    options: {A: "α = -0.10", B: "α = -0.20", C: "α = -0.30", D: "α = -0.40", E: "α = -0.50", F: "α = -0.60", G: "α = -0.70", H: "α = -0.80", I: "α = -0.90", J: "α = -1.0"}
+    solver: data.regression
+    params: {x: "1.2, 1.5, 2.2, 2.4, 3.4", y: "2.56, 2.29, 1.89, 1.81, 1.52", model: "power law y = c x^alpha"}
+    match: [alpha]
+    answer: [E]
+    explanation: The slope of ln T against ln k is α = −0.50.
+
+  - n: 4
+    page: 5
+    title: Thrown ball meets dropped ball
+    category: kinematics
+    type: single
+    text: A ball is thrown up from the ground at 50 m/s. At the same time a second ball is dropped from 100 m above it. At what height do they meet?
+    options: {A: "17.0 m", B: "28.9 m", C: "36.2 m", D: "36.9 m", E: "49.1 m", F: "52.6 m", G: "53.3 m", H: "80.0 m", I: "80.4 m", J: "97.8 m"}
+    solver: kinematics.meeting_1d
+    params: {x01: 0, v01: 50, a1: -9.82, x02: 100, v02: 0, a2: -9.82}
+    match: [x]
+    answer: [I]
+    explanation: Both balls have the same acceleration, so the gap closes at 50 m/s and they meet at t = 2 s. The height is then 100 − ½·9.82·2² = 80.4 m.
+
+  - n: 5
+    page: 6
+    title: Boat on a river
+    category: kinematics
+    type: single
+    text: A boat with speed v relative to water covers L downstream in time T and upstream in 2T. The river flows at v0. Find v.
+    options: {A: "v = 4*v0", B: "v = 3*v0", C: "v = 2*v0", D: "v = v0", E: "v = v0/2", F: "v = v0/3", G: "v = v0/4"}
+    solver: tools.equation_system
+    params: {equations: "L = (v + v0)*T\nL = (v - v0)*2*T", unknowns: "v, L", positive: true}
+    match: [v]
+    answer: [B]
+    explanation: v + v0 = 2(v − v0) ⇒ v = 3v0.
+
+  - n: 6
+    page: 7
+    title: Diving bird – vertical acceleration
+    category: kinematics
+    type: single
+    text: A bird flies horizontally high up, dives, and then flies horizontally low. Which graph can describe a_y (y up)?
+    options: {A: A, B: B, C: C, D: D, E: E, F: F, G: G, H: H}
+    answer: [C]
+    explanation: v_y goes from 0 to negative and back to 0. So a_y is first negative (it starts falling) and then positive (it stops falling), with a_y = 0 before and after. That is graph C.
+
+  - n: 7
+    page: 8
+    title: Centrifuge radius
+    category: circular
+    type: single
+    text: A centrifuge rotates at 10 000 rpm and the centripetal acceleration at the rim is 8500 g. Find the radius.
+    options: {A: "0.021 mm", B: "7.8 mm", C: "7.6 cm", D: "15.2 cm", E: "30. cm", F: "2.6 m", G: "74. m", H: "0.27 km", I: "0.55 km"}
+    solver: circular.uniform
+    params: {rpm: 10000, a_g: 8500}
+    match: [r]
+    answer: [C]
+    explanation: ω = 1047 rad/s; r = a/ω² = 8500·9.82/1047² = 7.6 cm.
+
+  - n: 8
+    page: 9
+    title: Two stacked blocks – centre-of-mass acceleration
+    category: dynamics
+    type: single
+    text: Two identical 1.0 kg blocks are stacked on a smooth floor (μs = 0.80, μk = 0.50 between them). A 20 N horizontal force pulls the top block. Find the acceleration of the common centre of mass.
+    options: {A: "20. m/s^2", B: "15. m/s^2", C: "12. m/s^2", D: "10. m/s^2", E: "7.0 m/s^2", F: "5.1 m/s^2", G: "2.1 m/s^2", H: "0.18 m/s^2"}
+    solver: dynamics.stacked_blocks
+    params: {m1: 1.0, m2: 1.0, F: 20, mu_s: 0.80, mu_k: 0.50, mu_floor: 0}
+    match: [a_cm]
+    answer: [D]
+    explanation: The only external horizontal force is F, so a_cm = F/(2m) = 10 m/s². This holds even though the top block slips.
+
+  - n: 9
+    page: 10
+    title: Curling stone friction from v–t graph
+    category: dynamics
+    type: single
+    text: A curling stone is pushed and slides until it stops (v–t graph given; it decelerates from about 1.2 m/s to 0 over the last ~10 s). Find μk.
+    options: {A: "μk ≅ 0.01", B: "μk ≅ 0.02", C: "μk ≅ 0.03", D: "μk ≅ 0.04", E: "μk ≅ 0.05", F: "μk ≅ 0.06", G: "μk ≅ 0.07", H: "μk ≅ 0.08", I: "μk ≅ 0.09"}
+    solver: dynamics.friction_from_motion
+    params: {v0: 1.2, d: "", t: 10}
+    match: [mu_k]
+    tol: 0.3
+    answer: [A]
+    explanation: The straight sliding part of the graph has slope ≈ −0.12 m/s², so μk = |a|/g ≈ 0.012.
+
+  - n: 10
+    page: 11
+    title: Pendulum string force at horizontal
+    category: circular
+    type: single
+    text: A pendulum (R = 1.00 m, m = 1.00 kg) starts vertical with horizontal speed 10.0 m/s. Find the string force when the string is horizontal.
+    options: {A: "T = 0.0 N", B: "T = 9.82 N", C: "T = 21.7 N", D: "T = 32.1 N", E: "T = 44.0 N", F: "T = 80.4 N", G: "T = 98.2 N", H: "T = 132. N"}
+    solver: circular.vertical_circle
+    params: {R: 1.0, m: 1.0, v_bottom: 10.0, angle: 90}
+    match: [T]
+    answer: [F]
+    explanation: At the horizontal v² = 100 − 2gR = 80.4 m²/s². Gravity is tangential there, so T = mv²/R = 80.4 N.
+
+  - n: 11
+    page: 12
+    title: Spring between two blocks
+    category: momentum
+    type: single
+    text: Blocks A (2.00 kg) and B (6.00 kg) are pushed apart by a spring from rest. B moves right at 1.00 m/s. Find the speed of A.
+    options: {A: "0 m/s", B: "1 m/s", C: "2 m/s", D: "3 m/s", E: "4 m/s", F: "5 m/s", G: "6 m/s", H: "9 m/s", I: "12 m/s"}
+    solver: momentum.explosion
+    params: {m1: 2.0, m2: 6.0, v2: 1.0}
+    match: [speed1]
+    answer: [D]
+    explanation: 2·v_A = 6·1 ⇒ |v_A| = 3 m/s.
+
+  - n: 12
+    page: 13
+    title: Fusion energy split between helium and neutron
+    category: momentum
+    type: single
+    text: D–T fusion releases 17.6 MeV as kinetic energy shared by a helium ion and a neutron (m_He = 4 m_n), starting from rest. How is the energy shared?
+    options:
+      A: Helium 50 %, neutron 50 %
+      B: Helium 80 %, neutron 20 %
+      C: Helium 25 %, neutron 75 %
+      D: Helium 20 %, neutron 80 %
+      E: Helium 75 %, neutron 25 %
+      F: Helium 65 %, neutron 35 %
+      G: Helium 55 %, neutron 45 %
+    values: {A: "0.50", B: "0.80", C: "0.25", D: "0.20", E: "0.75", F: "0.65", G: "0.55"}
+    solver: momentum.explosion
+    params: {m1: 4, m2: 1}
+    match: [share1]
+    answer: [D]
+    explanation: The momenta are equal and opposite, so K = p²/2m and K_He/K_n = m_n/m_He = 1/4. Helium gets 20 %.
+
+  - n: 13
+    page: 14
+    title: Sliding bowling ball
+    category: rotation
+    type: multi
+    text: A bowling ball is released moving right without rotation on a rough floor (positive rotation clockwise in the figure). Which statements are correct shortly after release?
+    options:
+      A: The acceleration is positive
+      B: The acceleration is negative
+      C: The angular acceleration is positive
+      D: The angular acceleration is negative
+      E: The friction is static friction
+      F: The friction is kinetic friction
+      G: v = +rω holds
+      H: v = −rω holds
+      I: v = ±rω does not hold
+    answer: [B, C, F, I]
+    explanation: The ball slides, so kinetic friction acts at the contact point and points left. This decelerates the ball (a < 0). The same force at the bottom gives a clockwise (positive) torque. Rolling without slipping has not set in yet, so v ≠ ±rω.
+
+  - n: 14
+    page: 15
+    title: Work for the same distance in 3t
+    category: energy
+    type: single
+    text: From rest, work W1 moves a box a distance d in time t on a frictionless floor. What work W2 moves it the same d in time 3t?
+    options: {A: "W2 = W1/81", B: "W2 = W1/9", C: "W2 = W1/3", D: "W2 = W1", E: "W2 = 3*W1", F: "W2 = 9*W1", G: "W2 = 81*W1"}
+    solver: energy.work_ratio_same_distance
+    params: {k: 3}
+    match: [W2]
+    answer: [B]
+    explanation: d = ½(F/m)t² ⇒ F ∝ 1/t², so W = Fd ∝ 1/t² and W2 = W1/9.
+
+  - n: 15
+    page: 16
+    title: Disc dropped on a rotating disc – mechanical energy
+    category: rotation
+    type: single
+    text: A stationary disc falls onto a rotating disc (frictionless bearing) and does not bounce. Friction brings them to a common ω. Which graph could show the total mechanical energy?
+    options: {A: A, B: B, C: C, D: D, E: E, F: F, G: G, H: H}
+    answer: [H]
+    explanation: Energy is constant during free fall, drops suddenly in the inelastic landing, and then decreases while the discs slip. The friction power τ·Δω goes to zero as the relative speed vanishes, so the curve flattens smoothly. That is graph H.

@@ -1,0 +1,171 @@
+id: 2024-05
+title: Physics (PF) – 23 May 2024
+course: "10060"
+date: 2024-05-23
+duration: 2 hours
+source: docs/exam_sets/Exam_Physics_(PF)_Summer_2024.pdf
+notes: Incorrect answers lower the assessment; "Do not know" is neutral.
+questions:
+  - n: 1
+    page: 2
+    title: Stone thrown up – time with uncertainty
+    category: data
+    type: single
+    text: A stone is thrown up from h = 1.60 ± 0.05 m with v0 = 4.20 ± 0.05 m/s; g = 9.82 ± 0.01 m/s² (independent). When does it hit the ground?
+    options: {A: "t = 1.14 ± 0.01 s", B: "t = 0.73 ± 0.21 s", C: "t = 0.66 ± 0.04 s", D: "t = 1.063 ± 0.035 s", E: "t = 1.2 ± 0.3 s", F: "t = -0.286 ± 0.007 s", G: "t = 1.06 ± 0.04 s", H: "t = 0.94 ± 0.08 s", I: "t = 1.141 ± 0.011 s", J: "Do not know"}
+    solver: data.error_propagation
+    params:
+      expr: "(v0 + sqrt(v0^2 + 2*g*h))/g"
+      variables: [{name: h, value: 1.60, unc: 0.05}, {name: v0, value: 4.20, unc: 0.05}, {name: g, value: 9.82, unc: 0.01}]
+    match: [f]
+    answer: [I]
+    explanation: t = (v0 + √(v0² + 2gh))/g = 1.141 s. The contributions δt(h), δt(v0), δt(g) are added in quadrature, giving δt = 0.011 s.
+
+  - n: 2
+    page: 3
+    title: Uncertainty contributions
+    category: data
+    type: multi
+    text: Compare the uncertainty contributions δt(h), δt(v) and δt(g) from the previous question.
+    options: {A: "δt(h) > δt(v)", B: "δt(h) < δt(v)", C: "δt(h) > δt(g)", D: "δt(h) < δt(g)", E: "δt(v) > δt(g)", F: "δt(v) < δt(g)", G: "Do not know"}
+    solver: data.error_propagation
+    params:
+      expr: "(v0 + sqrt(v0^2 + 2*g*h))/g"
+      variables: [{name: h, value: 1.60, unc: 0.05}, {name: v0, value: 4.20, unc: 0.05}, {name: g, value: 9.82, unc: 0.01}]
+    statements: {A: "df_h > df_v0", B: "df_h < df_v0", C: "df_h > df_g", D: "df_h < df_g", E: "df_v0 > df_g", F: "df_v0 < df_g"}
+    answer: [B, C, E]
+    explanation: δt(h) = 0.0071 s, δt(v0) = 0.0081 s, δt(g) = 0.0009 s.
+
+  - n: 3
+    page: 4
+    title: Position from a v–t graph
+    category: kinematics
+    type: single
+    text: v = 4 m/s constant from 0 to 4 s, then increasing linearly to 10 m/s at 10 s. x(0) = 10.0 m. Find x(10 s).
+    options: {A: "x = 30.0 m", B: "x = 33.0 m", C: "x = 38.0 m", D: "x = 45.0 m", E: "x = 47.0 m", F: "x = 51.0 m", G: "x = 58.0 m", H: "x = 60.0 m", I: "x = 68.0 m", J: "Do not know"}
+    solver: kinematics.area_under_vt
+    params: {t: "0, 4, 10", v: "4, 4, 10", x0: 10}
+    match: [x]
+    answer: [I]
+    explanation: x = 10 + 4·4 + ½(4 + 10)·6 = 68 m.
+
+  - n: 4
+    page: 5
+    title: When does the car turn?
+    category: kinematics
+    type: multi
+    text: Six pairs of velocity and acceleration vectors are shown. In which situations does the car turn?
+    options: {A: A, B: B, C: C, D: D, E: E, F: F, G: Do not know}
+    answer: [C, D, E, F]
+    explanation: The car turns whenever a has a component perpendicular to v. In A and B, a is parallel or antiparallel to v, so only the speed changes.
+
+  - n: 5
+    page: 6
+    title: Which throw lands at the red mark?
+    category: kinematics
+    type: single
+    text: Throws with speeds 10, 11, 12 m/s and angles 40°, 50°, 60° are shown. The red mark is at x ≈ 10.6 m. Which throw?
+    options: {A: "10 m/s and 40°", B: "10 m/s and 50°", C: "10 m/s and 60°", D: "11 m/s and 40°", E: "11 m/s and 50°", F: "11 m/s and 60°", G: "12 m/s and 40°", H: "12 m/s and 50°", I: "12 m/s and 60°", J: "Do not know"}
+    suggested: [kinematics.projectile_grid]
+    answer: [F]
+    explanation: R = v0² sin2θ/g. 11 m/s at 60° gives 10.7 m. The 40° and 50° throws at the same speed land together at 12.1 m.
+
+  - n: 6
+    page: 7
+    title: Natural length and time scales
+    category: data
+    type: multi
+    text: Model a = f(m, v, L, g, F). Which are natural scales for length (λ) and time (τ)?
+    options: {A: "λ = v", B: "λ = L", C: "λ = v L", D: "λ = v^2/g", E: "τ = L/g", F: "τ = L/v", G: "τ = v/L", H: "τ = sqrt(m L/F)", I: "Do not know"}
+    values: {A: "v", B: "L", C: "v*L", D: "v^2/g", E: "L/g", F: "L/v", G: "v/L", H: "sqrt(m*L/F)"}
+    solver: data.dimensional_analysis
+    params: {}
+    answer: [B, D, F, H]
+    explanation: Check the units. L and v²/g are lengths; L/v and √(mL/F) are times. v, vL, L/g and v/L have the wrong dimensions.
+
+  - n: 7
+    page: 8
+    title: Force diagram on a smooth incline
+    category: dynamics
+    type: multi
+    text: A box is pulled up a smooth incline by a constant force T. Which of the forces A–G must be in its force diagram?
+    options: {A: A, B: B, C: C, D: D, E: E, F: F, G: G, H: Do not know}
+    answer: [B, D, G]
+    explanation: The forces are the pull along the incline (B), gravity straight down (D) and the normal force perpendicular to the incline (G). There is no friction because the incline is smooth.
+
+  - n: 8
+    page: 9
+    title: Forces on the top box
+    category: dynamics
+    type: single
+    text: Three stacked boxes accelerate together; the middle box is pulled. How many forces act on the top box m1?
+    options: {A: exactly one, B: exactly two, C: exactly three, D: exactly four, E: exactly five, F: exactly six, G: Do not know}
+    answer: [C]
+    explanation: The top box feels gravity, the normal force from m2 and static friction from m2, which is what accelerates it.
+
+  - n: 9
+    page: 10
+    title: Forces on the middle box
+    category: dynamics
+    type: single
+    text: How many forces act on the middle box m2?
+    options: {A: exactly one, B: exactly three, C: exactly three, D: exactly four, E: exactly five, F: exactly six, G: Do not know}
+    answer: [F]
+    explanation: Gravity, the pull F, the normal force and friction from m1, and the normal force and friction from m3 make six forces.
+
+  - n: 10
+    page: 11
+    title: Forces on the bottom box
+    category: dynamics
+    type: single
+    text: How many forces act on the bottom box m3?
+    options: {A: exactly one, B: exactly two, C: exactly three, D: exactly four, E: exactly five, F: exactly six, G: Do not know}
+    answer: [E]
+    explanation: Gravity, the normal force and friction from m2, and the normal force and friction from the ground make five forces.
+
+  - n: 11
+    page: 12
+    title: Velocity of B after a 2D collision
+    category: momentum
+    type: single
+    text: Equal masses A (moving down-right) and B (moving up-right) collide; afterwards A moves up-right. Which figure shows B's velocity after?
+    options: {A: A, B: B, C: C, D: D, E: Do not know}
+    answer: [B]
+    explanation: With equal masses, v_A + v_B = v_A' + v_B'. The vertical components of the initial velocities cancel, so v_B' = (2v_x, 0) − v_A' points down-right, as in figure B.
+
+  - n: 12
+    page: 14
+    title: Pulley angular velocity vs. drop distance
+    category: rotation
+    type: single
+    text: A box falls from rest and spins a massive pulley. Which curve best describes ω(y)?
+    options: {A: A, B: B, C: C, D: D, E: E, F: Do not know}
+    suggested: [dynamics.atwood]
+    answer: [C]
+    explanation: The acceleration is constant, so v = √(2ay) and ω = v/R ∝ √y. That is curve C.
+
+  - n: 13
+    page: 15
+    title: Disc placed on a rotating disc
+    category: rotation
+    type: single
+    text: Disc I1 rotates at ω1. A non-rotating disc I2 is placed on top; they end at ω2 = 3/5 ω1. Find I2.
+    options: {A: "I2 = I1/2", B: "I2 = I1/3", C: "I2 = I1/4", D: "I2 = 2*I1/3", E: "I2 = 3*I1/4", F: "I2 = 2*I1/5", G: "I2 = 3*I1/5", H: "I2 = 4*I1/5", I: "I2 = 5*I1/3", J: "Do not know"}
+    solver: rotation.disc_coupling
+    params: {I1: 1, w1: 1, I2: "", ratio: 0.6}
+    match: [I2_sym]
+    answer: [D]
+    explanation: I1ω1 = (I1 + I2)·(3/5)ω1 ⇒ I2 = (2/3)I1.
+
+  - n: 14
+    page: 16
+    title: Minimum fibre diameter
+    category: circular
+    type: single
+    text: A 50 kg ball on a 1.0 m carbon-fibre line rotates horizontally at 100 m/s. σ_max = 1600 MPa. Minimum diameter?
+    options: {A: "d = 2.0 cm", B: "d = 1.0 cm", C: "d = 0.50 cm", D: "d = 2.0 mm", E: "d = 1.0 mm", F: "d = 0.5 mm", G: "Do not know"}
+    solver: circular.rotating_stress
+    params: {m: 50, R: 1.0, v: 100, sigma_max: 1600}
+    match: [d]
+    answer: [A]
+    explanation: F = mv²/R = 5·10⁵ N; A = F/σ = 3.1·10⁻⁴ m², so d = √(4A/π) = 2.0 cm.
