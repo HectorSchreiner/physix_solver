@@ -22,3 +22,6 @@ uv run pytest -q         # includes every linked exam question
 uv run physix-verify --verbose  # per-question verification report
 ```
 See `AGENTS.md` for the architecture and `.claude/skills/` for the agent workflows.
+
+## Screenshots
+![alt text](image.png)
