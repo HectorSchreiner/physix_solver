@@ -141,7 +141,10 @@ unless an issue asks you to.
 
 ## Workflow
 
-1. Comment on the issue that you take it. Create a branch `topic/<id>` (e.g. `topic/gas`).
-2. Follow the `add-topic` skill.
+Every topic has its own branch on GitHub, `topic/<id>` (e.g. `topic/gas`), created from `main`.
+
+1. Comment on the issue that you take it. `git fetch && git switch topic/<id>` (the branch already exists).
+2. Follow the `add-topic` skill. Commit and push to `topic/<id>` as often as you like.
 3. Run the definition-of-done checklist. Fix until everything passes.
-4. Open a PR titled like the issue, with `Closes #<n>`, the checklist ticked, and how you verified the example answers.
+4. Open a PR from `topic/<id>` into `main`, titled like the issue, with `Closes #<n>`, the checklist
+   ticked, and how you verified the example answers. Merge `main` into your branch first if it moved.
