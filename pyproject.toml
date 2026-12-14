@@ -1,0 +1,36 @@
+[project]
+name = "physix"
+version = "0.1.0"
+description = "Offline, deterministic exam helper for DTU physics (10018 / 10060)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "sympy>=1.13",
+    "numpy>=2.0",
+    "scipy>=1.14",
+    "pint>=0.24",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+physix = "physix.app:main"
+physix-verify = "physix.verify:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    "playwright>=1.66.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/physix"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

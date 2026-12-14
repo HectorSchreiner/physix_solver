@@ -1,0 +1,758 @@
+# Emne 1: Temperatur og varme (University Physics Vol. 2, kap. 1)
+# Kilder: forelæsningsslides efterår 2026, mandagsspor sæt 01 [M01], repetition [M13], torsdag [Th05].
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge eller blokke (ingen escapes).
+
+id: heat
+order: 1
+title: Temperatur og varme
+summary: >-
+  Temperaturskalaer, termisk udvidelse, varme med og uden faseovergang, kalorimetri
+  og de tre måder varme overføres på.
+
+# Fælles størrelser: calc-variabler med samme q er den samme størrelse på tværs af formler.
+# Bruges af opgave-solveren til at kæde formler sammen. const = kendt konstant,
+# material = materialekonstant: regnes kun baglæns fra tal brugeren selv har givet.
+# magnitude = bruges som positiv størrelse i solveren (varme, tid, ΔT …).
+# range = typisk interval i SI; uden for det advarer solveren om en sandsynlig enhedsfejl.
+quantities:
+  - {id: dT, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, magnitude: true}
+  - {id: L, sym: 'L', label: Længde, unit: m}
+  - {id: dL, sym: '\Delta L', label: Længdeændring, unit: m}
+  - {id: A, sym: 'A', label: Areal, unit: 'm²'}
+  - {id: dA, sym: '\Delta A', label: Arealændring, unit: 'm²'}
+  - {id: V, sym: 'V', label: Volumen, unit: 'm³'}
+  - {id: dV, sym: '\Delta V', label: Volumenændring, unit: 'm³'}
+  - {id: alpha, sym: '\alpha', label: Længdeudvidelseskoefficient, unit: 1/K, material: true, range: [1.0e-7, 1.0e-3]}
+  - {id: beta, sym: '\beta', label: Volumenudvidelseskoefficient, unit: 1/K, material: true, range: [1.0e-7, 3.0e-3]}
+  - {id: Q, sym: 'Q', label: Varme, unit: J, magnitude: true}
+  - {id: m, sym: 'm', label: Masse, unit: kg}
+  - id: c
+    sym: 'c'
+    label: Specifik varmekapacitet
+    unit: 'J/(kg·K)'
+    material: true
+    common: [{label: vand, value: '4186'}, {label: aluminium, value: '897'}, {label: ethanol, value: '2450'}]
+    range: [100, 20000]
+  - id: rho
+    sym: '\rho'
+    label: Massefylde (densitet)
+    unit: 'kg/m³'
+    material: true
+    common: [{label: vand, value: '1000 kg/m³'}, {label: is, value: '917 kg/m³'}, {label: aluminium, value: '2700 kg/m³'}, {label: stål, value: '7800 kg/m³'}]
+    range: [0.05, 25000]
+  - {id: T_start, sym: 'T_\text{start}', label: Starttemperatur, unit: K, range: [0, 100000]}
+  - {id: T_end, sym: 'T_\text{slut}', label: Sluttemperatur, unit: K, range: [0, 100000]}
+  - id: L_lat
+    sym: 'L_f,\ L_v'
+    label: Smelte-/fordampningsvarme
+    unit: J/kg
+    material: true
+    common: [{label: smelte is, value: '334 kJ/kg'}, {label: fordampe vand, value: '2260 kJ/kg'}]
+    range: [1000, 20000000]
+  - {id: P, sym: 'P', label: Varmestrøm (varme pr. tid), unit: W, magnitude: true}
+  - {id: t, sym: 't', label: Tid, unit: s, magnitude: true}
+  - {id: k, sym: 'k', label: Varmeledningsevne, unit: 'W/(m·K)', material: true, range: [0.01, 500]}
+  - {id: d, sym: 'd', label: Tykkelse, unit: m}
+  - {id: T_h, sym: 'T_h', label: Temperatur på varm side, unit: K, range: [0, 100000]}
+  - {id: T_c, sym: 'T_c', label: Temperatur på kold side, unit: K, range: [0, 100000]}
+  - {id: e, sym: 'e', label: Emissivitet, unit: '', material: true, range: [0, 1]}
+  - {id: T_body, sym: 'T_1', label: Legemets temperatur, unit: K, range: [0, 100000]}
+  - {id: T_surr, sym: 'T_2', label: Omgivelsernes temperatur, unit: K, range: [0, 100000]}
+  - {id: P_net, sym: 'P_\text{net}', label: Nettoeffekt ved stråling, unit: W}
+  - {id: sigma, sym: '\sigma', label: Stefan–Boltzmanns konstant, unit: 'W/(m²·K⁴)', const: '5.67e-8'}
+  # køleskab (fra 2. hovedsætning) – sidst, så P (varmestrøm) foreslås før P_el for 'kW'
+  - {id: K_R, sym: 'K_R', label: Ydelsesfaktor for køleskab (COP), unit: '', range: [0, 50]}
+  - {id: W, sym: 'W', label: Elektrisk arbejde, unit: J, magnitude: true}
+  - {id: P_el, sym: 'P_\text{el}', label: 'Elektrisk effekt (kompressor, motor)', unit: W, magnitude: true}
+
+# Advarsler i opgave-solveren, når en kombination af størrelser tyder på en forveksling.
+rules:
+  - if_given: [K_R, P]
+    unless_given: [P_el]
+    text: >-
+      Ved et køleskab eller en varmepumpe er den oplyste effekt normalt den elektriske effekt
+      (kompressoren), ikke varmestrømmen. Brug P_el i stedet for P.
+
+groups:
+  - id: temperatur
+    title: Temperatur
+  - id: udvidelse
+    title: Termisk udvidelse
+  - id: varme
+    title: Varme
+  - id: overfoersel
+    title: Varmeoverførsel
+  - id: hjaelp
+    title: Hjælpeformler
+  - id: koeleskab
+    title: Køleskab (fra 2. hovedsætning)
+
+tables:
+  density:
+    title: Massefylde
+    columns: [Stof, 'ρ (kg/m³)']
+    rows:
+      - [Vand, '1000']
+      - [Is, '917']
+      - [Ethanol, '810']
+      - [Kviksølv, '13600']
+      - [Aluminium, '2700']
+      - [Jern / stål, '7800']
+      - [Kobber, '8900']
+  expansion:
+    title: Udvidelseskoefficienter
+    columns: [Materiale, 'α (10⁻⁶ /°C)', 'β (10⁻⁶ /°C)']
+    rows:
+      - [Aluminium, '25', '75']
+      - [Messing, '19', '56']
+      - [Kobber, '17', '51']
+      - [Guld, '14', '42']
+      - [Jern / stål, '12', '35']
+      - [Invar, '0.9', '2.7']
+      - [Bly, '29', '87']
+      - [Sølv, '18', '54']
+      - [Glas (alm.), '9', '27']
+      - [Glas (Pyrex), '3', '9']
+      - [Kvarts, '0.4', '1']
+  specific_heat:
+    title: Specifik varmekapacitet
+    columns: [Stof, 'c (J/(kg·K))']
+    rows:
+      - [Vand (15 °C), '4186']
+      - [Aluminium, '897']
+      - [Ethanol, '2450']
+      - [Glycerin, '2410']
+      - [Benzen, '1740']
+      - [Kviksølv, '139']
+  latent:
+    title: Smelte- og fordampningsvarme
+    columns: [Stof, 'L_f (kJ/kg)', 'Smeltepunkt (°C)', 'L_v (kJ/kg)', 'Kogepunkt (°C)']
+    rows:
+      - [Vand, '334', '0', '2260', '100']
+      - [Aluminium, '399', '659', '10500', '2327']
+      - [Bly, '25', '327', '871', '1750']
+      - [Brint, '58', '−259', '455', '−253']
+      - [Helium, '–', '–', '21', '−269']
+
+formulas:
+  # ------------------------------------------------------------------ Temperatur
+  - id: kelvin
+    group: temperatur
+    name: Kelvin og celsius
+    latex: 'T_K = T_C + 273.15'
+    calc:
+      equation: 'T_K = T_C + 273.15'
+      vars:
+        - {name: T_K, sym: 'T_K', label: Absolut temperatur, unit: K}
+        - {name: T_C, sym: 'T_C', label: Temperatur i celsius, unit: '°C', default: '21'}
+    summary: >-
+      Den absolutte temperatur i kelvin er celsiustemperaturen plus 273,15. Det absolutte
+      nulpunkt er $T = 0\ \mathrm{K}$.
+    symbols:
+      - { sym: 'T_K', name: Absolut temperatur, unit: K }
+      - { sym: 'T_C', name: Temperatur i celsius, unit: °C }
+    use_when:
+      - Du skal bruge en temperatur i en gaslov, Carnot-, entropi- eller strålingsformel – de virker kun i kelvin.
+      - Opgaven giver temperaturer i °C, og formlen indeholder $T$ alene (ikke $\Delta T$).
+    steps:
+      - Se om formlen bruger $T$ eller $\Delta T$.
+      - 'Ved $T$: læg 273,15 til celsiusværdien.'
+      - Ved $\Delta T$ kan du regne direkte i °C – forskellen er den samme.
+    example:
+      text: Luften i et rum er {T_C}. Hvad er temperaturen i kelvin?
+      find: T_K
+      inputs:
+        T_C: {value: '21 °C'}
+
+  - id: zeroth_law
+    group: temperatur
+    name: Termodynamikkens 0. lov
+    latex: 'A \sim C \ \text{og}\ B \sim C \;\Rightarrow\; A \sim B'
+    summary: >-
+      Er to systemer hver i termisk ligevægt med et tredje, er de også i ligevægt med
+      hinanden. Det er derfor et termometer virker: det kommer i ligevægt med det, det måler.
+    symbols:
+      - { sym: '\sim', name: I termisk ligevægt med (samme temperatur), unit: '' }
+    use_when:
+      - Begrebsspørgsmål om termisk ligevægt og termometre.
+      - Du skal argumentere for, at to legemer har samme temperatur uden at røre hinanden.
+    steps:
+      - Find det fælles tredje system (ofte termometeret eller et stort reservoir).
+      - Ligevægt betyder samme temperatur – ikke samme varmeindhold eller energi.
+
+  # ------------------------------------------------------------------ Termisk udvidelse
+  - id: linear_expansion
+    group: udvidelse
+    name: Længdeudvidelse
+    latex: '\Delta L = \alpha\, L\, \Delta T'
+    calc:
+      equation: 'Delta_L = alpha*L*Delta_T'
+      vars:
+        - {name: Delta_L, q: dL, sym: '\Delta L', label: Længdeændring, unit: m}
+        - {name: alpha, q: alpha, sym: '\alpha', label: Længdeudvidelseskoefficient, unit: 1/K, default: '12e-6'}
+        - {name: L, q: L, sym: 'L', label: Oprindelig længde, unit: m, default: '10.0 m'}
+        - {name: Delta_T, q: dT, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '35.0 °C'}
+    summary: >-
+      En stang eller skinne bliver længere, når den opvarmes. Ændringen er proportional med
+      den oprindelige længde og temperaturændringen.
+    symbols:
+      - { sym: '\Delta L', name: Længdeændring, unit: m }
+      - { sym: '\alpha', name: Længdeudvidelseskoefficient, unit: 1/K }
+      - { sym: 'L', name: Oprindelig længde, unit: m }
+      - { sym: '\Delta T', name: Temperaturændring, unit: K }
+    use_when:
+      - Opgaven handler om én dimension – skinner, broer, stænger, ledninger.
+      - Du skal finde et mellemrum (ekspansionsfuge) eller en længdeændring.
+    steps:
+      - Find $\alpha$ for materialet – klik på materialet i eksemplet for at se værdierne.
+      - 'Beregn $\Delta T$ (°C og K giver det samme).'
+      - Gang sammen og omregn til mm, hvis svarmulighederne er i mm.
+    example:
+      text: >-
+        Hvor stort et mellemrum skal der være mellem skinner af {alpha} på {L},
+        hvis de kan blive {Delta_T} varmere end da de blev lagt?
+      find: Delta_L
+      unit: mm
+      inputs:
+        L: {value: '10,0 m'}
+        Delta_T: {value: '35,0 °C'}
+        alpha:
+          choices:
+            - {label: stål, value: '12e-6', hint: 'α = 12·10⁻⁶ /K'}
+            - {label: aluminium, value: '25e-6', hint: 'α = 25·10⁻⁶ /K'}
+            - {label: kobber, value: '17e-6', hint: 'α = 17·10⁻⁶ /K'}
+            - {label: messing, value: '19e-6', hint: 'α = 19·10⁻⁶ /K'}
+            - {label: guld, value: '14e-6', hint: 'α = 14·10⁻⁶ /K'}
+            - {label: sølv, value: '18e-6', hint: 'α = 18·10⁻⁶ /K'}
+            - {label: bly, value: '29e-6', hint: 'α = 29·10⁻⁶ /K'}
+            - {label: invar, value: '0.9e-6', hint: 'α = 0,9·10⁻⁶ /K'}
+            - {label: glas, value: '9e-6', hint: 'α = 9·10⁻⁶ /K'}
+            - {label: pyrexglas, value: '3e-6', hint: 'α = 3·10⁻⁶ /K'}
+            - {label: kvarts, value: '0.4e-6', hint: 'α = 0,4·10⁻⁶ /K'}
+    table: expansion
+
+  - id: area_expansion
+    group: udvidelse
+    name: Arealudvidelse
+    latex: '\Delta A = 2\alpha\, A\, \Delta T'
+    calc:
+      equation: 'Delta_A = 2*alpha*A*Delta_T'
+      vars:
+        - {name: Delta_A, q: dA, sym: '\Delta A', label: Arealændring, unit: 'm²'}
+        - {name: alpha, q: alpha, sym: '\alpha', label: Længdeudvidelseskoefficient, unit: 1/K, default: '17e-6'}
+        - {name: A, q: A, sym: 'A', label: Oprindeligt areal, unit: 'm²', default: '3.14e-4 m²'}
+        - {name: Delta_T, q: dT, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '100 K'}
+    summary: >-
+      En plade udvider sig i to retninger, så koefficienten bliver $2\alpha$. Et hul i
+      pladen udvider sig, som om det var lavet af materialet.
+    symbols:
+      - { sym: '\Delta A', name: Arealændring, unit: 'm²' }
+      - { sym: '\alpha', name: Længdeudvidelseskoefficient, unit: 1/K }
+      - { sym: 'A', name: Oprindeligt areal, unit: 'm²' }
+      - { sym: '\Delta T', name: Temperaturændring, unit: K }
+    use_when:
+      - Plader, huller i plader, overflader.
+      - Spørgsmål om et hul bliver større eller mindre ved opvarmning.
+    steps:
+      - Beregn det oprindelige areal (for et hul $A = \pi r^2$).
+      - Brug $2\alpha$ – ikke $\alpha$.
+    example:
+      text: >-
+        Et hul med arealet {A} i en plade af {alpha} opvarmes {Delta_T}.
+        Hvor meget vokser hullets areal?
+      find: Delta_A
+      unit: mm²
+      inputs:
+        A: {value: '3,14 cm²'}
+        Delta_T: {value: '100 K'}
+        alpha:
+          default: kobber
+          choices:
+            - {label: stål, value: '12e-6', hint: 'α = 12·10⁻⁶ /K'}
+            - {label: aluminium, value: '25e-6', hint: 'α = 25·10⁻⁶ /K'}
+            - {label: kobber, value: '17e-6', hint: 'α = 17·10⁻⁶ /K'}
+            - {label: messing, value: '19e-6', hint: 'α = 19·10⁻⁶ /K'}
+            - {label: guld, value: '14e-6', hint: 'α = 14·10⁻⁶ /K'}
+            - {label: sølv, value: '18e-6', hint: 'α = 18·10⁻⁶ /K'}
+            - {label: bly, value: '29e-6', hint: 'α = 29·10⁻⁶ /K'}
+            - {label: invar, value: '0.9e-6', hint: 'α = 0,9·10⁻⁶ /K'}
+            - {label: glas, value: '9e-6', hint: 'α = 9·10⁻⁶ /K'}
+            - {label: pyrexglas, value: '3e-6', hint: 'α = 3·10⁻⁶ /K'}
+            - {label: kvarts, value: '0.4e-6', hint: 'α = 0,4·10⁻⁶ /K'}
+    table: expansion
+
+  - id: volume_expansion
+    group: udvidelse
+    name: Volumenudvidelse
+    latex: '\Delta V = \beta\, V\, \Delta T, \qquad \beta \approx 3\alpha'
+    calc:
+      equation: 'Delta_V = beta*V*Delta_T'
+      vars:
+        - {name: Delta_V, q: dV, sym: '\Delta V', label: Volumenændring, unit: 'm³'}
+        - {name: beta, q: beta, sym: '\beta', label: Volumenudvidelseskoefficient, unit: 1/K, default: '75e-6'}
+        - {name: V, q: V, sym: 'V', label: Oprindeligt volumen, unit: 'm³', default: '0.500 L'}
+        - {name: Delta_T, q: dT, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '60 K'}
+    summary: >-
+      Væsker og faste stoffer udvider sig i alle tre retninger. For faste stoffer er
+      volumenkoefficienten cirka tre gange længdekoefficienten.
+    symbols:
+      - { sym: '\Delta V', name: Volumenændring, unit: 'm³' }
+      - { sym: '\beta', name: Volumenudvidelseskoefficient, unit: 1/K }
+      - { sym: 'V', name: Oprindeligt volumen, unit: 'm³' }
+      - { sym: '\Delta T', name: Temperaturændring, unit: K }
+    use_when:
+      - Væsker i beholdere, tanke der løber over ved opvarmning.
+      - Du kender kun $\alpha$ for et fast stof og skal bruge volumenændringen.
+    steps:
+      - Find $\beta$ (eller brug $3\alpha$ for et fast stof).
+      - 'Omregn volumen til m³ (1 L = $10^{-3}$ m³).'
+      - 'Ved væske i en beholder: beregn begges udvidelse og træk dem fra hinanden.'
+    example:
+      text: >-
+        En dåse af {beta} med volumenet {V} opvarmes {Delta_T}.
+        Hvor meget vokser dåsens volumen?
+      find: Delta_V
+      unit: mL
+      inputs:
+        V: {value: '0,500 L'}
+        Delta_T: {value: '60 K'}
+        beta:
+          choices:
+            - {label: aluminium, value: '75e-6', hint: 'β = 75·10⁻⁶ /K'}
+            - {label: stål, value: '35e-6', hint: 'β = 35·10⁻⁶ /K'}
+            - {label: kobber, value: '51e-6', hint: 'β = 51·10⁻⁶ /K'}
+            - {label: messing, value: '56e-6', hint: 'β = 56·10⁻⁶ /K'}
+            - {label: bly, value: '87e-6', hint: 'β = 87·10⁻⁶ /K'}
+            - {label: glas, value: '27e-6', hint: 'β = 27·10⁻⁶ /K'}
+            - {label: pyrexglas, value: '9e-6', hint: 'β = 9·10⁻⁶ /K'}
+    table: expansion
+
+  # ------------------------------------------------------------------ Varme
+  - id: heat_capacity
+    group: varme
+    name: Varme uden faseovergang
+    latex: 'Q = m\,c\,\Delta T = n\,C\,\Delta T'
+    calc:
+      equation: 'Q = m*c*Delta_T'
+      vars:
+        - {name: Q, q: Q, sym: 'Q', label: Tilført varme, unit: J}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '0.250 kg'}
+        - {name: c, q: c, sym: 'c', label: Specifik varmekapacitet, unit: 'J/(kg·K)', default: '4186'}
+        - {name: Delta_T, q: dT, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '80 °C'}
+    summary: >-
+      Den varme, der skal til for at ændre temperaturen af et stof, så længe det ikke skifter
+      fase. $c$ er pr. kg, $C$ er pr. mol.
+    symbols:
+      - { sym: 'Q', name: Tilført varme, unit: J }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'c', name: Specifik varmekapacitet, unit: 'J/(kg·K)' }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'C', name: Molær varmekapacitet, unit: 'J/(mol·K)' }
+      - { sym: '\Delta T', name: Temperaturændring, unit: K }
+    use_when:
+      - Opvarmning eller afkøling inden for én fase (fx vand fra 20 °C til 80 °C).
+      - Hældningen på en T–Q-graf er $1/(mc)$.
+    steps:
+      - Tjek at der ingen faseovergang sker i temperaturintervallet.
+      - Find $c$ for stoffet – klik på stoffet i eksemplet for at se værdierne.
+      - '$Q > 0$ betyder tilført varme, $Q < 0$ afgivet varme.'
+    example:
+      text: Hvor meget varme skal der til for at opvarme {m} {c} med {Delta_T}?
+      find: Q
+      unit: kJ
+      inputs:
+        m: {value: '0,250 kg'}
+        Delta_T: {value: '80 °C'}
+        c:
+          choices:
+            - {label: vand, value: '4186', hint: 'c = 4186 J/(kg·K)'}
+            - {label: aluminium, value: '897', hint: 'c = 897 J/(kg·K)'}
+            - {label: ethanol, value: '2450', hint: 'c = 2450 J/(kg·K)'}
+            - {label: glycerin, value: '2410', hint: 'c = 2410 J/(kg·K)'}
+            - {label: benzen, value: '1740', hint: 'c = 1740 J/(kg·K)'}
+            - {label: kviksølv, value: '139', hint: 'c = 139 J/(kg·K)'}
+    table: specific_heat
+
+  - id: latent_heat
+    group: varme
+    name: Varme ved faseovergang
+    latex: 'Q = \pm\, m\,L'
+    calc:
+      equation: 'Q = m*L'
+      vars:
+        - {name: Q, q: Q, sym: 'Q', label: Varme, unit: J}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '50 g'}
+        - {name: L, q: L_lat, sym: 'L', label: Smelte- eller fordampningsvarme, unit: J/kg, default: '334 kJ/kg'}
+    summary: >-
+      Ved smeltning eller fordampning går al varmen til at ændre tilstandsform, og
+      temperaturen står stille. Plus når stoffet smelter/fordamper, minus når det størkner/fortætter.
+    symbols:
+      - { sym: 'Q', name: Varme, unit: J }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'L_f', name: Smeltevarme, unit: J/kg }
+      - { sym: 'L_v', name: Fordampningsvarme, unit: J/kg }
+    use_when:
+      - Is smelter, vand koger, damp fortætter.
+      - Det vandrette stykke på en T–Q-graf.
+    steps:
+      - Afgør om det er smeltning ($L_f$) eller fordampning ($L_v$).
+      - Omregn $L$ fra kJ/kg til J/kg.
+      - Skal stoffet også varmes op før eller efter, lægges $mc\Delta T$-led til.
+    example:
+      text: Hvor meget varme skal der til for at {L} med massen {m} ved smelte- eller kogepunktet?
+      find: Q
+      unit: kJ
+      inputs:
+        m: {value: '50 g'}
+        L:
+          choices:
+            - {label: smelte is, value: '334 kJ/kg', hint: 'L_f = 334 kJ/kg'}
+            - {label: fordampe vand, value: '2260 kJ/kg', hint: 'L_v = 2260 kJ/kg'}
+            - {label: smelte aluminium, value: '399 kJ/kg', hint: 'L_f = 399 kJ/kg'}
+            - {label: fordampe aluminium, value: '10500 kJ/kg', hint: 'L_v = 10500 kJ/kg'}
+            - {label: smelte bly, value: '25 kJ/kg', hint: 'L_f = 25 kJ/kg'}
+            - {label: fordampe bly, value: '871 kJ/kg', hint: 'L_v = 871 kJ/kg'}
+            - {label: smelte brint, value: '58 kJ/kg', hint: 'L_f = 58 kJ/kg'}
+            - {label: fordampe brint, value: '455 kJ/kg', hint: 'L_v = 455 kJ/kg'}
+            - {label: fordampe helium, value: '21 kJ/kg', hint: 'L_v = 21 kJ/kg'}
+    table: latent
+
+  - id: calorimetry
+    group: varme
+    name: Kalorimetri
+    latex: 'Q_\text{hot} + Q_\text{cold} = 0'
+    calc:
+      equation: 'm_1*c_1*(T_f - T_1) + m_2*c_2*(T_f - T_2) = 0'
+      vars:
+        - {name: T_f, sym: 'T_f', label: Fælles sluttemperatur, unit: K}
+        - {name: m_1, sym: 'm_1', label: Masse af del 1, unit: kg, default: '0.500 kg'}
+        - {name: c_1, sym: 'c_1', label: Specifik varmekapacitet af del 1, unit: 'J/(kg·K)', default: '897'}
+        - {name: T_1, sym: 'T_1', label: Starttemperatur af del 1, unit: K, default: '150 °C'}
+        - {name: m_2, sym: 'm_2', label: Masse af del 2, unit: kg, default: '0.250 kg'}
+        - {name: c_2, sym: 'c_2', label: Specifik varmekapacitet af del 2, unit: 'J/(kg·K)', default: '4186'}
+        - {name: T_2, sym: 'T_2', label: Starttemperatur af del 2, unit: K, default: '20.0 °C'}
+    summary: >-
+      I et varmeisoleret system er summen af al udvekslet varme nul: det, de varme dele
+      afgiver, optager de kolde dele. Bruges til at finde en fælles sluttemperatur.
+    symbols:
+      - { sym: 'Q_\text{hot}', name: Varme afgivet af de varme dele (negativ), unit: J }
+      - { sym: 'Q_\text{cold}', name: Varme optaget af de kolde dele (positiv), unit: J }
+      - { sym: 'T_f', name: Fælles sluttemperatur, unit: K }
+    use_when:
+      - To eller flere ting blandes eller bringes i kontakt og ender ved samme temperatur.
+      - Isterninger i en drink, metal i vand, en varm pande med koldt vand.
+    steps:
+      - 'Skriv $Q = mc(T_f - T_\text{start})$ for hver del – samme $T_f$ i alle led.'
+      - Sæt summen lig nul og isolér $T_f$.
+      - Indgår is, så tjek først om der er varme nok til at smelte den helt.
+    example:
+      text: >-
+        {m_2} vand ved {T_2} hældes i en pande af {c_1} på {m_1} ved {T_1}.
+        Hvad er sluttemperaturen, når intet vand fordamper?
+      find: T_f
+      unit: °C
+      inputs:
+        m_2: {value: '0,250 kg'}
+        T_2: {value: '20,0 °C'}
+        m_1: {value: '0,500 kg'}
+        T_1: {value: '150 °C'}
+        c_1:
+          default: aluminium
+          choices:
+            - {label: vand, value: '4186', hint: 'c = 4186 J/(kg·K)'}
+            - {label: aluminium, value: '897', hint: 'c = 897 J/(kg·K)'}
+            - {label: ethanol, value: '2450', hint: 'c = 2450 J/(kg·K)'}
+            - {label: glycerin, value: '2410', hint: 'c = 2410 J/(kg·K)'}
+            - {label: benzen, value: '1740', hint: 'c = 1740 J/(kg·K)'}
+            - {label: kviksølv, value: '139', hint: 'c = 139 J/(kg·K)'}
+    table: specific_heat
+
+  - id: heat_total
+    group: varme
+    name: Temperaturændring og faseovergang
+    latex: 'Q = m\,c\,\Delta T + m\,L'
+    calc:
+      equation: 'Q = m*c*Delta_T + m*L'
+      vars:
+        - {name: Q, q: Q, sym: 'Q', label: Samlet varme, unit: J}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '1,00 kg'}
+        - {name: c, q: c, sym: 'c', label: Specifik varmekapacitet, unit: 'J/(kg·K)', default: '4186'}
+        - {name: Delta_T, q: dT, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '20 K'}
+        - {name: L, q: L_lat, sym: 'L', label: Smelte- eller fordampningsvarme, unit: J/kg, default: '334 kJ/kg'}
+    summary: >-
+      Skal et stof både varmes op (eller køles ned) og skifte fase, lægges de to varmer sammen.
+      Fx at fryse vand fra 20 °C: først køles det til 0 °C, så fryser det.
+    symbols:
+      - { sym: 'Q', name: Samlet varme (som positiv størrelse), unit: J }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'c', name: Specifik varmekapacitet, unit: 'J/(kg·K)' }
+      - { sym: '\Delta T', name: Temperaturændring op til faseovergangen, unit: K }
+      - { sym: 'L', name: Smelte- eller fordampningsvarme, unit: J/kg }
+    use_when:
+      - Is ved −10 °C smeltes til vand, vand ved 20 °C fryses, vand koges helt væk.
+      - Opgaven nævner både en temperatur og smelte-/fordampningsvarme.
+    steps:
+      - 'Del processen op: opvarm/afkøl til fasegrænsen ($mc\Delta T$), skift fase ($mL$).'
+      - Brug størrelser (positive tal) for begge led og læg dem sammen.
+      - 'Går processen videre efter faseovergangen (fx is der køles yderligere), kommer endnu et $mc\Delta T$-led til.'
+    example:
+      text: >-
+        Hvor meget varme skal der fjernes for at køle {m} vand {Delta_T} ned til 0 °C og fryse det helt?
+      find: Q
+      unit: kJ
+      inputs:
+        m: {value: '1,00 kg'}
+        Delta_T: {value: '20 K'}
+
+  # ------------------------------------------------------------------ Varmeoverførsel
+  - id: heat_rate
+    group: overfoersel
+    name: Varmestrøm
+    latex: 'P = \frac{dQ}{dt}'
+    calc:
+      equation: 'P = Q/t'
+      vars:
+        - {name: P, q: P, sym: 'P', label: Varmestrøm, unit: W}
+        - {name: Q, q: Q, sym: 'Q', label: Varme, unit: J, default: '83.7 kJ'}
+        - {name: t, q: t, sym: 't', label: Tid, unit: s, default: '2.00 min'}
+    summary: >-
+      Varmestrømmen er den varme, der overføres pr. tid. Den måles i watt, ligesom
+      effekt. Varme overføres ved ledning, konvektion og stråling.
+    symbols:
+      - { sym: 'P', name: Varmestrøm (effekt), unit: W }
+      - { sym: 'Q', name: Varme, unit: J }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - Du skal finde, hvor lang tid en opvarmning tager med en given effekt (fx en kedel).
+      - Du kender en varmestrøm og skal finde den samlede varme over en periode.
+    steps:
+      - Beregn den nødvendige varme $Q$ med $mc\Delta T$ og/eller $mL$.
+      - 'Ved konstant effekt: $t = Q/P$.'
+    example:
+      text: En kedel skal levere {Q} på {t}. Hvilken effekt kræver det?
+      find: P
+      unit: W
+      inputs:
+        Q: {value: '83,7 kJ'}
+        t: {value: '2,00 min'}
+
+  - id: conduction
+    group: overfoersel
+    name: Varmeledning
+    latex: 'P = \frac{k\,A\,(T_h - T_c)}{d}'
+    calc:
+      equation: 'P = k*A*(T_h - T_c)/d'
+      vars:
+        - {name: P, q: P, sym: 'P', label: Varmestrøm, unit: W}
+        - {name: k, q: k, sym: 'k', label: Varmeledningsevne, unit: 'W/(m·K)', default: '0.84'}
+        - {name: A, q: A, sym: 'A', label: Areal, unit: 'm²', default: '1.50 m²'}
+        - {name: T_h, q: T_h, sym: 'T_h', label: Temperatur på den varme side, unit: K, default: '20 °C'}
+        - {name: T_c, q: T_c, sym: 'T_c', label: Temperatur på den kolde side, unit: K, default: '0 °C'}
+        - {name: d, q: d, sym: 'd', label: Tykkelse, unit: m, default: '4.0 mm'}
+    summary: >-
+      Varme ledes gennem et materiale fra den varme til den kolde side. Strømmen vokser med
+      areal og temperaturforskel og falder med tykkelsen.
+    symbols:
+      - { sym: 'P', name: Varmestrøm, unit: W }
+      - { sym: 'k', name: Varmeledningsevne, unit: 'W/(m·K)' }
+      - { sym: 'A', name: Areal, unit: 'm²' }
+      - { sym: 'T_h,\ T_c', name: Varm og kold side, unit: K }
+      - { sym: 'd', name: Tykkelse, unit: m }
+    use_when:
+      - Varmetab gennem vægge, vinduer, isolering, stænger.
+      - Opgaven giver tykkelse og varmeledningsevne.
+    steps:
+      - Omregn tykkelsen til meter (4 mm = 0,004 m).
+      - Temperaturforskellen må gerne regnes i °C.
+      - Sæt ind; doblet tykkelse giver halv varmestrøm.
+    example:
+      text: >-
+        Hvor meget varme ledes gennem en plade af {k} med arealet {A} og tykkelsen {d},
+        når der er {T_h} på den ene side og {T_c} på den anden?
+      find: P
+      unit: kW
+      inputs:
+        A: {value: '1,50 m²'}
+        d: {value: '4,0 mm'}
+        T_h: {value: '20 °C'}
+        T_c: {value: '0 °C'}
+        k:
+          choices:
+            - {label: glas, value: '0.84', hint: 'k = 0,84 W/(m·K)'}
+            - {label: stål, value: '50.2', hint: 'k = 50,2 W/(m·K)'}
+            - {label: aluminium, value: '220', hint: 'k = 220 W/(m·K)'}
+            - {label: kobber, value: '386', hint: 'k = 386 W/(m·K)'}
+
+  - id: radiation
+    group: overfoersel
+    name: Varmestråling
+    latex: 'P_\text{net} = \sigma\, e\, A\,\left(T_2^4 - T_1^4\right)'
+    calc:
+      equation: 'P_net = sigma*e*A*(T_2**4 - T_1**4)'
+      vars:
+        - {name: P_net, q: P_net, sym: 'P_\text{net}', label: Nettoeffekt, unit: W}
+        - {name: sigma, q: sigma, sym: '\sigma', label: Stefan–Boltzmanns konstant, unit: 'W/(m²·K⁴)', default: '5.67e-8'}
+        - {name: e, q: e, sym: 'e', label: Emissivitet, unit: '', default: '0.97'}
+        - {name: A, q: A, sym: 'A', label: Overfladeareal, unit: 'm²', default: '1.50 m²'}
+        - {name: T_1, q: T_body, sym: 'T_1', label: Legemets temperatur, unit: K, default: '33.0 °C'}
+        - {name: T_2, q: T_surr, sym: 'T_2', label: Omgivelsernes temperatur, unit: K, default: '22.0 °C'}
+    summary: >-
+      Alle legemer udsender varmestråling. Nettoeffekten afhænger af forskellen mellem
+      fjerdepotenserne af omgivelsernes ($T_2$) og legemets ($T_1$) temperatur.
+    symbols:
+      - { sym: 'P_\text{net}', name: Nettoeffekt optaget ved stråling, unit: W }
+      - { sym: '\sigma', name: 'Stefan–Boltzmanns konstant, 5,67·10⁻⁸', unit: 'W/(m²·K⁴)' }
+      - { sym: 'e', name: Emissivitet (0–1), unit: '' }
+      - { sym: 'A', name: Overfladeareal, unit: 'm²' }
+      - { sym: 'T_1', name: Legemets temperatur, unit: K }
+      - { sym: 'T_2', name: Omgivelsernes temperatur, unit: K }
+    use_when:
+      - Et legeme taber eller modtager varme fra omgivelserne uden kontakt (person i et rum, solpanel, glødetråd).
+      - Opgaven giver emissivitet og overfladeareal.
+    steps:
+      - Omregn **begge** temperaturer til kelvin.
+      - Opløft hver til fjerde potens, og træk fra – ikke omvendt.
+      - Negativ $P_\text{net}$ betyder, at legemet taber varme.
+    example:
+      text: >-
+        En nøgen person med hudtemperaturen {T_1}, emissiviteten {e} og overfladearealet {A}
+        står i et mørkt rum ved {T_2}. Hvad er nettovarmestrømmen ved stråling?
+      find: P_net
+      unit: W
+      inputs:
+        T_1: {value: '33,0 °C'}
+        e: {value: '0,97'}
+        A: {value: '1,50 m²'}
+        T_2: {value: '22,0 °C'}
+  # ------------------------------------------------------------------ Hjælpeformler
+  - id: density
+    group: hjaelp
+    name: Masse fra volumen
+    latex: 'm = \rho\, V'
+    calc:
+      equation: 'm = rho*V'
+      vars:
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg}
+        - {name: rho, q: rho, sym: '\rho', label: Massefylde, unit: 'kg/m³', default: '1000 kg/m³'}
+        - {name: V, q: V, sym: 'V', label: Volumen, unit: 'm³', default: '2,3 L'}
+    summary: >-
+      Opgaver giver ofte et volumen (fx "2,3 L vand"), men varmeformlerne skal bruge massen.
+      Massen er massefylden gange volumenet.
+    symbols:
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: '\rho', name: Massefylde (densitet), unit: 'kg/m³' }
+      - { sym: 'V', name: Volumen, unit: 'm³' }
+    use_when:
+      - Opgaven giver liter eller m³, og du skal bruge massen i $Q = mc\Delta T$ eller $Q = mL$.
+    steps:
+      - 'Omregn volumenet til m³: 1 L = $10^{-3}$ m³.'
+      - 'For vand er $\rho = 1000$ kg/m³, så 1 L vand vejer 1 kg.'
+    example:
+      text: Hvad er massen af {V} {rho}?
+      find: m
+      unit: kg
+      inputs:
+        V: {value: '2,3 L'}
+        rho:
+          choices:
+            - {label: vand, value: '1000 kg/m³', hint: 'ρ = 1000 kg/m³'}
+            - {label: is, value: '917 kg/m³', hint: 'ρ = 917 kg/m³'}
+            - {label: ethanol, value: '810 kg/m³', hint: 'ρ = 810 kg/m³'}
+            - {label: kviksølv, value: '13600 kg/m³', hint: 'ρ = 13600 kg/m³'}
+            - {label: aluminium, value: '2700 kg/m³', hint: 'ρ = 2700 kg/m³'}
+            - {label: stål, value: '7800 kg/m³', hint: 'ρ = 7800 kg/m³'}
+            - {label: kobber, value: '8900 kg/m³', hint: 'ρ = 8900 kg/m³'}
+    table: density
+
+  - id: temperature_change
+    group: hjaelp
+    name: Temperaturændring
+    latex: '\Delta T = T_\text{slut} - T_\text{start}'
+    calc:
+      equation: 'Delta_T = T_end - T_start'
+      vars:
+        - {name: Delta_T, q: dT, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true}
+        - {name: T_end, q: T_end, sym: 'T_\text{slut}', label: Sluttemperatur, unit: K, default: '100 °C'}
+        - {name: T_start, q: T_start, sym: 'T_\text{start}', label: Starttemperatur, unit: K, default: '15 °C'}
+    summary: >-
+      $\Delta T$ er forskellen mellem slut- og starttemperaturen – ikke en temperatur i sig selv.
+      Koges vand fra 15 °C, er $\Delta T = 100 - 15 = 85$ K.
+    symbols:
+      - { sym: '\Delta T', name: Temperaturændring, unit: K }
+      - { sym: 'T_\text{slut}', name: Sluttemperatur, unit: K }
+      - { sym: 'T_\text{start}', name: Starttemperatur, unit: K }
+    use_when:
+      - Opgaven giver en start- og en sluttemperatur, og formlen skal bruge $\Delta T$.
+      - '"Koge vandet" betyder opvarme det til 100 °C; "fryse" betyder køle det til 0 °C.'
+    steps:
+      - Træk starttemperaturen fra sluttemperaturen.
+      - Forskellen er den samme i °C og K – læg ikke 273,15 til.
+    example:
+      text: Vand opvarmes fra {T_start} til {T_end}. Hvad er temperaturændringen?
+      find: Delta_T
+      unit: K
+      inputs:
+        T_start: {value: '15 °C'}
+        T_end: {value: '100 °C'}
+
+  # ------------------------------------------------------------------ Køleskab
+  - id: fridge_cop
+    group: koeleskab
+    name: Køleskabets ydelsesfaktor
+    latex: 'K_R = \frac{Q_c}{W}'
+    calc:
+      equation: 'K_R = Q/W'
+      vars:
+        - {name: K_R, q: K_R, sym: 'K_R', label: Ydelsesfaktor, unit: '', default: '2,50'}
+        - {name: Q, q: Q, sym: 'Q_c', label: Varme fjernet fra det kolde, unit: J, default: '418 kJ'}
+        - {name: W, q: W, sym: 'W', label: Elektrisk arbejde, unit: J}
+    summary: >-
+      Et køleskab bruger elektrisk arbejde $W$ til at fjerne varmen $Q_c$ fra det kolde rum.
+      Ydelsesfaktoren (COP) fortæller, hvor mange joule varme der fjernes pr. joule strøm.
+    symbols:
+      - { sym: 'K_R', name: Ydelsesfaktor (COP), unit: '' }
+      - { sym: 'Q_c', name: Varme fjernet fra det kolde, unit: J }
+      - { sym: 'W', name: Elektrisk arbejde, unit: J }
+    use_when:
+      - Et køleskab eller en fryser skal fjerne en bestemt mængde varme.
+      - Opgaven giver en ydelsesfaktor eller COP.
+    steps:
+      - Find den varme, der skal fjernes (fx $mc\Delta T + mL_f$).
+      - 'Arbejdet er $W = Q_c / K_R$ – mindre end varmen, når $K_R > 1$.'
+      - 'Tiden findes bagefter med $W = P_\text{el}\,t$.'
+    example:
+      text: En fryser med ydelsesfaktoren {K_R} skal fjerne {Q}. Hvor meget elektrisk arbejde kræver det?
+      find: W
+      unit: kJ
+      inputs:
+        K_R: {value: '2,50'}
+        Q: {value: '418 kJ'}
+
+  - id: electric_work
+    group: koeleskab
+    name: Elektrisk arbejde og effekt
+    latex: 'W = P_\text{el}\, t'
+    calc:
+      equation: 'W = P_el*t'
+      vars:
+        - {name: W, q: W, sym: 'W', label: Elektrisk arbejde, unit: J}
+        - {name: P_el, q: P_el, sym: 'P_\text{el}', label: Elektrisk effekt, unit: W, default: '150 W'}
+        - {name: t, q: t, sym: 't', label: Tid, unit: s, default: '10 min'}
+    summary: >-
+      En maskine med den elektriske effekt $P_\text{el}$ udfører arbejdet $W$ på tiden $t$.
+      For et køleskab er den oplyste effekt kompressorens – ikke varmestrømmen.
+    symbols:
+      - { sym: 'W', name: Elektrisk arbejde, unit: J }
+      - { sym: 'P_\text{el}', name: 'Elektrisk effekt (kompressor, motor)', unit: W }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - Du kender arbejdet og effekten og skal finde tiden (eller omvendt).
+    steps:
+      - 'Tid i sekunder: $t = W / P_\text{el}$, omregn til minutter til sidst.'
+    example:
+      text: En kompressor bruger {P_el} og skal udføre arbejdet {W}. Hvor lang tid tager det?
+      find: t
+      unit: min
+      inputs:
+        P_el: {value: '150 W'}
+        W: {value: '167 kJ'}

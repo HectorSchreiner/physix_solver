@@ -1,0 +1,218 @@
+id: 2017-08
+title: Physics 1 – 26 August 2017
+course: "10018"
+date: 2017-08-26
+duration: 4 hours
+source: docs/exam_sets/201708 English - Exam.pdf
+notes: Wrong answers deduct. "Don't know" is neutral.
+questions:
+  - n: 1
+    page: 2
+    title: Accelerate with a, brake with 2a – distance
+    category: kinematics
+    type: single
+    text: A car starts from rest, accelerates with a, then brakes with 2a to rest. Total time T. Distance?
+    options: {A: "a*T^2/2", B: "a*T^2/3", C: "a*T^2/4", D: "a*T^2", E: "2*a*T^2", F: "3*a*T^2", G: "4*a*T^2", H: "Don't know"}
+    solver: kinematics.accel_then_brake
+    params: {a_up: 1, a_down: 2}
+    match: [d]
+    answer: [B]
+    explanation: a·t1 = 2a(T − t1) ⇒ t1 = 2T/3 and v_max = 2aT/3. The distance is the triangle area ½·v_max·T = aT²/3.
+
+  - n: 2
+    page: 3
+    title: Two x–t curves crossing at t0
+    category: kinematics
+    type: multi
+    text: Two particles start at the same position; their x(t) curves cross at t0 with different slopes. Which statements are correct at t0?
+    options:
+      A: Same speed.
+      B: Same velocity.
+      C: Same position.
+      D: Same distance travelled from 0 to t0.
+      E: Same average velocity from 0 to t0.
+      F: Don't know
+    answer: [C, E]
+    explanation: The curves cross, so the positions match. Same start and end positions give the same average velocity. The slopes differ, and the dashed particle turned back, so it travelled further.
+
+  - n: 3
+    page: 4
+    title: Projectile dropped from a plane
+    category: kinematics
+    type: single
+    text: A projectile is dropped from a plane flying horizontally at v at height h. Horizontal distance L to impact?
+    options: {A: "L = g*t^2/2", B: "L = v*(2*h/g)^2", C: "L = 2*m*v*sqrt(2*h/g)", D: "L = v*sqrt(2*h/g)", E: "Don't know"}
+    solver: tools.equation_system
+    params: {equations: "L = v*t\nh = g*t^2/2", unknowns: "L, t", positive: true}
+    match: [L]
+    answer: [D]
+    explanation: The fall time is t = √(2h/g), and the projectile keeps the horizontal speed v, so L = v·t.
+
+  - n: 4
+    page: 5
+    title: Atwood machine free-body diagrams
+    category: dynamics
+    type: single
+    text: M > m hang over a massless frictionless pulley. Which pair of free-body diagrams is correct?
+    options: {A: A, B: B, C: C, D: D, E: Don't know}
+    answer: [C]
+    explanation: The tension is the same on both sides. For M (accelerating down) the weight is larger than T. For m (accelerating up) T is larger than the weight. That is pair C.
+
+  - n: 5
+    page: 6
+    title: Water barrel equilibrium level
+    category: fluids
+    type: single
+    text: Inflow 3.2·10⁻⁴ m³/s, outflow through a hole of radius 0.50 cm at the bottom. Equilibrium height?
+    options: {A: "h = 0.84 m", B: "h = 1.1 m", C: "h = 0.21 m", D: "h = 0.0 m", E: "Don't know"}
+    solver: fluids.tank_equilibrium
+    params: {Q: 3.2e-4, r_hole: 0.005}
+    match: [h]
+    answer: [A]
+    explanation: v = Q/A = 4.07 m/s; Torricelli v = √(2gh) ⇒ h = 0.84 m.
+
+  - n: 6
+    page: 7
+    title: Pearl in a container with outward-leaning wall
+    category: circular
+    type: multi
+    text: A pearl moves in a horizontal circle (radius R, speed v) on the smooth bottom and against a wall leaning outward at θ from vertical. Which equations are correct?
+    options: {A: "n1 = m g", B: "n2 = m v²/R", C: "n1 + n2 sinθ = m g", D: "n1 + n2 cosθ = m g", E: "n2 + n1 sinθ = m v²/R", F: "n2 + n1 cosθ = m v²/R", G: "n2 cosθ = m v²/R", H: "n2 sinθ = m v²/R", I: "Don't know"}
+    answer: [C, G]
+    explanation: The wall normal is perpendicular to the wall. It has an inward component n2·cosθ (centripetal) and an upward component n2·sinθ.
+
+  - n: 7
+    page: 8
+    title: Runner and swimmer – momentum and energy
+    category: momentum
+    type: multi
+    text: A runner pushes on the ground and a swimmer pushes on water, both starting from rest. Which statements are correct?
+    options:
+      A: Runner and ground receive equal momentum.
+      B: Runner receives more momentum than the ground.
+      C: Ground receives more momentum than the runner.
+      D: Swimmer and water receive equal momentum.
+      E: Swimmer receives more momentum than the water.
+      F: Water receives more momentum than the swimmer.
+      G: Runner and ground receive equal kinetic energy.
+      H: Runner receives more kinetic energy than the ground.
+      I: Ground receives more kinetic energy than the runner.
+      J: Swimmer and water receive equal kinetic energy.
+      K: Swimmer receives more kinetic energy than the water.
+      L: Water receives more kinetic energy than the swimmer.
+      M: Don't know
+    answer: null
+    answer_note: A, D and H follow directly from Newton's 3rd law and K = p²/2m (the Earth is huge). The swimmer/water energy comparison (J/K/L) depends on how much water is accelerated, so it is not settled here.
+    explanation: By Newton's 3rd law the momenta are equal and opposite. K = p²/(2m), so the body with the smaller mass gets more kinetic energy.
+
+  - n: 8
+    page: 9
+    title: Elastic collision m vs 4m
+    category: momentum
+    type: single
+    text: A (m) moves right at u, B (4m) moves left at u, elastic collision. Velocities after?
+    options: {A: "vA = −11/5 u and vB = −1/5 u", B: "vA = 0 and vB = 0", C: "vA = −23/17 u and vB = −7/17 u", D: "vA = −u and vB = u", E: "Don't know"}
+    values: {A: "-11/5*u", B: "0", C: "-23/17*u", D: "-u"}
+    solver: momentum.collision_ratio_symbolic
+    params: {mass_ratio: 4, speed_ratio: 1, kind: elastic}
+    match: [uA]
+    answer: [A]
+    explanation: The elastic collision formulas give uA = −11u/5 and uB = −u/5. Check that the relative velocity is reversed (uB − uA = 2u).
+
+  - n: 9
+    page: 10
+    title: Swing – bearing force at the lowest point
+    category: rotation
+    type: single
+    text: Massless rods of length L with a child modelled as a rod of length L/3 (I0 = 19/27 ML²) at the end, released with CM a height h above lowest. Bearing force at the lowest point?
+    options: {A: "M g (1 + 12h/(5L))", B: "M g (1 + 2gh/L)", C: "M g", D: "M g (1 + 45h/(19L))", E: "Don't know"}
+    values: {A: "M*g*(1 + 12*h/(5*L))", C: "M*g", D: "M*g*(1 + 45*h/(19*L))"}
+    solver: tools.equation_system
+    params: {equations: "M*g*h = I0*omega^2/2\nI0 = 19*M*L^2/27\nN - M*g = M*omega^2*(5*L/6)", unknowns: "N, omega, I0", positive: true}
+    match: [N]
+    answer: [D]
+    explanation: Energy gives ω² = 2Mgh/I0. The centre of mass is at 5L/6, so N = Mg + Mω²·(5L/6) = Mg(1 + 45h/(19L)).
+
+  - n: 10
+    page: 11
+    title: Stick held by a horizontal finger force
+    category: rotation
+    type: single
+    text: A thin stick (m, L) on a bearing at A makes angle θ with the vertical and is held by a horizontal force F at its end. Find F.
+    options: {A: "m*g/2", B: "m*g*tan(theta)", C: "m*g", D: "m*g*tan(theta)/2", E: "Don't know"}
+    solver: tools.equation_system
+    params: {equations: "F*L*cos(theta) = m*g*(L/2)*sin(theta)", unknowns: "F", positive: true}
+    match: [F]
+    answer: [D]
+    explanation: Torques about A give F·L·cosθ = mg(L/2)·sinθ, so F = ½mg·tanθ.
+
+  - n: 11
+    page: 12
+    title: Angular acceleration vs angle for the falling stick
+    category: rotation
+    type: single
+    text: The finger is removed and the stick swings. Which figure shows α(θ)?
+    options: {A: Figure A, B: Figure B, C: Figure C, D: Figure D, E: None of these, F: Don't know}
+    answer: [A]
+    explanation: τ = mg(L/2)·sinθ, so α ∝ sinθ. It peaks at θ = π/2, is zero at π and is negative after that, as in figure A.
+
+  - n: 12
+    page: 13
+    title: Order of processes in a pV cycle
+    category: thermo
+    type: single
+    text: A monatomic gas cycle a→b→c→d→a with Tb = Tc, Td ≠ Ta and no heat in d→a. Order of the processes?
+    options:
+      A: Isobaric, isothermal, isochoric, adiabatic
+      B: Isobaric, isothermal, isochoric, isothermal
+      C: Isochoric, isothermal, isobaric, adiabatic
+      D: Isobaric, adiabatic, isochoric, isothermal
+      E: Don't know
+    answer: [A]
+    explanation: a→b is horizontal in the pV diagram (isobaric). b→c has Tb = Tc (isothermal). c→d is vertical (isochoric). d→a has Q = 0 (adiabatic).
+
+  - n: 13
+    page: 13
+    title: Pressure in state c
+    category: thermo
+    type: single
+    text: 1.50 mol, T_b = T_c = 120 °C, V_c = 2.50 L. Pressure in c?
+    options: {A: "1.96e6 Pa", B: "0.599e6 Pa", C: "1960 Pa", D: "598 Pa", E: "Don't know"}
+    solver: thermo.ideal_gas
+    params: {p: "", V: "2.50 L", n: 1.5, T: "120 degC"}
+    match: [p]
+    answer: [A]
+    explanation: p = nRT/V = 1.5·8.314·393.15/0.0025 = 1.96·10⁶ Pa.
+
+  - n: 14
+    page: 14
+    title: Which processes add heat?
+    category: thermo
+    type: multi
+    text: Which processes in the cycle add heat to the gas?
+    options: {A: "a → b", B: "b → c", C: "c → d", D: "d → a", E: "Don't know"}
+    answer: [A, B]
+    explanation: The isobaric expansion (T rises) and the isothermal expansion (Q = W > 0) take in heat. The isochoric pressure drop releases heat, and the adiabat has Q = 0.
+
+  - n: 15
+    page: 14
+    title: Maximum theoretical efficiency
+    category: thermo
+    type: single
+    text: V_a = 1.0 L, V_b = 1.5 L (rest as before). Carnot efficiency between the minimum and maximum temperatures of the cycle?
+    options: {A: "0.33", B: "0.46", C: "0.72", D: "0.64", E: "Don't know"}
+    solver: thermo.process_chain
+    params:
+      n: 1.5
+      gas: monatomic (Cv = 3/2 R)
+      p1: ""
+      V1: "1.0 L"
+      T1: "262.1 K"
+      steps:
+        - {process: adiabatic, V: "2.5 L", p: "", T: "", to_state: ""}
+        - {process: isochoric, V: "", p: "", T: "120 degC", to_state: ""}
+        - {process: isothermal, V: "1.5 L", p: "", T: "", to_state: ""}
+        - {process: isobaric, V: "", p: "", T: "", to_state: a}
+    match: [eta_carnot]
+    answer: [D]
+    explanation: T_a = T_b·V_a/V_b = 262 K. The adiabat from a to V = 2.5 L gives T_d = 142 K, and T_max = 393 K, so η = 1 − 142/393 = 0.64. The chain is entered in reverse order (a→d→c→b→a), which does not change T_min or T_max.

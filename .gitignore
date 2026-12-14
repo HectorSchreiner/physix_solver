@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# ---- Ophavsretligt beskyttet materiale: må IKKE pushes (repoet er offentligt) ----
+# Hent det selv fra DTU Learn – se CONTRIBUTING.md.
+docs/exam_sets/*.pdf
+data/figures/
+data/exams/
+data/notes/slides/
+data/notes/*.pdf
+!data/notes/formelsamling_efteraar.pdf
+backend/physix/content/topics/local/

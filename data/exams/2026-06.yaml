@@ -1,0 +1,160 @@
+id: 2026-06
+title: Physics (PF) – 3 June 2026
+course: "10060"
+date: 2026-06-03
+duration: 2 hours
+source: docs/exam_sets/10060 Fysik (PG) Physics (PF) 20260603.pdf
+notes: Wrong answers do not lower the assessment. Partially correct multi-answers count positively.
+questions:
+  - n: 2
+    page: 3
+    title: Bicycle and motorcycle meet
+    category: kinematics
+    type: single
+    text: A bicycle moves with constant velocity v = 6.00 m/s and a motorcycle starts from rest with constant acceleration a = 0.500 m/s². Both are at the same position at t = 0. When do they meet again?
+    options: {A: "t = 14 s", B: "t = 16 s", C: "t = 18 s", D: "t = 20 s", E: "t = 22 s", F: "t = 24 s", G: "t = 26 s", H: "t = 28 s", I: "t = 30 s"}
+    solver: kinematics.meeting_1d
+    params: {x01: 0, v01: 6.0, a1: 0, x02: 0, v02: 0, a2: 0.5}
+    match: [t]
+    answer: [F]
+    explanation: 6t = ½·0.5·t² ⇒ t = 2·6/0.5 = 24 s.
+
+  - n: 3
+    page: 4
+    title: Toy rocket – times with speed 10 m/s
+    category: kinematics
+    type: multi
+    text: A toy rocket is launched vertically with v0 = 20.0 m/s. At what times t > 0 does it have the speed 10.0 m/s?
+    options: {A: "t = 0.75 s", B: "t = 0.92 s", C: "t = 1.02 s", D: "t = 2.04 s", E: "t = 3.05 s", F: "t = 4.11 s", G: "t = 5.12 s", H: "t = 6.56 s"}
+    solver: kinematics.vertical_throw
+    params: {y0: 0, v0: 20.0, speed: 10.0}
+    match: [t_speed]
+    answer: [C, E]
+    explanation: Speed means |v|. v = v0 − gt = ±10 gives t = (20 ∓ 10)/9.82 = 1.02 s (on the way up) and 3.05 s (on the way down).
+
+  - n: 4
+    page: 5
+    title: Archer – horizontal launch speed
+    category: kinematics
+    type: single
+    text: An arrow is launched horizontally a distance L from the target and hits a distance h below the line of sight. What was the initial speed v0?
+    options: {A: "h*g*L", B: "h*sqrt(g/L)", C: "g*L/(2*h)", D: "sqrt(g*L^2/(2*h))", E: "h/L^2", F: "L*sqrt(g/h)", G: "sqrt(2*h/(g*L^2))", H: "sqrt(h/(g*L^2))"}
+    solver: tools.equation_system
+    params: {equations: "L = v0*t\nh = g*t^2/2", unknowns: "v0, t", positive: true}
+    match: [v0]
+    answer: [D]
+    explanation: Flight time from the drop h = ½gt² gives t = √(2h/g). Then v0 = L/t = √(gL²/(2h)).
+
+  - n: 5
+    page: 6
+    title: Braking on a circular road
+    category: circular
+    type: single
+    text: A car on a horizontal circular road brakes. Which of the eight vectors best represents its acceleration?
+    options: {A: A, B: B, C: C, D: D, E: E, F: F, G: G, H: H}
+    answer: [E]
+    explanation: The acceleration has a tangential component opposite to v (braking) and a centripetal component towards the centre of the curve. The sum points between those two components, which is vector E in the figure.
+
+  - n: 6
+    page: 7
+    title: Pendulum regression for g
+    category: data
+    type: single
+    text: "Pendulum periods were measured for l = [0.25, 0.50, 0.75, 1.0] m: T = [1.04, 1.43, 1.74, 2.01] s. Use T = 2π√(l/g) and regression to find g with uncertainty."
+    options: {A: "g = 9.58 ± 0.31 m/s^2", B: "g = 9.58 ± 0.27 m/s^2", C: "g = 9.58 ± 0.43 m/s^2", D: "g = 9.58 ± 0.16 m/s^2", E: "g = 9.58 ± 0.13 m/s^2", F: "g = 9.6 ± 0.2 m/s^2", G: "g = 9.68 ± 0.24 m/s^2", H: "g = 9.68 ± 0.6 m/s^2", I: "g = 9.68 ± 0.12 m/s^2"}
+    solver: data.regression
+    params: {x: "0.25, 0.50, 0.75, 1.0", y: "1.04, 1.43, 1.74, 2.01", model: nonlinear, nl_model: "2*pi*sqrt(x/g)", nl_params: g}
+    match: [g]
+    answer: [I]
+    explanation: A direct nonlinear least-squares fit of T = 2π√(l/g) gives g = 9.68 ± 0.12 m/s². The linearised T² vs l fits are shown in the regression solver for comparison.
+
+  - n: 7
+    page: 8
+    title: Box with F = k·t on a rough surface
+    category: dynamics
+    type: single
+    text: A horizontal force F = k·t acts on a box on a rough horizontal surface. Which graph best shows the acceleration?
+    options: {A: A, B: B, C: C, D: D, E: E, F: F}
+    answer: [D]
+    explanation: Static friction holds the box (a = 0) until kt exceeds μs·mg. After that a = (kt − μk·mg)/m grows linearly with slope k/m. That is graph D.
+
+  - n: 8
+    page: 9
+    title: Vertical throw with air resistance
+    category: kinematics
+    type: multi
+    text: A ball is thrown vertically up and falls back to its starting height. Which statements are correct if air resistance is included?
+    options:
+      A: The time to rise equals the time to fall
+      B: The time to fall is longer than the time to rise
+      C: The time to rise is longer than the time to fall
+      D: The magnitude of acceleration on the way up is greater than on the way down
+      E: The magnitude of acceleration is the same up and down
+      F: The magnitude of acceleration on the way up is less than on the way down
+    answer: [B, D]
+    explanation: Going up, gravity and drag both point down (|a| > g). Coming down, drag opposes gravity (|a| < g). The ball covers the same distance with a smaller acceleration on the way down, so the fall takes longer.
+
+  - n: 9
+    page: 10
+    title: Cyclist against air drag
+    category: energy
+    type: single
+    text: A cyclist delivers 300 W at constant speed; the only resistance is F = ½CρA·v² with ½CρA = 0.15 kg/m. How long does 10 km take?
+    options: {A: "10 min", B: "11 min", C: "12 min", D: "13 min", E: "14 min", F: "15 min", G: "16 min", H: "17 min"}
+    solver: energy.power_drag
+    params: {P: 300, k: 0.15, d: "10 km"}
+    match: [t_min]
+    answer: [D]
+    explanation: P = k·v³ ⇒ v = (300/0.15)^(1/3) = 12.6 m/s; t = 10 000 m / 12.6 m/s = 794 s ≈ 13 min.
+
+  - n: 10
+    page: 11
+    title: Two boxes collide
+    category: momentum
+    type: single
+    text: m1 = 2.0 kg at v1 = 3.0 m/s collides with m2 = 1.5 kg at v2 = −1.0 m/s on a smooth table. After the collision u1 = 1.0 m/s. Find u2.
+    options: {A: "u2 = -0.43 m/s", B: "u2 = -1.0 m/s", C: "u2 = 1.0 m/s", D: "u2 = 5.0 m/s", E: "u2 = 3.4 m/s", F: "u2 = 1.7 m/s", G: "u2 = -3.4 m/s", H: "u2 = 3.6 m/s"}
+    solver: momentum.collision_1d
+    params: {m1: 2.0, m2: 1.5, v1: 3.0, v2: -1.0, kind: given u1, u1: 1.0}
+    match: [u2]
+    answer: [F]
+    explanation: Momentum before = 2·3 − 1.5·1 = 4.5 kg m/s = 2·1 + 1.5·u2 ⇒ u2 = 1.67 m/s.
+
+  - n: 11
+    page: 12
+    title: Moments of inertia of point-mass configurations
+    category: rotation
+    type: multi
+    text: "Four configurations of point masses m on massless rods: A – four masses at r; B – three masses at r; C – one mass at 2r; D – two masses at 3r/2. Which relations hold?"
+    options: {A: "I_A > I_B", B: "I_A < I_B", C: "I_C > I_D", D: "I_C < I_D", E: "I_A > I_C", F: "I_A = I_C", G: "I_B > I_D", H: "I_B < I_C"}
+    solver: rotation.compare_configurations
+    params: {}
+    statements: {A: "I_A > I_B", B: "I_A < I_B", C: "I_C > I_D", D: "I_C < I_D", E: "I_A > I_C", F: "I_A = I_C", G: "I_B > I_D", H: "I_B < I_C"}
+    answer: [A, D, F, H]
+    explanation: I_A = 4mr², I_B = 3mr², I_C = 4mr², I_D = 2·m(3r/2)² = 4.5mr².
+
+  - n: 12
+    page: 13
+    title: Ball dropped on a balanced rod
+    category: rotation
+    type: single
+    text: A uniform rod (M = 12.0 kg, L = 4.00 m) balances on a central pivot. A ball m = 2.00 kg is dropped from h = 1.80 m onto one end and sticks. Find ω just after the collision.
+    options: {A: "0.215 rad/s", B: "0.330 rad/s", C: "0.404 rad/s", D: "0.495 rad/s", E: "0.827 rad/s", F: "0.991 rad/s", G: "1.49 rad/s", H: "2.36 rad/s"}
+    solver: rotation.angular_collision
+    params: {I0: 16.0, omega0: 0, m: 2.0, v: "", r: 2.0, drop_h: 1.80}
+    match: [omega]
+    answer: [F]
+    explanation: v = √(2gh) = 5.95 m/s. Angular momentum m·v·(L/2) = (ML²/12 + m(L/2)²)ω ⇒ ω = 23.8/24 = 0.991 rad/s.
+
+  - n: 13
+    page: 14
+    title: Flywheel energy density
+    category: rotation
+    type: multi
+    text: A new material has σ = 2500 MPa and ρ = 2 g/cm³. Used as a thin-walled flywheel, which energy storage technologies can it beat? (Lead acid 0.079, NiCd 0.158, Li-ion 0.468, Li-S 0.792, gasoline 45.8 MJ/kg)
+    options: {A: Lead acid batteries, B: Nickel cadmium batteries, C: Lithium ion batteries, D: Lithium sulfur batteries, E: Gasoline combustion}
+    solver: rotation.flywheel_energy_density
+    params: {sigma: 2500, rho: 2.0, K: 0.5}
+    statements: {A: "e > 0.079", B: "e > 0.158", C: "e > 0.468", D: "e > 0.792", E: "e > 45.8"}
+    answer: [A, B, C]
+    explanation: For a thin ring σ = ρv², so E/m = ½v² = σ/(2ρ) = 0.625 MJ/kg.
