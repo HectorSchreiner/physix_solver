@@ -11,7 +11,9 @@ import { ExamPage, ExamsPage } from "./pages/Exams";
 import { Home } from "./pages/Home";
 import { QuestionPage } from "./pages/Question";
 import { SearchPage } from "./pages/Search";
+import { SimPage } from "./pages/Sim";
 import { SolverPage, SolversPage } from "./pages/Solver";
+import { TopicPage } from "./pages/Topic";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -19,9 +21,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/emne/:id" element={<TopicPage />} />
+          <Route path="/emne/:id/:formula" element={<TopicPage />} />
+          <Route path="/emne/:id/opgave/:exercise" element={<TopicPage />} />
           <Route path="/category/:id" element={<CategoryPage />} />
           <Route path="/solvers" element={<SolversPage />} />
           <Route path="/solver/:id" element={<SolverPage />} />
+          <Route path="/sim/:id" element={<SimPage />} />
           <Route path="/equations" element={<EquationSolverPage />} />
           <Route path="/exams" element={<ExamsPage />} />
           <Route path="/exams/:id" element={<ExamPage />} />

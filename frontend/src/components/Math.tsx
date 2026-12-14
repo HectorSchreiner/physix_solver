@@ -22,3 +22,16 @@ export function Markdown({ children }: { children: string }) {
     </div>
   );
 }
+
+/** Inline Markdown + $math$ without the surrounding <p>, for list items and table cells. */
+export function InlineMd({ children }: { children: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkMath, remarkGfm]}
+      rehypePlugins={[rehypeKatex]}
+      components={{ p: ({ children }) => <>{children}</> }}
+    >
+      {children}
+    </ReactMarkdown>
+  );
+}

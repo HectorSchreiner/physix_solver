@@ -1,4 +1,8 @@
-"""FastAPI app: JSON API + the built React frontend, all served from localhost."""
+"""FastAPI app: JSON API + the built React frontend, all served from localhost.
+
+This is the HTTP adapter. Endpoints are declared with their request/response
+shapes; the logic behind them is not implemented yet (501).
+"""
 
 from __future__ import annotations
 
@@ -10,65 +14,110 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .categories import BY_ID as CATEGORY_BY_ID
-from .categories import CATEGORIES
-from .core.equation_solver import solve_system, symbols_of
-from .core.formulas import FORMULAS, formulas_for
-from .core.mc_match import match_options, match_statements
-from .core.registry import SOLVERS, load_all, run
-from .core.units import CONSTANTS
-from .exams import all_questions, load_exams, question
-from .paths import CONTENT_DIR, DATA_DIR, FRONTEND_DIST
+from .core.registry import load_all
+from .core.units import dimension_of
+from .paths import DATA_DIR, FRONTEND_DIST
+from .calc import CalcError, convert_quantity, explore
+from .calc import solve as solve_formula
+from .topics import topic, topic_summaries
 
 load_all()
 app = FastAPI(title="Physix solver", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
 
-def _explanation(cat: str) -> str:
-    f = CONTENT_DIR / "explanations" / f"{cat}.md"
-    return f.read_text(encoding="utf-8") if f.exists() else ""
+def _todo() -> HTTPException:
+    return HTTPException(501, "not implemented")
 
 
-def _q_summary(q: dict) -> dict:
-    return {k: q.get(k) for k in ("ref", "exam", "n", "title", "category", "type", "solver", "answer")}
+@app.get("/api/topics")
+def topics() -> list[dict]:
+    return topic_summaries()
+
+
+@app.get("/api/topics/{topic_id}")
+def get_topic(topic_id: str) -> dict:
+    t = topic(topic_id)
+    if not t:
+        raise HTTPException(404, "unknown topic")
+    return t
+
+
+class FormulaSolveRequest(BaseModel):
+    unknown: str
+    values: dict[str, str] = {}
+    unit: str | None = None  # optional unit for the answer, e.g. "mm" or "°C"
+
+
+@app.post("/api/topics/{topic_id}/formulas/{formula_id}/solve")
+def topic_formula_solve(topic_id: str, formula_id: str, req: FormulaSolveRequest) -> dict:
+    t = topic(topic_id)
+    f = next((f for f in (t or {}).get("formulas", []) if f["id"] == formula_id), None)
+    if not f:
+        raise HTTPException(404, "unknown formula")
+    try:
+        return solve_formula(f, req.unknown, req.values, req.unit)
+    except CalcError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class ExploreRequest(BaseModel):
+    known: dict[str, str] = {}   # quantity id -> value with optional unit
+    target: str | None = None
+
+
+@app.post("/api/topics/{topic_id}/explore")
+def topic_explore(topic_id: str, req: ExploreRequest) -> dict:
+    t = topic(topic_id)
+    if not t:
+        raise HTTPException(404, "unknown topic")
+    try:
+        return explore(t, req.known, req.target)
+    except CalcError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class ConvertRequest(BaseModel):
+    value: str
+    to: str
+    delta: bool = False  # temperature difference: 35 °C = 35 K
+
+
+class DimensionRequest(BaseModel):
+    text: str
+
+
+@app.post("/api/units/dimension")
+def unit_dimension(req: DimensionRequest) -> dict:
+    dim, has_number = dimension_of(req.text)
+    return {"dim": dim, "has_number": has_number}
+
+
+@app.post("/api/convert")
+def convert_units(req: ConvertRequest) -> dict:
+    try:
+        return convert_quantity(req.value, req.to, req.delta)
+    except CalcError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/categories")
 def categories() -> list[dict]:
-    qs = all_questions()
-    return [
-        {**c,
-         "n_solvers": sum(1 for s in SOLVERS.values() if s.category == c["id"]),
-         "n_questions": sum(1 for q in qs if q.get("category") == c["id"]),
-         "n_formulas": sum(1 for f in FORMULAS if f.category == c["id"])}
-        for c in CATEGORIES
-    ]
+    raise _todo()
 
 
 @app.get("/api/categories/{cat}")
 def category(cat: str) -> dict:
-    if cat not in CATEGORY_BY_ID:
-        raise HTTPException(404, "unknown category")
-    return {
-        **CATEGORY_BY_ID[cat],
-        "explanation": _explanation(cat),
-        "solvers": [s.schema() for s in SOLVERS.values() if s.category == cat],
-        "formulas": formulas_for(cat),
-        "questions": [_q_summary(q) for q in all_questions() if q.get("category") == cat],
-    }
+    raise _todo()
 
 
 @app.get("/api/solvers")
 def solvers() -> list[dict]:
-    return [s.schema() for s in SOLVERS.values()]
+    raise _todo()
 
 
 @app.get("/api/solvers/{sid}")
 def solver_schema(sid: str) -> dict:
-    if sid not in SOLVERS:
-        raise HTTPException(404, "unknown solver")
-    spec = SOLVERS[sid]
-    return {**spec.schema(), "questions": [_q_summary(q) for q in all_questions() if q.get("solver") == sid]}
+    raise _todo()
 
 
 class SolveRequest(BaseModel):
@@ -83,28 +132,27 @@ class SolveRequest(BaseModel):
 
 @app.post("/api/solve")
 def solve(req: SolveRequest) -> dict:
-    if req.solver not in SOLVERS:
-        raise HTTPException(404, "unknown solver")
-    try:
-        res = run(req.solver, req.params)
-    except Exception as exc:  # noqa: BLE001 - shown to the user
-        raise HTTPException(422, f"{type(exc).__name__}: {exc}") from exc
-    out = res.to_dict()
-    if req.statements:
-        out["match"] = match_statements(res, req.statements, req.tol)
-    elif req.options:
-        out["match"] = match_options(res, req.options, req.targets or None, req.tol, req.multi)
-    return out
+    raise _todo()
+
+
+@app.get("/api/sims")
+def sims(category: str | None = None) -> list[dict]:
+    raise _todo()
+
+
+@app.get("/api/sims/{sid}")
+def sim(sid: str) -> dict:
+    raise _todo()
 
 
 @app.get("/api/formulas")
 def formulas(category: str | None = None) -> list[dict]:
-    return formulas_for(category)
+    raise _todo()
 
 
 @app.get("/api/constants")
 def constants() -> dict:
-    return {k: {"value": v, "unit": u, "description": d} for k, (v, u, d) in CONSTANTS.items()}
+    raise _todo()
 
 
 class EquationRequest(BaseModel):
@@ -119,58 +167,32 @@ class EquationRequest(BaseModel):
 
 @app.post("/api/equations/symbols")
 def equation_symbols(equations: list[str]) -> list[str]:
-    try:
-        return symbols_of([e for e in equations if e.strip()])
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(422, str(exc)) from exc
+    raise _todo()
 
 
 @app.post("/api/equations/solve")
 def equations_solve(req: EquationRequest) -> dict:
-    try:
-        res = solve_system([e for e in req.equations if e.strip()], req.knowns, req.unknowns,
-                           req.use_constants, positive_only=req.positive_only)
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(422, f"{type(exc).__name__}: {exc}") from exc
-    out = res.to_dict()
-    if req.options:
-        out["match"] = match_options(res, req.options, None, multi=req.multi)
-    return out
+    raise _todo()
 
 
 @app.get("/api/exams")
 def exams() -> list[dict]:
-    return [{k: e.get(k) for k in ("id", "title", "course", "date", "duration", "source")} | {"n_questions": len(e["questions"])}
-            for e in load_exams().values()]
+    raise _todo()
 
 
 @app.get("/api/exams/{exam_id}")
 def exam(exam_id: str) -> dict:
-    e = load_exams().get(exam_id)
-    if not e:
-        raise HTTPException(404, "unknown exam")
-    return e
+    raise _todo()
 
 
 @app.get("/api/questions/{exam_id}/{qn}")
 def get_question(exam_id: str, qn: str) -> dict:
-    q = question(f"{exam_id}/{qn}")
-    if not q:
-        raise HTTPException(404, "unknown question")
-    return q
+    raise _todo()
 
 
 @app.get("/api/search")
 def search(q: str) -> dict:
-    needle = q.lower().strip()
-    if not needle:
-        return {"solvers": [], "questions": [], "formulas": []}
-    hit = lambda *texts: any(needle in (t or "").lower() for t in texts)  # noqa: E731
-    return {
-        "solvers": [s.schema() for s in SOLVERS.values() if hit(s.title, s.description, s.id)][:20],
-        "questions": [_q_summary(x) for x in all_questions() if hit(x.get("title"), x.get("text"))][:20],
-        "formulas": [f for f in formulas_for() if hit(f["name"], f["equation"])][:20],
-    }
+    raise _todo()
 
 
 app.mount("/figures", StaticFiles(directory=DATA_DIR / "figures", check_dir=False), name="figures")
