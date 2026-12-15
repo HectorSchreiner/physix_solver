@@ -1,6 +1,6 @@
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ExploreResult, Quantity, Topic, exploreApi, unitsApi } from "../api";
+import { ExploreResult, Quantity, SolverSession, Topic, exploreApi, unitsApi } from "../api";
 import { Tex } from "./Math";
 import { daNumber } from "../numfmt";
 import { plainSym, suggest } from "../symbols";
@@ -11,14 +11,56 @@ type Row = { id: number; q: string; value: string; unit?: string };
 const isBareNumber = (v: string) => /^\s*[-+]?(\d+[.,]?\d*|[.,]\d+)(e[-+]?\d+)?\s*$/i.test(v);
 let nextId = 1;
 
-/** "What can I find?": enter the quantities a task gives, get everything that follows plus hints. */
-export function TaskSolver({ topic }: { topic: Topic }) {
+/** One topic stays as it is; several become one: quantities by id (first wins), formulas side by side. */
+function mergeTopics(ts: Topic[]): Topic {
+  if (ts.length === 1) return ts[0];
+  const seen = new Set<string>();
+  const quantities: Quantity[] = [];
+  for (const t of ts) for (const q of t.quantities ?? []) if (!seen.has(q.id)) { seen.add(q.id); quantities.push(q); }
+  const processes = ts.flatMap((t) => t.processes ?? []).filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
+  return { ...ts[0], id: ts.map((t) => t.id).join("+"), quantities, processes, formulas: ts.flatMap((t) => t.formulas) };
+}
+
+/**
+ * "What can I find?": enter the quantities a task gives, get everything that follows plus hints.
+ * With `session`/`onSession` the state belongs to something else (an exam question) and is saved there;
+ * remount with a new `key` to switch to another question's session.
+ */
+export function TaskSolver({ topic: topicProp, session, onSession, link }: {
+  topic: Topic | Topic[]; // several topics: solve over all of them at once
+  session?: SolverSession;
+  onSession?: (s: SolverSession) => void;
+  link?: React.ReactNode; // shown above the form, e.g. "Knyttet til Opgave 7"
+}) {
+  const many = Array.isArray(topicProp) ? topicProp : null;
+  const topic = useMemo(() => mergeTopics(Array.isArray(topicProp) ? topicProp : [topicProp]), [topicProp]);
   const quantities = useMemo(() => (topic.quantities ?? []).filter((q) => !q.const), [topic]);
   const byId = useMemo(() => Object.fromEntries((topic.quantities ?? []).map((q) => [q.id, q])), [topic]);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [target, setTarget] = useState("");
+  const [rows, setRows] = useState<Row[]>(() =>
+    (session?.rows ?? []).filter((r) => byId[r.q]).map((r) => ({ id: nextId++, q: r.q, value: r.value, unit: r.unit })),
+  );
+  const [target, setTarget] = useState(session?.target ?? "");
+  const processes = topic.processes ?? [];
+  const [process, setProcess] = useState(session?.process ?? "");
   const [result, setResult] = useState<ExploreResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // report changes to the owner (an exam question) so they are saved with it
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      if (rows.some((r) => r.value.trim())) void run(); // show the saved session's results again
+      return;
+    }
+    onSession?.({
+      rows: rows.map(({ q, value, unit }) => ({ q, value, ...(unit ? { unit } : {}) })),
+      target,
+      ...(process ? { process } : {}),
+      results: (result?.derived ?? []).map((d) => ({ q: d.q, sym: d.sym, label: d.label, display: d.display })),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, target, process, result]);
 
   const used = new Set(rows.map((r) => r.q));
   const warned = new Set((result?.warnings ?? []).map((w) => w.q));
@@ -31,6 +73,16 @@ export function TaskSolver({ topic }: { topic: Topic }) {
   }
 
   /** a typical value from a hint: add it and solve again straight away */
+  const formRef = useRef<HTMLFormElement>(null);
+  function reset() {
+    setRows([]);
+    setTarget("");
+    setProcess("");
+    setResult(null);
+    setError(null);
+    formRef.current?.querySelector<HTMLInputElement>(".symbol-field input")?.focus();
+  }
+
   function addAndRun(qid: string, value: string) {
     const next = [...rows.filter((r) => r.q !== qid), { id: nextId++, q: qid, value }];
     setRows(next);
@@ -53,7 +105,8 @@ export function TaskSolver({ topic }: { topic: Topic }) {
       return;
     }
     try {
-      setResult(await exploreApi.run(topic.id, { known, target: target || undefined }));
+      const body = { known, target: target || undefined, process: processes.some((p) => p.id === process) ? process : undefined };
+      setResult(await (many ? exploreApi.runMany(many.map((t) => t.id), body) : exploreApi.run(topic.id, body)));
       setError(null);
     } catch (err) {
       setResult(null);
@@ -62,7 +115,8 @@ export function TaskSolver({ topic }: { topic: Topic }) {
   }
 
   return (
-    <form className="task" onSubmit={run}>
+    <form className="task" onSubmit={run} ref={formRef}>
+      {link ? <div className="task-link">{link}</div> : null}
       <p className="task-lead">Skriv de størrelser, opgaven giver. Så finder solveren alt, du kan regne ud.</p>
 
       {rows.length ? (
@@ -97,6 +151,16 @@ export function TaskSolver({ topic }: { topic: Topic }) {
 
       <SymbolInput options={free} onAdd={add} />
 
+      {processes.length ? (
+        <label className="field">
+          <span>Proces</span>
+          <select value={process} onChange={(e) => { setProcess(e.target.value); setResult(null); }} aria-label="Proces">
+            <option value="">Vælg processen …</option>
+            {processes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+      ) : null}
+
       <label className="field">
         <span>Hvad skal du finde? (valgfrit)</span>
         <select value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -105,7 +169,12 @@ export function TaskSolver({ topic }: { topic: Topic }) {
         </select>
       </label>
 
-      <button type="submit" className="btn btn--primary task-run">Find svar</button>
+      <div className="task-actions">
+        <button type="submit" className="btn btn--primary">Find svar</button>
+        <button type="button" className="btn" onClick={reset} disabled={!rows.length && !target && !process && !result && !error}>
+          Nulstil
+        </button>
+      </div>
 
       {error ? <p className="calc-error" role="alert">{error}</p> : null}
 
@@ -116,6 +185,12 @@ export function TaskSolver({ topic }: { topic: Topic }) {
               {result.target_found
                 ? `${byId[target].label} kan findes.`
                 : `${byId[target].label} kan ikke findes endnu – se hints nedenfor.`}
+            </p>
+          ) : null}
+
+          {result.process_needed ? (
+            <p className="task-process-note" role="status">
+              Vælg processen ovenfor for at bruge formlerne for {processes.map((p) => p.name.split(" ")[0].toLowerCase()).join(", ")}.
             </p>
           ) : null}
 
@@ -140,8 +215,11 @@ export function TaskSolver({ topic }: { topic: Topic }) {
                     </div>
                   </details>
                   <span className="task-via">
-                    {d.label.toLowerCase()} fra{" "}
-                    <Link to={`/emne/${topic.id}/${d.formula_id}`}>{d.formula}</Link>
+                    {d.formula_id ? (
+                      <>{d.label.toLowerCase()} fra{" "}<Link to={`/emne/${d.topic_id ?? topic.id}/${d.formula_id}`}>{d.formula}</Link></>
+                    ) : (
+                      <>{d.label.toLowerCase()}: givet af processen ({d.formula.toLowerCase()})</>
+                    )}
                   </span>
                 </li>
               ))}
@@ -155,8 +233,8 @@ export function TaskSolver({ topic }: { topic: Topic }) {
               <h3 className="task-h">Næsten – det mangler du</h3>
               <ul className="task-hints">
                 {result.hints.map((h) => (
-                  <li key={h.formula_id}>
-                    <Link to={`/emne/${topic.id}/${h.formula_id}`}>{h.formula}</Link>
+                  <li key={`${h.topic_id}/${h.formula_id}`}>
+                    <Link to={`/emne/${h.topic_id ?? topic.id}/${h.formula_id}`}>{h.formula}</Link>
                     {h.need && h.gives ? (
                       <span className="task-missing">
                         tilføj <Tex tex={h.need.sym} /> ({h.need.label.toLowerCase()}), så kan <Tex tex={h.gives.sym} /> findes
@@ -278,6 +356,10 @@ function SymbolInput({ options, onAdd }: { options: Quantity[]; onAdd: (qid: str
           value={text}
           onChange={(e) => { setText(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
+          onBlur={(e) => {
+            // focus moved elsewhere (Tab, another field): close the list so it never covers buttons
+            if (!boxRef.current?.contains(e.relatedTarget as Node)) setOpen(false);
+          }}
           onKeyDown={onKey}
           placeholder="Skriv symbol eller enhed, fx m, ΔT, kW eller 15 °C"
           aria-label="Tilføj størrelse: skriv symbol, enhed eller værdi med enhed, eller vælg på listen"
@@ -298,7 +380,7 @@ function SymbolInput({ options, onAdd }: { options: Quantity[]; onAdd: (qid: str
               role="option"
               aria-selected={i === active}
               className={`choice-item${i === active ? " choice-item--active" : ""}`}
-              onMouseEnter={() => setActive(i)}
+              onMouseMove={(e) => { if (e.movementX || e.movementY) setActive(i); }}
               onMouseDown={(e) => { e.preventDefault(); commit(q); }}
             >
               <span className="symbol-opt"><span className="task-sym"><Tex tex={q.sym} /></span>{q.label}</span>

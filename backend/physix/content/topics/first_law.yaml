@@ -1,0 +1,732 @@
+# Emne 3: Termodynamikkens 1. hovedsætning (University Physics Vol. 2, kap. 3)
+# Kilder: forelæsningsslides efterår 2026, mandagsspor sæt 03 [M03], repetition [M13], torsdag [Th05].
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Fortegn: W er arbejdet udført AF gassen, Q er varme tilført gassen. Her betyder fortegnet noget,
+# så emnet har sine egne størrelser Q_s, W_gas og dT_s i stedet for varme-emnets Q, W og ΔT
+# (som altid er positive størrelser).
+
+id: first_law
+order: 3
+title: Termodynamikkens 1. hovedsætning
+summary: >-
+  Energibevarelse for en gas: varme, arbejde og indre energi, arbejde som areal i et pV-diagram
+  og de fire processer – isobar, isokor, isoterm og adiabatisk.
+
+quantities:
+  - {id: Q_s, sym: 'Q', label: Varme tilført gassen (negativ hvis afgivet), unit: J}
+  - {id: W_gas, sym: 'W', label: Arbejde udført af gassen (negativ ved kompression), unit: J}
+  - {id: dE_int, sym: '\Delta E_\text{int}', label: Ændring i indre energi, unit: J}
+  - {id: dT_s, sym: '\Delta T', label: Temperaturændring (slut minus start), unit: K, delta: true}
+  - id: p
+    sym: 'p'
+    label: Tryk
+    unit: Pa
+    common: [{label: 1 atm, value: '1 atm'}, {label: 1 bar, value: '1 bar'}]
+    range: [1.0e-6, 1.0e+9]
+  - {id: n, sym: 'n', label: Stofmængde, unit: mol, range: [1.0e-12, 1.0e+6]}
+  - {id: T, sym: 'T', label: Temperatur (absolut), unit: K, range: [0, 100000]}
+  - {id: p_start, sym: 'p_\text{start}', label: Starttryk, unit: Pa, range: [1.0e-6, 1.0e+9]}
+  - {id: p_end, sym: 'p_\text{slut}', label: Sluttryk, unit: Pa, range: [1.0e-6, 1.0e+9]}
+  - {id: V_start, sym: 'V_\text{start}', label: Startvolumen, unit: 'm³'}
+  - {id: V_end, sym: 'V_\text{slut}', label: Slutvolumen, unit: 'm³'}
+  - {id: T_start, sym: 'T_\text{start}', label: Starttemperatur, unit: K, range: [0, 100000]}
+  - {id: T_end, sym: 'T_\text{slut}', label: Sluttemperatur, unit: K, range: [0, 100000]}
+  - id: C_V
+    sym: 'C_V'
+    label: Molær varmekapacitet ved konstant volumen
+    unit: 'J/(mol·K)'
+    common: [{label: enatomig, value: '12.47'}, {label: toatomig, value: '20.79'}]
+    range: [1, 200]
+  - id: C_p
+    sym: 'C_p'
+    label: Molær varmekapacitet ved konstant tryk
+    unit: 'J/(mol·K)'
+    common: [{label: enatomig, value: '20.79'}, {label: toatomig, value: '29.10'}]
+    range: [1, 200]
+  - id: gamma
+    sym: '\gamma'
+    label: Varmekapacitetsforhold (adiabatkonstant)
+    unit: ''
+    common: [{label: 'enatomig (5/3)', value: '1.6667'}, {label: 'toatomig, luft (7/5)', value: '1.4'}]
+    range: [1, 2]
+  - id: dof
+    sym: 'd'
+    label: Antal frihedsgrader
+    unit: ''
+    common: [{label: enatomig, value: '3'}, {label: toatomig, value: '5'}, {label: fleratomig, value: '6'}]
+    range: [1, 12]
+  - {id: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', const: '8.314'}
+
+rules:
+  - if_given: [gamma, T]
+    unless_given: [T_start]
+    text: >-
+      Med $\gamma$ er det nok en adiabatisk proces, og så ændrer temperaturen sig. Angiv start- og
+      sluttemperatur (T_start, T_slut) i stedet for én temperatur $T$ – $T$ alene bruges til en isoterm proces.
+
+# Formler med `process:` gælder kun i den proces. Opgave-solveren bruger dem kun, når man har
+# valgt processen, og tilføjer det processen selv giver (implies).
+processes:
+  - {id: isobar, name: Isobar (konstant tryk)}
+  - {id: isokor, name: Isokor (konstant volumen), implies: {W_gas: '0 J'}}
+  - {id: isoterm, name: Isoterm (konstant temperatur), implies: {dE_int: '0 J', dT_s: '0 K'}}
+  - {id: adiabat, name: Adiabatisk (ingen varmeudveksling), implies: {Q_s: '0 J'}}
+
+groups:
+  - id: hovedsaetning
+    title: 1. hovedsætning og arbejde
+  - id: kapacitet
+    title: Varmekapacitet
+  - id: isobar
+    title: Isobar proces (konstant tryk)
+  - id: isokor
+    title: Isokor proces (konstant volumen)
+  - id: isoterm
+    title: Isoterm proces (konstant temperatur)
+  - id: adiabatisk
+    title: Adiabatisk proces (ingen varme)
+  - id: hjaelp
+    title: Hjælpeformler
+
+tables:
+  processes:
+    title: De fire processer for en idealgas
+    columns: [Proces, Konstant, W (udført af gassen), Q (tilført), ΔE_int]
+    rows:
+      - [Isobar, p, 'p(V₂ − V₁) = nRΔT', 'nC_pΔT', 'nC_VΔT']
+      - [Isokor, V, '0', 'nC_VΔT', 'Q']
+      - [Isoterm, T, 'nRT ln(V₂/V₁)', '= W', '0']
+      - [Adiabatisk, 'Q = 0', 'nC_V(T₁ − T₂)', '0', '−W']
+  heat_capacities:
+    title: Molære varmekapaciteter for idealgasser
+    columns: [Gas, 'C_V (J/(mol·K))', 'C_p (J/(mol·K))', γ]
+    rows:
+      - ['Enatomig (He, Ne, Ar)', '12,47', '20,79', '5/3 ≈ 1,67']
+      - ['Toatomig (N₂, O₂, luft)', '20,79', '29,10', '7/5 = 1,40']
+      - ['Fleratomig (CO₂, H₂O)', '24,94', '33,26', '4/3 ≈ 1,33']
+
+formulas:
+  # ------------------------------------------------------------------ 1. hovedsætning
+  - id: first_law
+    group: hovedsaetning
+    name: Termodynamikkens 1. hovedsætning
+    latex: '\Delta E_\text{int} = Q - W'
+    calc:
+      equation: 'dE = Q - W'
+      vars:
+        - {name: dE, q: dE_int, sym: '\Delta E_\text{int}', label: Ændring i indre energi, unit: J}
+        - {name: Q, q: Q_s, sym: 'Q', label: Varme tilført gassen, unit: J, default: '500 J'}
+        - {name: W, q: W_gas, sym: 'W', label: Arbejde udført af gassen, unit: J, default: '200 J'}
+    summary: >-
+      Energibevarelse: den indre energi vokser med den varme, der tilføres, og falder med det
+      arbejde, gassen udfører på omgivelserne.
+    symbols:
+      - { sym: '\Delta E_\text{int}', name: Ændring i indre energi, unit: J }
+      - { sym: 'Q', name: 'Varme tilført gassen (Q < 0: gassen afgiver varme)', unit: J }
+      - { sym: 'W', name: 'Arbejde udført af gassen (W < 0: gassen trykkes sammen)', unit: J }
+    use_when:
+      - Alle processer – det er altid den første ligning, du skriver op.
+      - Opgaven giver to af størrelserne varme, arbejde og ændring i indre energi.
+    steps:
+      - 'Fastlæg fortegnene: tilført varme og ekspansion er positive, afgivet varme og kompression negative.'
+      - Nogle bøger skriver $\Delta U = Q + W$ med $W$ udført **på** gassen – det er samme lov med modsat fortegn på $W$.
+      - Isolér den ukendte.
+    example:
+      text: >-
+        En gas får tilført {Q} varme og udfører samtidig {W} arbejde på et stempel.
+        Hvor meget ændres den indre energi?
+      find: dE
+      unit: J
+      inputs:
+        Q: {value: '500 J'}
+        W: {value: '200 J'}
+    table: processes
+
+  - id: work_pv
+    group: hovedsaetning
+    name: Arbejde som areal i et pV-diagram
+    latex: 'W = \int_{V_1}^{V_2} p\,dV'
+    summary: >-
+      Arbejdet udført af gassen er arealet under kurven i et pV-diagram. Det afhænger af vejen
+      mellem to tilstande – ikke kun af start og slut.
+    symbols:
+      - { sym: 'W', name: Arbejde udført af gassen, unit: J }
+      - { sym: 'p', name: Tryk, unit: Pa }
+      - { sym: 'V_1,\ V_2', name: Start- og slutvolumen, unit: 'm³' }
+    use_when:
+      - Opgaven viser et pV-diagram og spørger om arbejdet.
+      - Du skal sammenligne arbejdet ad to forskellige veje mellem samme tilstande.
+    steps:
+      - Find arealet under kurven (rektangler og trekanter, eller en kendt proces).
+      - 'Fortegn: mod højre (ekspansion) er $W > 0$, mod venstre (kompression) $W < 0$.'
+      - Tryk i Pa og volumen i m³ giver arbejdet i J.
+
+  - id: cycle
+    group: hovedsaetning
+    name: Kredsproces
+    latex: '\Delta E_\text{int} = 0 \;\Rightarrow\; Q_\text{net} = W_\text{net}'
+    summary: >-
+      I en kredsproces ender gassen i starttilstanden, så den indre energi er uændret. Den
+      samlede tilførte varme er lig det samlede arbejde – arealet indesluttet af kurven.
+    symbols:
+      - { sym: 'Q_\text{net}', name: Samlet tilført varme over en cyklus, unit: J }
+      - { sym: 'W_\text{net}', name: Samlet arbejde over en cyklus (indesluttet areal), unit: J }
+    use_when:
+      - Opgaven beskriver en cyklus (motor, køleskab) i et pV-diagram.
+    steps:
+      - Regn arbejdet for hver delproces, og læg sammen – eller find det indesluttede areal.
+      - 'Med uret i pV-diagrammet: $W_\text{net} > 0$ (motor). Mod uret: $W_\text{net} < 0$ (køleskab).'
+
+  - id: internal_energy_change
+    group: hovedsaetning
+    name: Ændring i indre energi for en idealgas
+    latex: '\Delta E_\text{int} = nC_V\,\Delta T'
+    calc:
+      equation: 'dE = n*C_V*Delta_T'
+      vars:
+        - {name: dE, q: dE_int, sym: '\Delta E_\text{int}', label: Ændring i indre energi, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '2.00 mol'}
+        - {name: C_V, q: C_V, sym: 'C_V', label: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)', default: '12.47'}
+        - {name: Delta_T, q: dT_s, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '50 K'}
+    summary: >-
+      For en idealgas afhænger den indre energi kun af temperaturen. Derfor gælder formlen for
+      **alle** processer – også når volumenet eller trykket ændres.
+    symbols:
+      - { sym: '\Delta E_\text{int}', name: Ændring i indre energi, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'C_V', name: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)' }
+      - { sym: '\Delta T', name: Temperaturændring (slut minus start), unit: K }
+    use_when:
+      - Du skal finde $\Delta E_\text{int}$ i en isobar eller adiabatisk proces – brug $C_V$, ikke $C_p$.
+      - Isoterm proces giver straks $\Delta E_\text{int} = 0$.
+    steps:
+      - '$\Delta T$ med fortegn: slut minus start.'
+      - 'Enatomig: $C_V = \tfrac32 R$; toatomig: $C_V = \tfrac52 R$.'
+    example:
+      text: Hvor meget ændres den indre energi af {n} enatomig gas med $C_V$ = {C_V}, når temperaturen ændres med {Delta_T}?
+      find: dE
+      unit: J
+      inputs:
+        n: {value: '2,00 mol'}
+        C_V: {value: '12,47'}
+        Delta_T: {value: '50 K'}
+    table: heat_capacities
+
+  # ------------------------------------------------------------------ Varmekapacitet
+  - id: mayer
+    group: kapacitet
+    name: Sammenhæng mellem C_p og C_V
+    latex: 'C_p = C_V + R'
+    calc:
+      equation: 'C_p = C_V + R'
+      vars:
+        - {name: C_p, q: C_p, sym: 'C_p', label: Molær varmekapacitet ved konstant tryk, unit: 'J/(mol·K)'}
+        - {name: C_V, q: C_V, sym: 'C_V', label: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)', default: '20.79'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+    summary: >-
+      Ved konstant tryk skal der mere varme til, fordi gassen også udfører arbejde, når den
+      udvider sig. Forskellen er præcis $R$ pr. mol.
+    symbols:
+      - { sym: 'C_p', name: Molær varmekapacitet ved konstant tryk, unit: 'J/(mol·K)' }
+      - { sym: 'C_V', name: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)' }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+    use_when:
+      - Du kender den ene varmekapacitet og skal bruge den anden.
+    steps:
+      - Læg $R = 8{,}314$ til $C_V$.
+    example:
+      text: En toatomig gas har $C_V$ = {C_V}. Hvad er $C_p$?
+      find: C_p
+      unit: 'J/(mol·K)'
+      inputs:
+        C_V: {value: '20,79'}
+    table: heat_capacities
+
+  - id: gamma_ratio
+    group: kapacitet
+    name: Varmekapacitetsforholdet
+    latex: '\gamma = \dfrac{C_p}{C_V}'
+    calc:
+      equation: 'gamma = C_p/C_V'
+      vars:
+        - {name: gamma, q: gamma, sym: '\gamma', label: Varmekapacitetsforhold, unit: ''}
+        - {name: C_p, q: C_p, sym: 'C_p', label: Molær varmekapacitet ved konstant tryk, unit: 'J/(mol·K)', default: '29.10'}
+        - {name: C_V, q: C_V, sym: 'C_V', label: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)', default: '20.79'}
+    summary: >-
+      Forholdet mellem de to varmekapaciteter. Det styrer, hvor stejl en adiabat er i et pV-diagram.
+    symbols:
+      - { sym: '\gamma', name: Varmekapacitetsforhold, unit: '' }
+      - { sym: 'C_p', name: Molær varmekapacitet ved konstant tryk, unit: 'J/(mol·K)' }
+      - { sym: 'C_V', name: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)' }
+    use_when:
+      - Opgaven giver $C_p$ og $C_V$ og handler om en adiabatisk proces.
+    steps:
+      - 'Del $C_p$ med $C_V$. Luft: $29{,}10/20{,}79 = 1{,}40$.'
+    example:
+      text: Hvad er $\gamma$ for en gas med $C_p$ = {C_p} og $C_V$ = {C_V}?
+      find: gamma
+      inputs:
+        C_p: {value: '29,10'}
+        C_V: {value: '20,79'}
+    table: heat_capacities
+
+  - id: gamma_dof
+    group: kapacitet
+    name: γ ud fra frihedsgrader
+    latex: '\gamma = 1 + \dfrac{2}{d}'
+    calc:
+      equation: 'gamma = 1 + 2/d'
+      vars:
+        - {name: gamma, q: gamma, sym: '\gamma', label: Varmekapacitetsforhold, unit: ''}
+        - {name: d, q: dof, sym: 'd', label: Antal frihedsgrader, unit: '', default: '3'}
+    summary: >-
+      For en idealgas følger $\gamma$ af antallet af frihedsgrader: enatomig $5/3$, toatomig $7/5$.
+    symbols:
+      - { sym: '\gamma', name: Varmekapacitetsforhold, unit: '' }
+      - { sym: 'd', name: 'Frihedsgrader: 3 enatomig, 5 toatomig, 6 fleratomig', unit: '' }
+    use_when:
+      - Opgaven siger "enatomig" eller "toatomig" og skal bruge $\gamma$.
+    steps:
+      - 'He, Ne, Ar: $d = 3$ → $\gamma = 5/3$. N₂, O₂, luft: $d = 5$ → $\gamma = 1{,}4$.'
+    example:
+      text: Hvad er $\gamma$ for en {d} gas?
+      find: gamma
+      inputs:
+        d:
+          choices:
+            - {label: enatomig, value: '3', hint: 'd = 3 (He, Ne, Ar)'}
+            - {label: toatomig, value: '5', hint: 'd = 5 (N₂, O₂, luft)'}
+            - {label: fleratomig, value: '6', hint: 'd = 6 (CO₂, H₂O)'}
+    table: heat_capacities
+
+  # ------------------------------------------------------------------ Isobar
+  - id: isobaric_work
+    group: isobar
+    name: Arbejde ved konstant tryk
+    process: isobar
+    latex: 'W = p\,(V_2 - V_1)'
+    calc:
+      equation: 'W = p*(V_2 - V_1)'
+      vars:
+        - {name: W, q: W_gas, sym: 'W', label: Arbejde udført af gassen, unit: J}
+        - {name: p, q: p, sym: 'p', label: Tryk (konstant), unit: Pa, default: '1.00 bar'}
+        - {name: V_1, q: V_start, sym: 'V_1', label: Startvolumen, unit: 'm³', default: '2.0 L'}
+        - {name: V_2, q: V_end, sym: 'V_2', label: Slutvolumen, unit: 'm³', default: '5.0 L'}
+    summary: >-
+      Ved konstant tryk er arbejdet trykket gange volumenændringen – et rektangel i pV-diagrammet.
+    symbols:
+      - { sym: 'W', name: Arbejde udført af gassen, unit: J }
+      - { sym: 'p', name: Tryk (konstant), unit: Pa }
+      - { sym: 'V_1,\ V_2', name: Start- og slutvolumen, unit: 'm³' }
+    use_when:
+      - Gassen udvider sig eller trykkes sammen mod et konstant tryk (et frit stempel, atmosfæren).
+    steps:
+      - Tryk i Pa, volumen i m³ (1 L = 10⁻³ m³).
+      - Ekspansion giver $W > 0$, kompression $W < 0$.
+    example:
+      text: Gas i en cylinder udvider sig ved det konstante tryk {p} fra {V_1} til {V_2}. Hvor meget arbejde udfører gassen?
+      find: W
+      unit: J
+      inputs:
+        p: {value: '1,00 bar'}
+        V_1: {value: '2,0 L'}
+        V_2: {value: '5,0 L'}
+    table: processes
+
+  - id: isobaric_work_nrt
+    group: isobar
+    name: Arbejde ved konstant tryk (fra temperaturen)
+    process: isobar
+    latex: 'W = nR\,\Delta T'
+    calc:
+      equation: 'W = n*R*Delta_T'
+      vars:
+        - {name: W, q: W_gas, sym: 'W', label: Arbejde udført af gassen, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '1.00 mol'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: Delta_T, q: dT_s, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '50 K'}
+    summary: >-
+      For en idealgas ved konstant tryk er $p\Delta V = nR\Delta T$, så arbejdet kan findes ud fra
+      temperaturændringen.
+    symbols:
+      - { sym: 'W', name: Arbejde udført af gassen, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+      - { sym: '\Delta T', name: Temperaturændring (slut minus start), unit: K }
+    use_when:
+      - Isobar proces, hvor opgaven giver temperaturerne i stedet for volumenerne.
+    steps:
+      - '$\Delta T$ med fortegn: opvarmning giver $W > 0$.'
+    example:
+      text: '{n} idealgas opvarmes ved konstant tryk, så temperaturen stiger {Delta_T}. Hvor meget arbejde udfører gassen?'
+      find: W
+      unit: J
+      inputs:
+        n: {value: '1,00 mol'}
+        Delta_T: {value: '50 K'}
+
+  - id: isobaric_heat
+    group: isobar
+    name: Varme ved konstant tryk
+    process: isobar
+    latex: 'Q = nC_p\,\Delta T'
+    calc:
+      equation: 'Q = n*C_p*Delta_T'
+      vars:
+        - {name: Q, q: Q_s, sym: 'Q', label: Varme tilført gassen, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '2.00 mol'}
+        - {name: C_p, q: C_p, sym: 'C_p', label: Molær varmekapacitet ved konstant tryk, unit: 'J/(mol·K)', default: '20.79'}
+        - {name: Delta_T, q: dT_s, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '50 K'}
+    summary: >-
+      Ved konstant tryk går en del af varmen til arbejde, så man skal bruge $C_p$ (større end $C_V$).
+    symbols:
+      - { sym: 'Q', name: Varme tilført gassen, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'C_p', name: Molær varmekapacitet ved konstant tryk, unit: 'J/(mol·K)' }
+      - { sym: '\Delta T', name: Temperaturændring (slut minus start), unit: K }
+    use_when:
+      - Gassen opvarmes eller afkøles ved konstant tryk.
+    steps:
+      - 'Enatomig: $C_p = \tfrac52 R = 20{,}79$; toatomig: $C_p = \tfrac72 R = 29{,}10$.'
+      - Kontrollér med 1. hovedsætning, at $Q = \Delta E_\text{int} + W$.
+    example:
+      text: Hvor meget varme skal der til at opvarme {n} gas med $C_p$ = {C_p} med {Delta_T} ved konstant tryk?
+      find: Q
+      unit: J
+      inputs:
+        n: {value: '2,00 mol'}
+        Delta_T: {value: '50 K'}
+        C_p:
+          choices:
+            - {label: '20,79 J/(mol·K) (enatomig)', value: '20.79', hint: 'C_p = 5R/2'}
+            - {label: '29,10 J/(mol·K) (toatomig)', value: '29.10', hint: 'C_p = 7R/2'}
+    table: heat_capacities
+
+  # ------------------------------------------------------------------ Isokor
+  - id: isochoric_heat
+    group: isokor
+    name: Varme ved konstant volumen
+    process: isokor
+    latex: 'Q = nC_V\,\Delta T = \Delta E_\text{int},\qquad W = 0'
+    calc:
+      equation: 'Q = n*C_V*Delta_T'
+      vars:
+        - {name: Q, q: Q_s, sym: 'Q', label: Varme tilført gassen, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '2.00 mol'}
+        - {name: C_V, q: C_V, sym: 'C_V', label: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)', default: '12.47'}
+        - {name: Delta_T, q: dT_s, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '-50 K'}
+    summary: >-
+      Volumenet ændres ikke, så gassen udfører intet arbejde. Al varme går til (eller kommer fra)
+      den indre energi.
+    symbols:
+      - { sym: 'Q', name: Varme tilført gassen, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'C_V', name: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)' }
+      - { sym: '\Delta T', name: Temperaturændring (slut minus start), unit: K }
+    use_when:
+      - Gassen er i en lukket, stiv beholder (lodret linje i pV-diagrammet).
+    steps:
+      - $W = 0$, så $Q = \Delta E_\text{int}$.
+      - Afkøling giver $Q < 0$ – gassen afgiver varme.
+    example:
+      text: '{n} enatomig gas ($C_V$ = {C_V}) i en stiv beholder afkøles, så temperaturen ændres med {Delta_T}. Hvor meget varme tilføres gassen?'
+      find: Q
+      unit: J
+      inputs:
+        n: {value: '2,00 mol'}
+        C_V: {value: '12,47'}
+        Delta_T: {value: '-50 K'}
+    table: processes
+
+  # ------------------------------------------------------------------ Isoterm
+  - id: isothermal_work
+    group: isoterm
+    name: Arbejde ved konstant temperatur
+    process: isoterm
+    latex: 'W = nRT\ln\dfrac{V_2}{V_1}'
+    calc:
+      equation: 'W = n*R*T*log(V_2/V_1)'
+      vars:
+        - {name: W, q: W_gas, sym: 'W', label: Arbejde udført af gassen, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '2.0 mol'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T, q: T, sym: 'T', label: Temperatur (konstant), unit: K, default: '300 K'}
+        - {name: V_1, q: V_start, sym: 'V_1', label: Startvolumen, unit: 'm³', default: '10 L'}
+        - {name: V_2, q: V_end, sym: 'V_2', label: Slutvolumen, unit: 'm³', default: '20 L'}
+    summary: >-
+      Ved konstant temperatur følger gassen en hyperbel $pV = \text{konst.}$ Arbejdet er arealet
+      under den. Den indre energi ændres ikke, så $Q = W$.
+    symbols:
+      - { sym: 'W', name: Arbejde udført af gassen, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+      - { sym: 'T', name: Absolut temperatur (konstant), unit: K }
+      - { sym: 'V_1,\ V_2', name: Start- og slutvolumen, unit: 'm³' }
+    use_when:
+      - Gassen udvider sig eller trykkes sammen langsomt i kontakt med et varmereservoir.
+      - Opgaven siger "isotermt" eller "ved konstant temperatur".
+    steps:
+      - Kun forholdet $V_2/V_1$ indgår – volumenerne må stå i liter.
+      - Temperaturen i kelvin.
+      - Ekspansion ($V_2 > V_1$) giver $W > 0$; og $Q = W$, $\Delta E_\text{int} = 0$.
+    example:
+      text: '{n} idealgas udvider sig isotermt ved {T} fra {V_1} til {V_2}. Hvor meget arbejde udfører gassen?'
+      find: W
+      unit: J
+      inputs:
+        n: {value: '2,0 mol'}
+        T: {value: '300 K'}
+        V_1: {value: '10 L'}
+        V_2: {value: '20 L'}
+    table: processes
+
+  - id: isothermal_work_pressure
+    group: isoterm
+    name: Arbejde ved konstant temperatur (fra trykkene)
+    process: isoterm
+    latex: 'W = nRT\ln\dfrac{p_1}{p_2}'
+    calc:
+      equation: 'W = n*R*T*log(p_1/p_2)'
+      vars:
+        - {name: W, q: W_gas, sym: 'W', label: Arbejde udført af gassen, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '2.0 mol'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T, q: T, sym: 'T', label: Temperatur (konstant), unit: K, default: '300 K'}
+        - {name: p_1, q: p_start, sym: 'p_1', label: Starttryk, unit: Pa, default: '2.0 atm'}
+        - {name: p_2, q: p_end, sym: 'p_2', label: Sluttryk, unit: Pa, default: '1.0 atm'}
+    summary: >-
+      Samme arbejde skrevet med trykkene: ved konstant temperatur er $V_2/V_1 = p_1/p_2$.
+    symbols:
+      - { sym: 'W', name: Arbejde udført af gassen, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'T', name: Absolut temperatur (konstant), unit: K }
+      - { sym: 'p_1,\ p_2', name: Start- og sluttryk, unit: Pa }
+    use_when:
+      - Isoterm proces, hvor opgaven giver trykkene i stedet for volumenerne.
+    steps:
+      - Bemærk at forholdet vender om – $p_1/p_2$, ikke $p_2/p_1$.
+    example:
+      text: '{n} idealgas udvider sig isotermt ved {T}, så trykket falder fra {p_1} til {p_2}. Hvor meget arbejde udfører gassen?'
+      find: W
+      unit: J
+      inputs:
+        n: {value: '2,0 mol'}
+        T: {value: '300 K'}
+        p_1: {value: '2,0 atm'}
+        p_2: {value: '1,0 atm'}
+
+  - id: isothermal_heat
+    group: isoterm
+    name: Varme ved konstant temperatur
+    process: isoterm
+    latex: 'Q = W = nRT\ln\dfrac{V_2}{V_1},\qquad \Delta E_\text{int} = 0'
+    calc:
+      equation: 'Q = n*R*T*log(V_2/V_1)'
+      vars:
+        - {name: Q, q: Q_s, sym: 'Q', label: Varme tilført gassen, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '2.0 mol'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T, q: T, sym: 'T', label: Temperatur (konstant), unit: K, default: '300 K'}
+        - {name: V_1, q: V_start, sym: 'V_1', label: Startvolumen, unit: 'm³', default: '20 L'}
+        - {name: V_2, q: V_end, sym: 'V_2', label: Slutvolumen, unit: 'm³', default: '10 L'}
+    summary: >-
+      Temperaturen er konstant, så den indre energi ændres ikke. Al tilført varme bliver til
+      arbejde – og ved kompression afgiver gassen præcis det arbejde, den får, som varme.
+    symbols:
+      - { sym: 'Q', name: Varme tilført gassen, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'T', name: Absolut temperatur (konstant), unit: K }
+      - { sym: 'V_1,\ V_2', name: Start- og slutvolumen, unit: 'm³' }
+    use_when:
+      - Isoterm proces, hvor opgaven spørger om varmen.
+    steps:
+      - Regn arbejdet; varmen er den samme.
+      - Kompression giver $Q < 0$ – gassen afgiver varme til omgivelserne.
+    example:
+      text: '{n} idealgas trykkes isotermt sammen ved {T} fra {V_1} til {V_2}. Hvor meget varme tilføres gassen?'
+      find: Q
+      unit: J
+      inputs:
+        n: {value: '2,0 mol'}
+        T: {value: '300 K'}
+        V_1: {value: '20 L'}
+        V_2: {value: '10 L'}
+
+  # ------------------------------------------------------------------ Adiabatisk
+  - id: adiabatic_temperature
+    group: adiabatisk
+    name: Temperatur ved adiabatisk proces
+    process: adiabat
+    latex: 'T_1V_1^{\gamma-1} = T_2V_2^{\gamma-1}'
+    calc:
+      equation: 'T_2 = T_1*(V_1/V_2)**(gamma - 1)'
+      vars:
+        - {name: T_2, q: T_end, sym: 'T_2', label: Sluttemperatur, unit: K}
+        - {name: T_1, q: T_start, sym: 'T_1', label: Starttemperatur, unit: K, default: '20 °C'}
+        - {name: V_1, q: V_start, sym: 'V_1', label: Startvolumen, unit: 'm³', default: '8.0 L'}
+        - {name: V_2, q: V_end, sym: 'V_2', label: Slutvolumen, unit: 'm³', default: '1.0 L'}
+        - {name: gamma, q: gamma, sym: '\gamma', label: Varmekapacitetsforhold, unit: '', default: '1.4'}
+    summary: >-
+      Uden varmeudveksling bliver gassen varmere, når den trykkes sammen, og koldere, når den
+      udvider sig. Det er sådan en dieselmotor antænder brændstoffet.
+    symbols:
+      - { sym: 'T_1,\ T_2', name: Absolut temperatur før og efter, unit: K }
+      - { sym: 'V_1,\ V_2', name: Volumen før og efter, unit: 'm³' }
+      - { sym: '\gamma', name: Varmekapacitetsforhold, unit: '' }
+    use_when:
+      - Hurtig kompression eller ekspansion (motorcylinder, pumpe, isoleret beholder).
+      - Opgaven siger "adiabatisk" eller "uden varmeudveksling".
+    steps:
+      - Temperaturen i kelvin.
+      - Volumenforholdet kan stå i valgfri enhed; kompression 1:8 betyder $V_1/V_2 = 8$.
+      - 'Luft: $\gamma = 1{,}4$; enatomig gas: $\gamma = 5/3$.'
+    example:
+      text: >-
+        Luft ved {T_1} i en motorcylinder trykkes adiabatisk sammen fra {V_1} til {V_2}.
+        Med $\gamma$ = {gamma}, hvad bliver temperaturen?
+      find: T_2
+      unit: K
+      inputs:
+        T_1: {value: '20 °C'}
+        V_1: {value: '8,0 L'}
+        V_2: {value: '1,0 L'}
+        gamma:
+          choices:
+            - {label: '1,4', value: '1.4', hint: 'luft og toatomige gasser'}
+            - {label: '5/3', value: '1.6667', hint: 'enatomige gasser (He, Ar)'}
+    table: heat_capacities
+
+  - id: adiabatic_pressure
+    group: adiabatisk
+    name: Tryk ved adiabatisk proces
+    process: adiabat
+    latex: 'p_1V_1^{\gamma} = p_2V_2^{\gamma}'
+    calc:
+      equation: 'p_2 = p_1*(V_1/V_2)**gamma'
+      vars:
+        - {name: p_2, q: p_end, sym: 'p_2', label: Sluttryk, unit: Pa}
+        - {name: p_1, q: p_start, sym: 'p_1', label: Starttryk, unit: Pa, default: '1.0 atm'}
+        - {name: V_1, q: V_start, sym: 'V_1', label: Startvolumen, unit: 'm³', default: '8.0 L'}
+        - {name: V_2, q: V_end, sym: 'V_2', label: Slutvolumen, unit: 'm³', default: '1.0 L'}
+        - {name: gamma, q: gamma, sym: '\gamma', label: Varmekapacitetsforhold, unit: '', default: '1.4'}
+    summary: >-
+      Langs en adiabat er $pV^\gamma$ konstant. Adiabaten er stejlere end isotermen i et
+      pV-diagram, fordi temperaturen også ændres.
+    symbols:
+      - { sym: 'p_1,\ p_2', name: Tryk før og efter, unit: Pa }
+      - { sym: 'V_1,\ V_2', name: Volumen før og efter, unit: 'm³' }
+      - { sym: '\gamma', name: Varmekapacitetsforhold, unit: '' }
+    use_when:
+      - Adiabatisk proces, hvor opgaven spørger om trykket.
+    steps:
+      - Tryk og volumen kan stå i valgfri, men ens, enheder på begge sider.
+      - Opløft volumenforholdet i $\gamma$ – ikke $\gamma - 1$.
+    example:
+      text: Luft ved {p_1} trykkes adiabatisk sammen fra {V_1} til {V_2} ($\gamma$ = {gamma}). Hvad bliver trykket?
+      find: p_2
+      unit: atm
+      inputs:
+        p_1: {value: '1,0 atm'}
+        V_1: {value: '8,0 L'}
+        V_2: {value: '1,0 L'}
+        gamma: {value: '1,4'}
+
+  - id: adiabatic_work
+    group: adiabatisk
+    name: Arbejde ved adiabatisk proces
+    process: adiabat
+    latex: 'W = nC_V\,(T_1 - T_2)'
+    calc:
+      equation: 'W = n*C_V*(T_1 - T_2)'
+      vars:
+        - {name: W, q: W_gas, sym: 'W', label: Arbejde udført af gassen, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '1.00 mol'}
+        - {name: C_V, q: C_V, sym: 'C_V', label: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)', default: '12.47'}
+        - {name: T_1, q: T_start, sym: 'T_1', label: Starttemperatur, unit: K, default: '600 K'}
+        - {name: T_2, q: T_end, sym: 'T_2', label: Sluttemperatur, unit: K, default: '400 K'}
+    summary: >-
+      Der udveksles ingen varme ($Q = 0$), så gassens arbejde betales af den indre energi:
+      $W = -\Delta E_\text{int}$.
+    symbols:
+      - { sym: 'W', name: Arbejde udført af gassen, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'C_V', name: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)' }
+      - { sym: 'T_1,\ T_2', name: Temperatur før og efter, unit: K }
+    use_when:
+      - Adiabatisk proces, hvor du kender temperaturerne.
+    steps:
+      - Bemærk rækkefølgen $T_1 - T_2$ – en gas der afkøles, har udført positivt arbejde.
+      - $Q = 0$ og $\Delta E_\text{int} = -W$.
+    example:
+      text: '{n} enatomig gas ($C_V$ = {C_V}) udvider sig adiabatisk, så temperaturen falder fra {T_1} til {T_2}. Hvor meget arbejde udfører gassen?'
+      find: W
+      unit: J
+      inputs:
+        n: {value: '1,00 mol'}
+        C_V: {value: '12,47'}
+        T_1: {value: '600 K'}
+        T_2: {value: '400 K'}
+
+  - id: adiabatic_work_pv
+    group: adiabatisk
+    name: Arbejde ved adiabatisk proces (fra p og V)
+    process: adiabat
+    latex: 'W = \dfrac{p_1V_1 - p_2V_2}{\gamma - 1}'
+    calc:
+      equation: 'W = (p_1*V_1 - p_2*V_2)/(gamma - 1)'
+      vars:
+        - {name: W, q: W_gas, sym: 'W', label: Arbejde udført af gassen, unit: J}
+        - {name: p_1, q: p_start, sym: 'p_1', label: Starttryk, unit: Pa, default: '10.0 bar'}
+        - {name: V_1, q: V_start, sym: 'V_1', label: Startvolumen, unit: 'm³', default: '1.00 L'}
+        - {name: p_2, q: p_end, sym: 'p_2', label: Sluttryk, unit: Pa, default: '1.00 bar'}
+        - {name: V_2, q: V_end, sym: 'V_2', label: Slutvolumen, unit: 'm³', default: '5.18 L'}
+        - {name: gamma, q: gamma, sym: '\gamma', label: Varmekapacitetsforhold, unit: '', default: '1.4'}
+    summary: >-
+      Samme arbejde skrevet med tryk og volumen, så man ikke behøver stofmængden.
+    symbols:
+      - { sym: 'W', name: Arbejde udført af gassen, unit: J }
+      - { sym: 'p_1,\ p_2', name: Tryk før og efter, unit: Pa }
+      - { sym: 'V_1,\ V_2', name: Volumen før og efter, unit: 'm³' }
+      - { sym: '\gamma', name: Varmekapacitetsforhold, unit: '' }
+    use_when:
+      - Adiabatisk proces, hvor opgaven giver tryk og volumen, men ikke $n$ eller temperaturer.
+    steps:
+      - Tryk i Pa og volumen i m³, så $pV$ bliver J.
+    example:
+      text: 'Luft ($\gamma$ = {gamma}) udvider sig adiabatisk fra {p_1} og {V_1} til {p_2} og {V_2}. Hvor meget arbejde udfører luften?'
+      find: W
+      unit: J
+      inputs:
+        p_1: {value: '10,0 bar'}
+        V_1: {value: '1,00 L'}
+        p_2: {value: '1,00 bar'}
+        V_2: {value: '5,18 L'}
+        gamma: {value: '1,4'}
+
+  # ------------------------------------------------------------------ Hjælpeformler
+  - id: temperature_change_signed
+    group: hjaelp
+    name: Temperaturændring med fortegn
+    latex: '\Delta T = T_2 - T_1'
+    calc:
+      equation: 'Delta_T = T_2 - T_1'
+      vars:
+        - {name: Delta_T, q: dT_s, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true}
+        - {name: T_1, q: T_start, sym: 'T_1', label: Starttemperatur, unit: K, default: '20 °C'}
+        - {name: T_2, q: T_end, sym: 'T_2', label: Sluttemperatur, unit: K, default: '70 °C'}
+    summary: Slut minus start. Negativ, når gassen afkøles.
+    symbols:
+      - { sym: '\Delta T', name: Temperaturændring, unit: K }
+      - { sym: 'T_1,\ T_2', name: Start- og sluttemperatur, unit: K }
+    use_when:
+      - Opgaven giver start- og sluttemperatur, og en formel skal bruge $\Delta T$ med fortegn.
+    steps:
+      - Træk starttemperaturen fra sluttemperaturen (°C og K giver det samme).
+    example:
+      text: En gas opvarmes fra {T_1} til {T_2}. Hvad er temperaturændringen?
+      find: Delta_T
+      unit: K
+      inputs:
+        T_1: {value: '20 °C'}
+        T_2: {value: '70 °C'}

@@ -145,7 +145,7 @@ function ChoicePicker({ value, choices, onChange }: { value: string; choices: Ex
               role="option"
               aria-selected={c.label === value}
               className={`choice-item${i === active ? " choice-item--active" : ""}`}
-              onMouseEnter={() => setActive(i)}
+              onMouseMove={(e) => { if (e.movementX || e.movementY) setActive(i); }}
               onMouseDown={(e) => {
                 e.preventDefault();
                 pick(c.label);

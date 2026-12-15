@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { ConvertResult, calcApi } from "../api";
+import { ConvState, ConvertResult, calcApi } from "../api";
 import { daNumber } from "../numfmt";
 
 type Quantity = { id: string; name: string; units: string[]; example: string; delta?: boolean };
@@ -19,17 +19,41 @@ const QUANTITIES: Quantity[] = [
   { id: "coef", name: "Udvidelseskoefficient", units: ["1/K", "1/°C"], example: "12e-6 1/K" },
 ];
 
+/** The converter as a right tool window (used outside exam sets). */
 export function Converter({ onClose }: { onClose: () => void }) {
-  const [q, setQ] = useState(QUANTITIES[0]);
-  const [from, setFrom] = useState(QUANTITIES[0].example);
-  const [to, setTo] = useState(QUANTITIES[0].units[0]);
+  return (
+    <aside className="toolwindow toolwindow--right" aria-label="Konverter">
+      <div className="toolwindow-header">
+        <ConvertIcon />
+        <span className="toolwindow-title">Konverter</span>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Luk konverter">
+          <svg viewBox="0 0 16 16" aria-hidden><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" /></svg>
+        </button>
+      </div>
+      <ConverterForm />
+    </aside>
+  );
+}
+
+export const DEFAULT_CONV: ConvState = { q: QUANTITIES[0].id, from: QUANTITIES[0].example, to: QUANTITIES[0].units[0] };
+
+/**
+ * Quantity, value and target unit; converts as you type. Uncontrolled by default; with `value` and
+ * `onChange` the state belongs to the owner (a block on a page) and is saved there.
+ */
+export function ConverterForm({ value, onChange, idPrefix = "conv" }: {
+  value?: ConvState; onChange?: (c: ConvState) => void; idPrefix?: string;
+}) {
+  const [own, setOwn] = useState<ConvState>(value ?? DEFAULT_CONV);
+  const state = value ?? own;
+  const set = (c: ConvState) => (onChange ? onChange(c) : setOwn(c));
+  const q = QUANTITIES.find((x) => x.id === state.q) ?? QUANTITIES[0];
+  const { from, to } = state;
   const [result, setResult] = useState<ConvertResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function pick(next: Quantity) {
-    setQ(next);
-    setFrom(next.example);
-    setTo(next.units[0]);
+    set({ q: next.id, from: next.example, to: next.units[0] });
   }
 
   async function run(e?: FormEvent) {
@@ -49,58 +73,48 @@ export function Converter({ onClose }: { onClose: () => void }) {
     const t = setTimeout(run, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, q]);
+  }, [from, to, q.id]);
 
   return (
-    <aside className="toolwindow toolwindow--right" aria-label="Konverter">
-      <div className="toolwindow-header">
-        <ConvertIcon />
-        <span className="toolwindow-title">Konverter</span>
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Luk konverter">
-          <svg viewBox="0 0 16 16" aria-hidden><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" /></svg>
-        </button>
+    <form className="conv" onSubmit={run}>
+      <label className="field">
+        <span>Størrelse</span>
+        <select value={q.id} onChange={(e) => pick(QUANTITIES.find((x) => x.id === e.target.value)!)}>
+          {QUANTITIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+      </label>
+
+      <label className="field">
+        <span>Fra</span>
+        <input value={from} onChange={(e) => set({ ...state, from: e.target.value })} placeholder={`fx ${q.example}`} />
+      </label>
+
+      <div className="field">
+        <span id={`${idPrefix}-to`}>Til</span>
+        <div className="chips" role="radiogroup" aria-labelledby={`${idPrefix}-to`}>
+          {q.units.map((u) => (
+            <button
+              key={u}
+              type="button"
+              role="radio"
+              aria-checked={to === u}
+              className={`chip${to === u ? " chip--on" : ""}`}
+              onClick={() => set({ ...state, to: u })}
+            >
+              {u}
+            </button>
+          ))}
+        </div>
+        <input value={to} onChange={(e) => set({ ...state, to: e.target.value })} aria-label="Anden enhed" placeholder="eller skriv en enhed" />
       </div>
 
-      <form className="conv" onSubmit={run}>
-        <label className="field">
-          <span>Størrelse</span>
-          <select value={q.id} onChange={(e) => pick(QUANTITIES.find((x) => x.id === e.target.value)!)}>
-            {QUANTITIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Fra</span>
-          <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder={`fx ${q.example}`} />
-        </label>
-
-        <div className="field">
-          <span id="conv-to">Til</span>
-          <div className="chips" role="radiogroup" aria-labelledby="conv-to">
-            {q.units.map((u) => (
-              <button
-                key={u}
-                type="button"
-                role="radio"
-                aria-checked={to === u}
-                className={`chip${to === u ? " chip--on" : ""}`}
-                onClick={() => setTo(u)}
-              >
-                {u}
-              </button>
-            ))}
-          </div>
-          <input value={to} onChange={(e) => setTo(e.target.value)} aria-label="Anden enhed" placeholder="eller skriv en enhed" />
-        </div>
-
-        <output className="conv-result" aria-live="polite">
-          {error ? <span className="conv-error">{error}</span> : result ? daNumber(result.display) : "–"}
-        </output>
-        {q.delta ? (
-          <p className="conv-note">En temperaturforskel er den samme i °C og K – der lægges ikke 273,15 til.</p>
-        ) : null}
-      </form>
-    </aside>
+      <output className="conv-result" aria-live="polite">
+        {error ? <span className="conv-error">{error}</span> : result ? daNumber(result.display) : "–"}
+      </output>
+      {q.delta ? (
+        <p className="conv-note">En temperaturforskel er den samme i °C og K – der lægges ikke 273,15 til.</p>
+      ) : null}
+    </form>
   );
 }
 

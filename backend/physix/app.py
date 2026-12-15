@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -18,8 +18,10 @@ from .core.registry import load_all
 from .core.units import dimension_of
 from .paths import DATA_DIR, FRONTEND_DIST
 from .calc import CalcError, convert_quantity, explore
+from .calc import explore_many
 from .calc import solve as solve_formula
 from .topics import topic, topic_summaries
+from . import examsets
 
 load_all()
 app = FastAPI(title="Physix solver", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -63,6 +65,7 @@ def topic_formula_solve(topic_id: str, formula_id: str, req: FormulaSolveRequest
 class ExploreRequest(BaseModel):
     known: dict[str, str] = {}   # quantity id -> value with optional unit
     target: str | None = None
+    process: str | None = None   # isobar, isokor, isoterm, adiabat (topics with processes)
 
 
 @app.post("/api/topics/{topic_id}/explore")
@@ -71,7 +74,31 @@ def topic_explore(topic_id: str, req: ExploreRequest) -> dict:
     if not t:
         raise HTTPException(404, "unknown topic")
     try:
-        return explore(t, req.known, req.target)
+        return explore(t, req.known, req.target, process=req.process)
+    except CalcError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class ExploreManyRequest(BaseModel):
+    topics: list[str] = []        # topic ids to solve over at once
+    known: dict[str, str] = {}    # quantity id -> value with optional unit
+    target: str | None = None
+    process: str | None = None
+
+
+@app.post("/api/explore")
+def explore_multi(req: ExploreManyRequest) -> dict:
+    """The task solver over several topics at once (e.g. one exam question that uses heat and gas)."""
+    if not req.topics:
+        raise HTTPException(400, "Vælg mindst ét emne.")
+    ts = []
+    for tid in req.topics:
+        t = topic(tid)
+        if not t:
+            raise HTTPException(404, f"Ukendt emne: {tid}")
+        ts.append(t)
+    try:
+        return explore_many(ts, req.known, req.target, process=req.process)
     except CalcError as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -193,6 +220,136 @@ def get_question(exam_id: str, qn: str) -> dict:
 @app.get("/api/search")
 def search(q: str) -> dict:
     raise _todo()
+
+
+# ---------------------------------------------------------------- exam sets (stored only on this computer)
+# No analysis of the PDF: the student cuts questions out and links their work to them.
+
+class WorkRequest(BaseModel):
+    answers: dict[str, str] = {}
+    keys: dict[str, str] = {}
+    notes: dict[str, str] = {}
+    texts: dict[str, str] = {}
+    topics: dict[str, list[str]] = {}  # question number -> its topics (overemner)
+    solver: dict[str, dict[str, Any]] = {}
+    pages: dict[str, list[dict[str, Any]]] = {}  # "q:7" / "d:<id>" -> the page's blocks
+    drafts: list[dict[str, Any]] = []
+    tabs: list[str] | None = None
+    active: str | None = None
+    opened: list[int] | None = None
+
+
+class QuestionRequest(BaseModel):
+    n: int | None = None
+    title: str = ""
+    page: int | None = None
+    box: list[float] | None = None  # left, top, right, bottom as fractions of the page
+
+
+class QuestionUpdate(BaseModel):
+    n: int | None = None
+    title: str | None = None
+    page: int | None = None
+    box: list[float] | None = None
+    clear_box: bool = False
+
+
+class RenameRequest(BaseModel):
+    title: str
+
+
+def _examset(fn, *args, **kw):
+    try:
+        return fn(*args, **kw)
+    except KeyError:
+        raise HTTPException(404, "Eksamenssættet eller opgaven findes ikke på denne computer.") from None
+    except examsets.ExamSetError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
+@app.get("/api/examsets")
+def examsets_list() -> list[dict]:
+    return examsets.list_sets()
+
+
+@app.post("/api/examsets")
+async def examsets_open(request: Request) -> dict:
+    """Body: the PDF itself (application/pdf). Header X-Filename: its name (URL-encoded)."""
+    from urllib.parse import unquote
+
+    data = await request.body()
+    set_id = _examset(examsets.open_pdf, data, unquote(request.headers.get("x-filename", "eksamenssæt.pdf")))
+    return {"id": set_id}
+
+
+class BlankRequest(BaseModel):
+    title: str = ""
+
+
+@app.post("/api/examsets/blank")
+def examsets_blank(req: BlankRequest) -> dict:
+    """An exam on paper: no PDF, the student writes each question on its own page."""
+    return {"id": _examset(examsets.create_blank, req.title)}
+
+
+@app.get("/api/examsets/{set_id}")
+def examsets_get(set_id: str) -> dict:
+    return _examset(examsets.get_set, set_id)
+
+
+@app.put("/api/examsets/{set_id}/work")
+def examsets_save(set_id: str, req: WorkRequest) -> dict:
+    return _examset(examsets.save_work, set_id, req.model_dump())
+
+
+@app.post("/api/examsets/{set_id}/reset")
+def examsets_reset(set_id: str) -> dict:
+    return _examset(examsets.reset_work, set_id)
+
+
+@app.patch("/api/examsets/{set_id}")
+def examsets_rename(set_id: str, req: RenameRequest) -> dict:
+    return _examset(examsets.rename_set, set_id, req.title)
+
+
+@app.post("/api/examsets/{set_id}/questions")
+def examsets_add_question(set_id: str, req: QuestionRequest) -> dict:
+    return _examset(examsets.add_question, set_id, req.n, req.title, req.page, req.box)
+
+
+@app.patch("/api/examsets/{set_id}/questions/{n}")
+def examsets_update_question(set_id: str, n: int, req: QuestionUpdate) -> dict:
+    return _examset(examsets.update_question, set_id, n, new_n=req.n, title=req.title,
+                    page=req.page, box=req.box, clear_box=req.clear_box)
+
+
+@app.post("/api/examsets/{set_id}/questions/{n}/images")
+async def examsets_add_image(set_id: str, n: int, request: Request) -> dict:
+    """Body: the image itself (a pasted screenshot or a dropped/picked file)."""
+    return _examset(examsets.add_image, set_id, n, await request.body())
+
+
+@app.delete("/api/examsets/{set_id}/questions/{n}/images/{name}")
+def examsets_delete_image(set_id: str, n: int, name: str) -> dict:
+    return _examset(examsets.delete_image, set_id, n, name)
+
+
+@app.delete("/api/examsets/{set_id}/questions/{n}")
+def examsets_delete_question(set_id: str, n: int) -> dict:
+    _examset(examsets.delete_question, set_id, n)
+    return {"ok": True}
+
+
+@app.delete("/api/examsets/{set_id}")
+def examsets_delete(set_id: str) -> dict:
+    _examset(examsets.delete_set, set_id)
+    return {"ok": True}
+
+
+@app.get("/api/examsets/{set_id}/img/{name}", include_in_schema=False)
+def examsets_image(set_id: str, name: str):
+    return FileResponse(_examset(examsets.image_path, set_id, name), media_type="image/png",
+                        headers={"Cache-Control": "private, max-age=86400"})
 
 
 app.mount("/figures", StaticFiles(directory=DATA_DIR / "figures", check_dir=False), name="figures")

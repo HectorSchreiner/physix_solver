@@ -4,6 +4,7 @@ import { DataTable, Exercise, Topic, TopicFormula, topicsApi } from "../api";
 import { InteractiveExample } from "../components/InteractiveExample";
 import { Loading } from "../components/Layout";
 import { InlineMd, Tex } from "../components/Math";
+import { NewPaperButton, OpenExamButton, RecentSets } from "../components/ExamOpen";
 import { TaskSolver } from "../components/TaskSolver";
 import { useApi } from "../useApi";
 import { initials } from "./Home";
@@ -56,7 +57,7 @@ export function TopicPage() {
 
 /** Left tool window with two tabs: the formula/exercise tree and the task solver. */
 function TopicToolWindow({ topic, sel }: { topic: Topic; sel: Selection }) {
-  const [tab, setTab] = useState<"tree" | "solver">("tree");
+  const [tab, setTab] = useState<"tree" | "solver" | "exams">("tree");
   return (
     <aside className="toolwindow" aria-label={topic.title}>
       <div className="toolwindow-header">
@@ -72,10 +73,25 @@ function TopicToolWindow({ topic, sel }: { topic: Topic; sel: Selection }) {
           onClick={() => setTab("solver")}>
           Opgave-solver
         </button>
+        <button type="button" role="tab" aria-selected={tab === "exams"} className={`tw-tab${tab === "exams" ? " tw-tab--on" : ""}`}
+          onClick={() => setTab("exams")}>
+          Eksamenssæt
+        </button>
       </div>
       {/* both stay mounted so the solver keeps its numbers while you look at formulas */}
       <div className="tw-pane" hidden={tab !== "tree"}><TopicTree topic={topic} sel={sel} /></div>
       <div className="tw-pane" hidden={tab !== "solver"}><TaskSolver topic={topic} /></div>
+      {tab === "exams" ? (
+        <div className="tw-pane">
+          <div className="tw-empty">
+            <p>Lav en eksamen på papir (én side pr. spørgsmål), eller åbn et eksamenssæt i PDF.</p>
+            <NewPaperButton />
+            <OpenExamButton />
+            <p className="muted small">Eller træk en PDF ind i vinduet. Filen gemmes kun på denne computer.</p>
+          </div>
+          <RecentSets compact />
+        </div>
+      ) : null}
     </aside>
   );
 }
@@ -153,7 +169,7 @@ function TopicTree({ topic, sel }: { topic: Topic; sel: Selection }) {
   );
 }
 
-function ExerciseIcon() {
+export function ExerciseIcon() {
   return (
     <svg className="node-icon node-icon--exercise" viewBox="0 0 16 16" aria-hidden>
       <rect x="2.5" y="1.5" width="11" height="13" rx="2" fill="currentColor" />
@@ -288,7 +304,7 @@ function ExerciseFocus({ topicId, exercise: e, n }: { topicId: string; exercise:
 }
 
 /** Right side: one formula in focus, with how to use it. */
-function FormulaFocus({ topicId, formula: f, table }: { topicId: string; formula: TopicFormula; table?: DataTable }) {
+export function FormulaFocus({ topicId, formula: f, table }: { topicId: string; formula: TopicFormula; table?: DataTable }) {
   return (
     <article className="focus">
       <header className="focus-head">

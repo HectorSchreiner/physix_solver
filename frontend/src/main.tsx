@@ -8,6 +8,7 @@ import { Layout } from "./components/Layout";
 import { CategoryPage } from "./pages/Category";
 import { EquationSolverPage } from "./pages/EquationSolver";
 import { ExamPage, ExamsPage } from "./pages/Exams";
+import { ExamSetPage } from "./pages/ExamSet";
 import { Home } from "./pages/Home";
 import { QuestionPage } from "./pages/Question";
 import { SearchPage } from "./pages/Search";
@@ -24,6 +25,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <Route path="/emne/:id" element={<TopicPage />} />
           <Route path="/emne/:id/:formula" element={<TopicPage />} />
           <Route path="/emne/:id/opgave/:exercise" element={<TopicPage />} />
+          <Route path="/saet/:id" element={<ExamSetPage />} />
           <Route path="/category/:id" element={<CategoryPage />} />
           <Route path="/solvers" element={<SolversPage />} />
           <Route path="/solver/:id" element={<SolverPage />} />

@@ -1,9 +1,30 @@
-import { useEffect, useState } from "react";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, Outlet } from "react-router-dom";
 import { ConvertIcon, Converter } from "./Converter";
+import { DropZone, ExamOpenerProvider } from "./ExamOpen";
+
+/**
+ * A page can take over the main toolbar (the exam set does: its own buttons and tools).
+ * `slot` is the element to portal into; `setTakeover` hides the default content while the page is shown.
+ */
+type ToolbarCtx = { slot: HTMLElement | null; setTakeover: (on: boolean) => void };
+const ToolbarContext = createContext<ToolbarCtx>({ slot: null, setTakeover: () => {} });
+
+/** Render `children` in the main toolbar instead of the default content, while mounted. */
+export function MainToolbar({ children }: { children: ReactNode }) {
+  const { slot, setTakeover } = useContext(ToolbarContext);
+  useEffect(() => {
+    setTakeover(true);
+    return () => setTakeover(false);
+  }, [setTakeover]);
+  return slot ? createPortal(children, slot) : null;
+}
 
 /** IDE-style frame: main toolbar on top, page content, and the converter as a right tool window. */
 export function Layout() {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [takeover, setTakeover] = useState(false);
   const [converter, setConverter] = useState(() => {
     try {
       return localStorage.getItem("physix.converter") === "open";
@@ -21,31 +42,41 @@ export function Layout() {
   }, [converter]);
 
   return (
-    <div className="ide">
-      <header className="toolbar">
-        <Link to="/" className="toolbar-project">
-          <span className="project-icon project-icon--sm" aria-hidden>PX</span>
-          <span>Physix</span>
-        </Link>
-        <span className="toolbar-hint">10060 Fysik</span>
-        <span className="toolbar-spacer" />
-        <button
-          type="button"
-          className={`toolbar-btn${converter ? " toolbar-btn--on" : ""}`}
-          aria-pressed={converter}
-          onClick={() => setConverter((v) => !v)}
-        >
-          <ConvertIcon />
-          Konverter
-        </button>
-      </header>
-      <div className="ide-body">
-        <div className="ide-main">
-          <Outlet />
+    <ExamOpenerProvider>
+      <ToolbarContext.Provider value={{ slot, setTakeover }}>
+        <div className="ide">
+          <header className={`toolbar${takeover ? " toolbar--page" : ""}`}>
+            <Link to="/" className="toolbar-project" aria-label="Physix – forside">
+              <span className="project-icon project-icon--sm" aria-hidden>PX</span>
+              {takeover ? null : <span>Physix</span>}
+            </Link>
+            {takeover ? null : <span className="toolbar-hint">10060 Fysik</span>}
+            <div className="toolbar-slot" ref={setSlot} hidden={!takeover} />
+            {takeover ? null : (
+              <>
+                <span className="toolbar-spacer" />
+                <button
+                  type="button"
+                  className={`toolbar-btn${converter ? " toolbar-btn--on" : ""}`}
+                  aria-pressed={converter}
+                  onClick={() => setConverter((v) => !v)}
+                >
+                  <ConvertIcon />
+                  Konverter
+                </button>
+              </>
+            )}
+          </header>
+          <div className="ide-body">
+            <div className="ide-main">
+              <Outlet />
+              <DropZone />
+            </div>
+            {converter && !takeover ? <Converter onClose={() => setConverter(false)} /> : null}
+          </div>
         </div>
-        {converter ? <Converter onClose={() => setConverter(false)} /> : null}
-      </div>
-    </div>
+      </ToolbarContext.Provider>
+    </ExamOpenerProvider>
   );
 }
 

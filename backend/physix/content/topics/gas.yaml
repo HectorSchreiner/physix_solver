@@ -1,0 +1,759 @@
+# Emne 2: Kinetisk gasteori (University Physics Vol. 2, kap. 2)
+# Kilder: forelæsningsslides efterår 2026, mandagsspor sæt 02 [M02], repetition [M13], tirsdag [Tu L2].
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+
+id: gas
+order: 2
+title: Kinetisk gasteori
+summary: >-
+  Idealgasloven, tryk og temperatur forklaret med molekylernes bevægelse, molekylernes fart,
+  middel fri vejlængde, indre energi og varmekapacitet.
+
+# Samme id som i varme-emnet betyder samme størrelse (V, m, Q, ΔT, start-/sluttemperatur),
+# så opgave-solveren kan kæde emnerne sammen på en opgaveside med flere emner.
+quantities:
+  - id: p
+    sym: 'p'
+    label: Tryk
+    unit: Pa
+    common: [{label: 1 atm, value: '1 atm'}, {label: 1 bar, value: '1 bar'}]
+    range: [1.0e-6, 1.0e+9]
+  - {id: V, sym: 'V', label: Volumen, unit: 'm³'}
+  - {id: n, sym: 'n', label: Stofmængde, unit: mol, range: [1.0e-12, 1.0e+6]}
+  - {id: N, sym: 'N', label: Antal molekyler, unit: '', range: [1, 1.0e+32]}
+  - {id: T, sym: 'T', label: Temperatur (absolut), unit: K, range: [0, 100000]}
+  - {id: m, sym: 'm', label: Masse, unit: kg}
+  - id: M_mol
+    sym: 'M'
+    label: Molar masse
+    unit: kg/mol
+    material: true
+    common: [{label: N₂, value: '0.028 kg/mol'}, {label: O₂, value: '0.032 kg/mol'}, {label: He, value: '0.004 kg/mol'}, {label: CO₂, value: '0.044 kg/mol'}]
+    range: [1.0e-3, 0.5]
+  - {id: m_mol, sym: 'm', label: Masse af ét molekyle, unit: kg, material: true, range: [1.0e-28, 1.0e-23]}
+  - {id: v_rms, sym: 'v_\text{rms}', label: rms-fart (kvadratisk middelfart), unit: m/s, magnitude: true, range: [0, 1.0e+5]}
+  - {id: v_avg, sym: '\bar v', label: Middelfart, unit: m/s, magnitude: true, range: [0, 1.0e+5]}
+  - {id: v_p, sym: 'v_p', label: Mest sandsynlige fart, unit: m/s, magnitude: true, range: [0, 1.0e+5]}
+  - {id: K_avg, sym: '\bar K', label: Gennemsnitlig kinetisk energi pr. molekyle, unit: J, magnitude: true, range: [0, 1.0e-15]}
+  - {id: E_int, sym: 'E_\text{int}', label: Indre energi, unit: J}
+  - id: dof
+    sym: 'd'
+    label: Antal frihedsgrader
+    unit: ''
+    common: [{label: enatomig, value: '3'}, {label: toatomig, value: '5'}, {label: fleratomig, value: '6'}]
+    range: [1, 12]
+  - id: C_V
+    sym: 'C_V'
+    label: Molær varmekapacitet ved konstant volumen
+    unit: 'J/(mol·K)'
+    common: [{label: enatomig, value: '12.47'}, {label: toatomig, value: '20.79'}]
+    range: [1, 200]
+  - {id: Q, sym: 'Q', label: Varme, unit: J, magnitude: true}
+  - {id: dT, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, magnitude: true}
+  - {id: r_mol, sym: 'r', label: Molekylets radius, unit: m, material: true, range: [1.0e-11, 1.0e-8]}
+  - {id: lam, sym: '\lambda', label: Middel fri vejlængde, unit: m, magnitude: true}
+  - {id: tau, sym: '\tau', label: Middel fri tid, unit: s, magnitude: true}
+  - {id: a_vdw, sym: 'a', label: van der Waals-konstant a, unit: 'Pa·m⁶/mol²', material: true, range: [0, 10]}
+  - {id: b_vdw, sym: 'b', label: van der Waals-konstant b, unit: 'm³/mol', material: true, range: [0, 1.0e-3]}
+  # to tilstande af samme gas (kombineret gaslov)
+  - {id: p_start, sym: 'p_\text{start}', label: Starttryk, unit: Pa, range: [1.0e-6, 1.0e+9]}
+  - {id: p_end, sym: 'p_\text{slut}', label: Sluttryk, unit: Pa, range: [1.0e-6, 1.0e+9]}
+  - {id: V_start, sym: 'V_\text{start}', label: Startvolumen, unit: 'm³'}
+  - {id: V_end, sym: 'V_\text{slut}', label: Slutvolumen, unit: 'm³'}
+  - {id: T_start, sym: 'T_\text{start}', label: Starttemperatur, unit: K, range: [0, 100000]}
+  - {id: T_end, sym: 'T_\text{slut}', label: Sluttemperatur, unit: K, range: [0, 100000]}
+  # konstanter
+  - {id: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', const: '8.314'}
+  - {id: k_B, sym: 'k_B', label: Boltzmanns konstant, unit: J/K, const: '1.380649e-23'}
+  - {id: N_A, sym: 'N_A', label: Avogadros tal, unit: 1/mol, const: '6.022e23'}
+
+rules: []
+
+groups:
+  - id: idealgas
+    title: Idealgasloven
+  - id: molekyler
+    title: Tryk og temperatur fra molekylerne
+  - id: fart
+    title: Molekylernes fart
+  - id: stoed
+    title: Kollisioner
+  - id: energi
+    title: Indre energi og varmekapacitet
+  - id: hjaelp
+    title: Hjælpeformler
+
+tables:
+  molar_mass:
+    title: Molar masse
+    columns: [Gas, 'M (kg/mol)', Frihedsgrader]
+    rows:
+      - [Brint H₂, '0.002', '5']
+      - [Helium He, '0.004', '3']
+      - [Vanddamp H₂O, '0.018', '6']
+      - [Neon Ne, '0.020', '3']
+      - [Kvælstof N₂, '0.028', '5']
+      - [Luft, '0.029', '5']
+      - [Ilt O₂, '0.032', '5']
+      - [Argon Ar, '0.040', '3']
+      - [Kuldioxid CO₂, '0.044', '6']
+  constants:
+    title: Konstanter
+    columns: [Konstant, Værdi]
+    rows:
+      - ['Gaskonstanten R', '8,314 J/(mol·K)']
+      - ['Boltzmanns konstant k_B', '1,381·10⁻²³ J/K']
+      - ['Avogadros tal N_A', '6,022·10²³ /mol']
+      - ['1 atm', '101 325 Pa']
+      - ['1 bar', '100 000 Pa']
+      - ['1 L', '10⁻³ m³']
+  heat_capacity:
+    title: Molær varmekapacitet (ækvipartition)
+    columns: [Gas, d, 'C_V (J/(mol·K))']
+    rows:
+      - ['Enatomig (He, Ne, Ar)', '3', '12,47']
+      - ['Toatomig (N₂, O₂, luft)', '5', '20,79']
+      - ['Fleratomig / fast stof', '6', '24,94']
+
+formulas:
+  # ------------------------------------------------------------------ Idealgasloven
+  - id: ideal_gas
+    group: idealgas
+    name: Idealgasloven
+    latex: 'pV = nRT'
+    calc:
+      equation: 'p*V = n*R*T'
+      vars:
+        - {name: p, q: p, sym: 'p', label: Tryk, unit: Pa, default: '1 atm'}
+        - {name: V, q: V, sym: 'V', label: Volumen, unit: 'm³'}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '1.00 mol'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '20 °C'}
+    summary: >-
+      Tryk gange volumen er proportionalt med stofmængden og den absolutte temperatur.
+      Gælder for en fortyndet gas, hvor molekylerne næsten ikke påvirker hinanden.
+    symbols:
+      - { sym: 'p', name: Tryk, unit: Pa }
+      - { sym: 'V', name: Volumen, unit: 'm³' }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+    use_when:
+      - Opgaven giver tre af størrelserne tryk, volumen, stofmængde og temperatur for én tilstand.
+      - Du skal finde stofmængden i en beholder eller volumenet af en gas.
+    steps:
+      - 'Omregn til SI: tryk i Pa (1 atm = 101 325 Pa), volumen i m³ (1 L = 10⁻³ m³).'
+      - Temperaturen skal i kelvin.
+      - Isolér den ukendte størrelse og regn.
+    example:
+      text: Hvilket volumen fylder {n} idealgas ved {T} og {p}?
+      find: V
+      unit: L
+      inputs:
+        n: {value: '1,00 mol'}
+        T: {value: '20 °C'}
+        p: {value: '1 atm'}
+    table: constants
+
+  - id: ideal_gas_molecules
+    group: idealgas
+    name: Idealgasloven med antal molekyler
+    latex: 'pV = N k_B T'
+    calc:
+      equation: 'p*V = N*k_B*T'
+      vars:
+        - {name: p, q: p, sym: 'p', label: Tryk, unit: Pa, default: '1 atm'}
+        - {name: V, q: V, sym: 'V', label: Volumen, unit: 'm³', default: '1.00 m³'}
+        - {name: N, q: N, sym: 'N', label: Antal molekyler, unit: ''}
+        - {name: k_B, q: k_B, sym: 'k_B', label: Boltzmanns konstant, unit: J/K, default: '1.380649e-23'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '20 °C'}
+    summary: >-
+      Samme lov skrevet med antallet af molekyler. $Nk_B = nR$, fordi $N = nN_A$ og
+      $R = N_A k_B$.
+    symbols:
+      - { sym: 'p', name: Tryk, unit: Pa }
+      - { sym: 'V', name: Volumen, unit: 'm³' }
+      - { sym: 'N', name: Antal molekyler, unit: '' }
+      - { sym: 'k_B', name: 'Boltzmanns konstant, 1,381·10⁻²³', unit: J/K }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+    use_when:
+      - Opgaven spørger om antallet af molekyler eller atomer, ikke mol.
+      - Du skal finde antal molekyler pr. volumen (tæthed).
+    steps:
+      - Brug SI-enheder og kelvin.
+      - '$N = \dfrac{pV}{k_BT}$; del med $V$ for at få molekyler pr. m³.'
+    example:
+      text: Hvor mange molekyler er der i {V} luft ved {T} og {p}?
+      find: N
+      inputs:
+        V: {value: '1,00 m³'}
+        T: {value: '20 °C'}
+        p: {value: '1 atm'}
+    table: constants
+
+  - id: combined_gas
+    group: idealgas
+    name: Kombineret gaslov (to tilstande)
+    latex: '\dfrac{p_1V_1}{T_1} = \dfrac{p_2V_2}{T_2}'
+    calc:
+      equation: 'p_1*V_1/T_1 = p_2*V_2/T_2'
+      vars:
+        - {name: p_1, q: p_start, sym: 'p_1', label: Starttryk, unit: Pa, default: '2.00 bar'}
+        - {name: V_1, q: V_start, sym: 'V_1', label: Startvolumen, unit: 'm³', default: '10.0 L'}
+        - {name: T_1, q: T_start, sym: 'T_1', label: Starttemperatur, unit: K, default: '10 °C'}
+        - {name: p_2, q: p_end, sym: 'p_2', label: Sluttryk, unit: Pa}
+        - {name: V_2, q: V_end, sym: 'V_2', label: Slutvolumen, unit: 'm³', default: '10.0 L'}
+        - {name: T_2, q: T_end, sym: 'T_2', label: Sluttemperatur, unit: K, default: '40 °C'}
+    summary: >-
+      For en lukket mængde gas (samme $n$) er $pV/T$ den samme i alle tilstande. Er en af
+      størrelserne konstant, forsvinder den fra ligningen.
+    symbols:
+      - { sym: 'p_1,\ p_2', name: Tryk før og efter, unit: Pa }
+      - { sym: 'V_1,\ V_2', name: Volumen før og efter, unit: 'm³' }
+      - { sym: 'T_1,\ T_2', name: Absolut temperatur før og efter, unit: K }
+    use_when:
+      - Den samme gas ændrer tilstand – den opvarmes, trykkes sammen eller udvider sig.
+      - Opgaven giver ikke stofmængden, men to tilstande.
+    steps:
+      - Temperaturerne **skal** i kelvin – ellers bliver forholdet forkert.
+      - Tryk og volumen kan stå i samme valgfri enhed på begge sider (bar, L …).
+      - Stryg den størrelse, der er konstant, og isolér den ukendte.
+    example:
+      text: >-
+        Et bildæk har trykket {p_1} ved {T_1}. Efter en lang tur er luften i dækket {T_2}.
+        Volumenet er {V_1} før og {V_2} efter. Hvad er trykket nu?
+      find: p_2
+      unit: bar
+      inputs:
+        p_1: {value: '2,00 bar'}
+        T_1: {value: '10 °C'}
+        T_2: {value: '40 °C'}
+        V_1: {value: '10,0 L'}
+        V_2: {value: '10,0 L'}
+
+  - id: van_der_waals
+    group: idealgas
+    name: van der Waals-ligningen
+    latex: '\left[p + a\left(\dfrac{n}{V}\right)^2\right](V - nb) = nRT'
+    calc:
+      equation: '(p + a*(n/V)**2)*(V - n*b) = n*R*T'
+      vars:
+        - {name: p, q: p, sym: 'p', label: Tryk, unit: Pa}
+        - {name: a, q: a_vdw, sym: 'a', label: van der Waals-konstant a, unit: 'Pa·m⁶/mol²', default: '0.364'}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '1.00 mol'}
+        - {name: V, q: V, sym: 'V', label: Volumen, unit: 'm³', default: '1.00 L'}
+        - {name: b, q: b_vdw, sym: 'b', label: van der Waals-konstant b, unit: 'm³/mol', default: '4.27e-5'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '300 K'}
+    summary: >-
+      En rigtig gas: $a$ retter for tiltrækningen mellem molekylerne (lavere tryk), $b$ for
+      molekylernes eget volumen. Med $a = b = 0$ får man idealgasloven igen.
+    symbols:
+      - { sym: 'p', name: Tryk, unit: Pa }
+      - { sym: 'a', name: Tiltrækning mellem molekylerne, unit: 'Pa·m⁶/mol²' }
+      - { sym: 'b', name: Molekylernes volumen pr. mol, unit: 'm³/mol' }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'V', name: Volumen, unit: 'm³' }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+    use_when:
+      - Opgaven giver $a$ og $b$ eller spørger, hvor meget en rigtig gas afviger fra en idealgas.
+      - Gassen er tæt (højt tryk, lille volumen) eller tæt på at kondensere.
+    steps:
+      - Regn $n/V$ og $nb$ i SI-enheder.
+      - Isolér $p$, som er den nemme vej - $V$ giver en tredjegradsligning.
+      - Sammenlign med $nRT/V$ for at se afvigelsen fra idealgassen.
+    example:
+      text: >-
+        Hvad er trykket af {n} kuldioxid i en beholder på {V} ved {T}, når $a$ = {a} og $b$ = {b}?
+      find: p
+      unit: bar
+      inputs:
+        n: {value: '1,00 mol'}
+        V: {value: '1,00 L'}
+        T: {value: '300 K'}
+        a: {value: '0,364'}
+        b: {value: '4,27e-5'}
+
+  # ------------------------------------------------------------------ Molekylerne
+  - id: kinetic_pressure
+    group: molekyler
+    name: Tryk fra molekylernes bevægelse
+    latex: 'pV = \tfrac13 N m\, v_\text{rms}^2'
+    calc:
+      equation: 'p*V = N*m*v_rms**2/3'
+      vars:
+        - {name: p, q: p, sym: 'p', label: Tryk, unit: Pa}
+        - {name: V, q: V, sym: 'V', label: Volumen, unit: 'm³', default: '1.00 m³'}
+        - {name: N, q: N, sym: 'N', label: Antal molekyler, unit: '', default: '2.50e25'}
+        - {name: m, q: m_mol, sym: 'm', label: Masse af ét molekyle, unit: kg, default: '4.65e-26 kg'}
+        - {name: v_rms, q: v_rms, sym: 'v_\text{rms}', label: rms-fart, unit: m/s, default: '510 m/s'}
+    summary: >-
+      Trykket kommer fra molekylernes stød mod væggen. Det vokser med antallet af molekyler,
+      deres masse og kvadratet på farten ($\overline{v^2} = v_\text{rms}^2$).
+    symbols:
+      - { sym: 'p', name: Tryk, unit: Pa }
+      - { sym: 'V', name: Volumen, unit: 'm³' }
+      - { sym: 'N', name: Antal molekyler, unit: '' }
+      - { sym: 'm', name: Masse af ét molekyle, unit: kg }
+      - { sym: 'v_\text{rms}', name: rms-fart, unit: m/s }
+    use_when:
+      - Begrebsspørgsmål om, hvor trykket i en gas kommer fra.
+      - Opgaven giver molekylernes fart og spørger om trykket (eller omvendt).
+    steps:
+      - 'Masse af ét molekyle: $m = M/N_A$.'
+      - Sammenlign med $pV = Nk_BT$ – så får du $\tfrac12 m v_\text{rms}^2 = \tfrac32 k_BT$.
+    example:
+      text: >-
+        {N} kvælstofmolekyler med massen {m} bevæger sig med rms-farten {v_rms} i en beholder
+        på {V}. Hvad er trykket?
+      find: p
+      unit: Pa
+      inputs:
+        N: {value: '2,50e25'}
+        m: {value: '4,65e-26 kg'}
+        v_rms: {value: '510 m/s'}
+        V: {value: '1,00 m³'}
+
+  - id: average_kinetic_energy
+    group: molekyler
+    name: Gennemsnitlig kinetisk energi pr. molekyle
+    latex: '\bar K = \tfrac12 m\overline{v^2} = \tfrac32 k_B T'
+    calc:
+      equation: 'K = 3*k_B*T/2'
+      vars:
+        - {name: K, q: K_avg, sym: '\bar K', label: Gns. kinetisk energi pr. molekyle, unit: J}
+        - {name: k_B, q: k_B, sym: 'k_B', label: Boltzmanns konstant, unit: J/K, default: '1.380649e-23'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '300 K'}
+    summary: >-
+      Temperaturen er et mål for molekylernes gennemsnitlige translatoriske kinetiske energi.
+      Den afhænger kun af $T$ – ikke af hvilken gas det er.
+    symbols:
+      - { sym: '\bar K', name: Gennemsnitlig translatorisk kinetisk energi pr. molekyle, unit: J }
+      - { sym: 'k_B', name: 'Boltzmanns konstant, 1,381·10⁻²³', unit: J/K }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+    use_when:
+      - Spørgsmål om, hvad der sker med molekylernes energi, når temperaturen ændres.
+      - To gasser ved samme temperatur – de har samme $\bar K$, men lette molekyler er hurtigere.
+    steps:
+      - Temperaturen i kelvin.
+      - Fordobles $T$, fordobles $\bar K$ – og $v_\text{rms}$ bliver $\sqrt2$ gange større.
+    example:
+      text: Hvad er den gennemsnitlige kinetiske energi af et gasmolekyle ved {T}?
+      find: K
+      unit: J
+      inputs:
+        T: {value: '300 K'}
+
+  # ------------------------------------------------------------------ Fart
+  - id: v_rms
+    group: fart
+    name: rms-fart
+    latex: 'v_\text{rms} = \sqrt{\dfrac{3k_BT}{m}} = \sqrt{\dfrac{3RT}{M}}'
+    calc:
+      equation: 'v_rms = sqrt(3*R*T/M)'
+      vars:
+        - {name: v_rms, q: v_rms, sym: 'v_\text{rms}', label: rms-fart, unit: m/s}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '300 K'}
+        - {name: M, q: M_mol, sym: 'M', label: Molar masse, unit: kg/mol, default: '0.028 kg/mol'}
+    summary: >-
+      Kvadratroden af middelværdien af farten i anden. Lette molekyler og høj temperatur giver
+      høj fart.
+    symbols:
+      - { sym: 'v_\text{rms}', name: Kvadratisk middelfart, unit: m/s }
+      - { sym: 'k_B', name: Boltzmanns konstant, unit: J/K }
+      - { sym: 'm', name: Masse af ét molekyle, unit: kg }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+      - { sym: 'M', name: Molar masse, unit: kg/mol }
+    use_when:
+      - Opgaven spørger om molekylernes fart ved en given temperatur.
+      - Du skal sammenligne to gasser ved samme temperatur ($v \propto 1/\sqrt M$).
+    steps:
+      - Molar masse i **kg/mol** – N₂ er 0,028, ikke 28.
+      - Temperaturen i kelvin.
+      - 'Rækkefølgen er altid $v_p < \bar v < v_\text{rms}$.'
+    example:
+      text: Hvad er rms-farten for {M} ved {T}?
+      find: v_rms
+      unit: m/s
+      inputs:
+        T: {value: '300 K'}
+        M:
+          choices:
+            - {label: kvælstof (N₂), value: '0.028 kg/mol', hint: 'M = 0,028 kg/mol'}
+            - {label: ilt (O₂), value: '0.032 kg/mol', hint: 'M = 0,032 kg/mol'}
+            - {label: helium (He), value: '0.004 kg/mol', hint: 'M = 0,004 kg/mol'}
+            - {label: brint (H₂), value: '0.002 kg/mol', hint: 'M = 0,002 kg/mol'}
+            - {label: kuldioxid (CO₂), value: '0.044 kg/mol', hint: 'M = 0,044 kg/mol'}
+            - {label: argon (Ar), value: '0.040 kg/mol', hint: 'M = 0,040 kg/mol'}
+    table: molar_mass
+
+  - id: v_avg
+    group: fart
+    name: Middelfart
+    latex: '\bar v = \sqrt{\dfrac{8k_BT}{\pi m}} = \sqrt{\dfrac{8RT}{\pi M}}'
+    calc:
+      equation: 'v = sqrt(8*R*T/(pi*M))'
+      vars:
+        - {name: v, q: v_avg, sym: '\bar v', label: Middelfart, unit: m/s}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '300 K'}
+        - {name: M, q: M_mol, sym: 'M', label: Molar masse, unit: kg/mol, default: '0.028 kg/mol'}
+    summary: >-
+      Gennemsnittet af molekylernes fart (uden kvadrering). Lidt mindre end $v_\text{rms}$:
+      $\bar v \approx 0{,}92\, v_\text{rms}$.
+    symbols:
+      - { sym: '\bar v', name: Middelfart, unit: m/s }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+      - { sym: 'M', name: Molar masse, unit: kg/mol }
+    use_when:
+      - Opgaven spørger om middelfarten (gennemsnitsfarten), ikke rms-farten.
+    steps:
+      - Molar masse i kg/mol, temperatur i kelvin.
+      - Husk $\pi$ i nævneren.
+    example:
+      text: Hvad er middelfarten for {M} ved {T}?
+      find: v
+      unit: m/s
+      inputs:
+        T: {value: '300 K'}
+        M:
+          choices:
+            - {label: kvælstof (N₂), value: '0.028 kg/mol', hint: 'M = 0,028 kg/mol'}
+            - {label: ilt (O₂), value: '0.032 kg/mol', hint: 'M = 0,032 kg/mol'}
+            - {label: helium (He), value: '0.004 kg/mol', hint: 'M = 0,004 kg/mol'}
+            - {label: kuldioxid (CO₂), value: '0.044 kg/mol', hint: 'M = 0,044 kg/mol'}
+    table: molar_mass
+
+  - id: v_p
+    group: fart
+    name: Mest sandsynlige fart
+    latex: 'v_p = \sqrt{\dfrac{2k_BT}{m}} = \sqrt{\dfrac{2RT}{M}}'
+    calc:
+      equation: 'v_p = sqrt(2*R*T/M)'
+      vars:
+        - {name: v_p, q: v_p, sym: 'v_p', label: Mest sandsynlige fart, unit: m/s}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '300 K'}
+        - {name: M, q: M_mol, sym: 'M', label: Molar masse, unit: kg/mol, default: '0.028 kg/mol'}
+    summary: >-
+      Farten hvor Maxwell–Boltzmann-fordelingen har sit maksimum – den fart flest molekyler har.
+    symbols:
+      - { sym: 'v_p', name: Mest sandsynlige fart, unit: m/s }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+      - { sym: 'M', name: Molar masse, unit: kg/mol }
+    use_when:
+      - Opgaven spørger om toppunktet af fartfordelingen.
+      - Du skal ordne $v_p$, $\bar v$ og $v_\text{rms}$.
+    steps:
+      - 'Faktorerne under kvadratroden: 2 for $v_p$, $8/\pi \approx 2{,}55$ for $\bar v$, 3 for $v_\text{rms}$.'
+    example:
+      text: Hvad er den mest sandsynlige fart for {M} ved {T}?
+      find: v_p
+      unit: m/s
+      inputs:
+        T: {value: '300 K'}
+        M:
+          choices:
+            - {label: kvælstof (N₂), value: '0.028 kg/mol', hint: 'M = 0,028 kg/mol'}
+            - {label: ilt (O₂), value: '0.032 kg/mol', hint: 'M = 0,032 kg/mol'}
+            - {label: helium (He), value: '0.004 kg/mol', hint: 'M = 0,004 kg/mol'}
+            - {label: kuldioxid (CO₂), value: '0.044 kg/mol', hint: 'M = 0,044 kg/mol'}
+    table: molar_mass
+
+  - id: maxwell_boltzmann
+    group: fart
+    name: Maxwell–Boltzmann-fordelingen
+    latex: 'f(v) = \dfrac{4}{\sqrt\pi}\left(\dfrac{m}{2k_BT}\right)^{3/2} v^2\, e^{-mv^2/2k_BT}'
+    summary: >-
+      Fordelingen af molekylernes fart. Arealet under kurven er 1. Ved højere temperatur bliver
+      kurven bredere og fladere, og toppen flytter mod højere fart.
+    symbols:
+      - { sym: 'f(v)', name: Andel af molekylerne pr. fartinterval, unit: s/m }
+      - { sym: 'm', name: Masse af ét molekyle, unit: kg }
+      - { sym: 'k_B', name: Boltzmanns konstant, unit: J/K }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+      - { sym: 'v', name: Fart, unit: m/s }
+    use_when:
+      - Spørgsmål om kurvens form – hvilken kurve hører til den højeste temperatur eller den letteste gas.
+      - Du skal forklare, hvorfor nogle molekyler er meget hurtigere end gennemsnittet.
+    steps:
+      - Højere $T$ eller lettere molekyler → toppen flytter til højre og bliver lavere.
+      - Arealet under kurven er altid det samme (1).
+      - 'Toppen ligger ved $v_p$; derefter følger $\bar v$ og $v_\text{rms}$.'
+
+  # ------------------------------------------------------------------ Kollisioner
+  - id: mean_free_path
+    group: stoed
+    name: Middel fri vejlængde
+    latex: '\lambda = \dfrac{V}{4\sqrt2\,\pi r^2 N} = \dfrac{k_BT}{4\sqrt2\,\pi r^2 p}'
+    calc:
+      equation: 'lam = k_B*T/(4*sqrt(2)*pi*r**2*p)'
+      vars:
+        - {name: lam, q: lam, sym: '\lambda', label: Middel fri vejlængde, unit: m}
+        - {name: k_B, q: k_B, sym: 'k_B', label: Boltzmanns konstant, unit: J/K, default: '1.380649e-23'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '300 K'}
+        - {name: r, q: r_mol, sym: 'r', label: Molekylets radius, unit: m, default: '1.5e-10 m'}
+        - {name: p, q: p, sym: 'p', label: Tryk, unit: Pa, default: '1 atm'}
+    summary: >-
+      Den gennemsnitlige strækning et molekyle flyver mellem to sammenstød. Den bliver længere
+      ved lavt tryk og høj temperatur, og kortere for store molekyler.
+    symbols:
+      - { sym: '\lambda', name: Middel fri vejlængde, unit: m }
+      - { sym: 'V', name: Volumen, unit: 'm³' }
+      - { sym: 'N', name: Antal molekyler, unit: '' }
+      - { sym: 'r', name: Molekylets radius, unit: m }
+      - { sym: 'k_B', name: Boltzmanns konstant, unit: J/K }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+      - { sym: 'p', name: Tryk, unit: Pa }
+    use_when:
+      - Opgaven spørger, hvor langt et molekyle flyver mellem sammenstød.
+      - Du skal se, hvordan tryk eller temperatur påvirker antallet af sammenstød.
+    steps:
+      - Brug radius $r$, ikke diameter (diameter = $2r$).
+      - Tryk i Pa, temperatur i kelvin.
+    example:
+      text: >-
+        Hvad er den middel frie vejlængde for luftmolekyler med radius {r} ved {T} og {p}?
+      find: lam
+      unit: µm
+      inputs:
+        r: {value: '1,5e-10 m'}
+        T: {value: '300 K'}
+        p: {value: '1 atm'}
+
+  - id: mean_free_time
+    group: stoed
+    name: Middel fri tid
+    latex: '\tau = \dfrac{\lambda}{v_\text{rms}} = \dfrac{k_BT}{4\sqrt2\,\pi r^2 p\, v_\text{rms}}'
+    calc:
+      equation: 'tau = lam/v_rms'
+      vars:
+        - {name: tau, q: tau, sym: '\tau', label: Middel fri tid, unit: s}
+        - {name: lam, q: lam, sym: '\lambda', label: Middel fri vejlængde, unit: m, default: '1.0e-7 m'}
+        - {name: v_rms, q: v_rms, sym: 'v_\text{rms}', label: rms-fart, unit: m/s, default: '517 m/s'}
+    summary: >-
+      Den gennemsnitlige tid mellem to sammenstød: den frie vejlængde divideret med farten.
+    symbols:
+      - { sym: '\tau', name: Middel fri tid, unit: s }
+      - { sym: '\lambda', name: Middel fri vejlængde, unit: m }
+      - { sym: 'v_\text{rms}', name: rms-fart, unit: m/s }
+    use_when:
+      - Opgaven spørger om tiden mellem sammenstød eller antal sammenstød pr. sekund ($1/\tau$).
+    steps:
+      - Find først $\lambda$ og $v_\text{rms}$.
+      - 'Del: $\tau = \lambda / v_\text{rms}$.'
+    example:
+      text: Hvor lang tid går der mellem to sammenstød, når $\lambda$ = {lam} og $v_\text{rms}$ = {v_rms}?
+      find: tau
+      unit: ns
+      inputs:
+        lam: {value: '1,0e-7 m'}
+        v_rms: {value: '517 m/s'}
+
+  # ------------------------------------------------------------------ Energi og varmekapacitet
+  - id: internal_energy
+    group: energi
+    name: Indre energi af en idealgas
+    latex: 'E_\text{int} = \tfrac d2\, nRT \qquad \left(\text{enatomig: } \tfrac32 nRT = \tfrac32 Nk_BT\right)'
+    calc:
+      equation: 'E_int = d*n*R*T/2'
+      vars:
+        - {name: E_int, q: E_int, sym: 'E_\text{int}', label: Indre energi, unit: J}
+        - {name: d, q: dof, sym: 'd', label: Antal frihedsgrader, unit: '', default: '3'}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '2.00 mol'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '300 K'}
+    summary: >-
+      Den indre energi er molekylernes samlede kinetiske energi. Hver frihedsgrad bidrager med
+      $\tfrac12 k_BT$ pr. molekyle. For en idealgas afhænger den kun af temperaturen.
+    symbols:
+      - { sym: 'E_\text{int}', name: Indre energi, unit: J }
+      - { sym: 'd', name: 'Frihedsgrader: 3 enatomig, 5 toatomig, 6 fleratomig', unit: '' }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+      - { sym: 'T', name: Absolut temperatur, unit: K }
+    use_when:
+      - Opgaven spørger om gassens indre energi eller ændringen i den.
+      - '$\Delta E_\text{int} = \tfrac d2 nR\,\Delta T = nC_V\Delta T$ gælder for alle processer med en idealgas.'
+    steps:
+      - 'Find antallet af frihedsgrader: He, Ne, Ar har 3; N₂, O₂, luft har 5.'
+      - Temperaturen i kelvin.
+    example:
+      text: Hvad er den indre energi af {n} {d} gas ved {T}?
+      find: E_int
+      unit: J
+      inputs:
+        n: {value: '2,00 mol'}
+        T: {value: '300 K'}
+        d:
+          choices:
+            - {label: enatomig, value: '3', hint: 'd = 3 (He, Ne, Ar)'}
+            - {label: toatomig, value: '5', hint: 'd = 5 (N₂, O₂, luft)'}
+            - {label: fleratomig, value: '6', hint: 'd = 6 (CO₂, H₂O)'}
+    table: heat_capacity
+
+  - id: equipartition_cv
+    group: energi
+    name: Molær varmekapacitet (ækvipartition)
+    latex: 'C_V = \tfrac d2 R'
+    calc:
+      equation: 'C_V = d*R/2'
+      vars:
+        - {name: C_V, q: C_V, sym: 'C_V', label: Molær varmekapacitet, unit: 'J/(mol·K)'}
+        - {name: d, q: dof, sym: 'd', label: Antal frihedsgrader, unit: '', default: '5'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+    summary: >-
+      Hver frihedsgrad giver $\tfrac12 R$ til den molære varmekapacitet ved konstant volumen.
+    symbols:
+      - { sym: 'C_V', name: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)' }
+      - { sym: 'd', name: Antal frihedsgrader, unit: '' }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+    use_when:
+      - Opgaven siger "enatomig" eller "toatomig" uden at give $C_V$.
+    steps:
+      - 'Enatomig: $d = 3$ → $C_V = \tfrac32 R = 12{,}47$.'
+      - 'Toatomig ved stuetemperatur: $d = 5$ → $C_V = \tfrac52 R = 20{,}79$.'
+    example:
+      text: Hvad er den molære varmekapacitet ved konstant volumen for en {d} gas?
+      find: C_V
+      unit: 'J/(mol·K)'
+      inputs:
+        d:
+          choices:
+            - {label: toatomig, value: '5', hint: 'd = 5 (N₂, O₂, luft)'}
+            - {label: enatomig, value: '3', hint: 'd = 3 (He, Ne, Ar)'}
+            - {label: fleratomig, value: '6', hint: 'd = 6 (CO₂, H₂O)'}
+    table: heat_capacity
+
+  - id: heat_constant_volume
+    group: energi
+    name: Varme ved konstant volumen
+    process: isokor
+    latex: 'Q = nC_V\,\Delta T'
+    calc:
+      equation: 'Q = n*C_V*Delta_T'
+      vars:
+        - {name: Q, q: Q, sym: 'Q', label: Varme, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '2.00 mol'}
+        - {name: C_V, q: C_V, sym: 'C_V', label: Molær varmekapacitet, unit: 'J/(mol·K)', default: '12.47'}
+        - {name: Delta_T, q: dT, sym: '\Delta T', label: Temperaturændring, unit: K, delta: true, default: '50 K'}
+    summary: >-
+      Varmen der skal til for at opvarme en gas i en lukket, stiv beholder. Al varmen går til
+      indre energi, fordi gassen ikke udfører arbejde.
+    symbols:
+      - { sym: 'Q', name: Tilført varme, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'C_V', name: Molær varmekapacitet ved konstant volumen, unit: 'J/(mol·K)' }
+      - { sym: '\Delta T', name: Temperaturændring, unit: K }
+    use_when:
+      - Gassen er i en lukket, stiv beholder (konstant volumen).
+      - Opgaven giver stofmængden i mol, ikke massen i kg.
+    steps:
+      - 'Find $C_V$: brug $\tfrac d2 R$, hvis opgaven kun siger en- eller toatomig.'
+      - $\Delta T$ kan regnes i °C eller K.
+    example:
+      text: Hvor meget varme skal der til at opvarme {n} gas med $C_V$ = {C_V} med {Delta_T} ved konstant volumen?
+      find: Q
+      unit: J
+      inputs:
+        n: {value: '2,00 mol'}
+        Delta_T: {value: '50 K'}
+        C_V:
+          choices:
+            - {label: '12,47 J/(mol·K) (enatomig)', value: '12.47', hint: 'C_V = 3R/2'}
+            - {label: '20,79 J/(mol·K) (toatomig)', value: '20.79', hint: 'C_V = 5R/2'}
+    table: heat_capacity
+
+  # ------------------------------------------------------------------ Hjælpeformler
+  - id: moles_from_mass
+    group: hjaelp
+    name: Stofmængde fra masse
+    latex: 'n = \dfrac{m}{M}'
+    calc:
+      equation: 'n = m/M'
+      vars:
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '64 g'}
+        - {name: M, q: M_mol, sym: 'M', label: Molar masse, unit: kg/mol, default: '0.032 kg/mol'}
+    summary: Antal mol er massen divideret med den molare masse.
+    symbols:
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'M', name: Molar masse, unit: kg/mol }
+    use_when:
+      - Opgaven giver gassens masse, men formlen skal bruge mol.
+    steps:
+      - Masse og molar masse i samme enhed (kg og kg/mol, eller g og g/mol).
+    example:
+      text: Hvor mange mol er {m} {M}?
+      find: n
+      unit: mol
+      inputs:
+        m: {value: '64 g'}
+        M:
+          choices:
+            - {label: ilt (O₂), value: '0.032 kg/mol', hint: 'M = 0,032 kg/mol'}
+            - {label: kvælstof (N₂), value: '0.028 kg/mol', hint: 'M = 0,028 kg/mol'}
+            - {label: helium (He), value: '0.004 kg/mol', hint: 'M = 0,004 kg/mol'}
+            - {label: kuldioxid (CO₂), value: '0.044 kg/mol', hint: 'M = 0,044 kg/mol'}
+    table: molar_mass
+
+  - id: molecules_from_moles
+    group: hjaelp
+    name: Antal molekyler fra mol
+    latex: 'N = n N_A'
+    calc:
+      equation: 'N = n*N_A'
+      vars:
+        - {name: N, q: N, sym: 'N', label: Antal molekyler, unit: ''}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '0.50 mol'}
+        - {name: N_A, q: N_A, sym: 'N_A', label: Avogadros tal, unit: 1/mol, default: '6.022e23'}
+    summary: Ét mol indeholder Avogadros tal af molekyler, $6{,}022\cdot10^{23}$.
+    symbols:
+      - { sym: 'N', name: Antal molekyler, unit: '' }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'N_A', name: 'Avogadros tal, 6,022·10²³', unit: 1/mol }
+    use_when:
+      - Du skal skifte mellem mol og antal molekyler.
+    steps:
+      - Gang med $N_A$ for at gå fra mol til molekyler; del for at gå tilbage.
+    example:
+      text: Hvor mange molekyler er der i {n}?
+      find: N
+      inputs:
+        n: {value: '0,50 mol'}
+
+  - id: molecule_mass
+    group: hjaelp
+    name: Masse af ét molekyle
+    latex: 'm = \dfrac{M}{N_A}'
+    calc:
+      equation: 'm = M/N_A'
+      vars:
+        - {name: m, q: m_mol, sym: 'm', label: Masse af ét molekyle, unit: kg}
+        - {name: M, q: M_mol, sym: 'M', label: Molar masse, unit: kg/mol, default: '0.028 kg/mol'}
+        - {name: N_A, q: N_A, sym: 'N_A', label: Avogadros tal, unit: 1/mol, default: '6.022e23'}
+    summary: Massen af ét molekyle er den molare masse divideret med Avogadros tal.
+    symbols:
+      - { sym: 'm', name: Masse af ét molekyle, unit: kg }
+      - { sym: 'M', name: Molar masse, unit: kg/mol }
+      - { sym: 'N_A', name: 'Avogadros tal, 6,022·10²³', unit: 1/mol }
+    use_when:
+      - En formel skal bruge massen af ét molekyle ($m$), men opgaven giver molar masse ($M$).
+    steps:
+      - Molar masse i kg/mol.
+    example:
+      text: Hvad er massen af ét molekyle {M}?
+      find: m
+      unit: kg
+      inputs:
+        M:
+          choices:
+            - {label: kvælstof (N₂), value: '0.028 kg/mol', hint: 'M = 0,028 kg/mol'}
+            - {label: ilt (O₂), value: '0.032 kg/mol', hint: 'M = 0,032 kg/mol'}
+            - {label: helium (He), value: '0.004 kg/mol', hint: 'M = 0,004 kg/mol'}
+    table: molar_mass

@@ -189,6 +189,7 @@ export type Topic = Omit<TopicSummary, "n_formulas" | "groups"> & {
   quantities?: Quantity[];
   exercises?: Exercise[];
   tables?: Record<string, DataTable>;
+  processes?: Process[];
   formulas: TopicFormula[];
 };
 
@@ -227,7 +228,7 @@ export type Quantity = {
 };
 export type Derived = {
   q: string; sym: string; label: string; display: string;
-  formula_id: string; formula: string; uses: string[];
+  formula_id: string | null; formula: string; topic_id?: string; uses: string[]; // null: given by the process
   steps: { text: string; latex: string }[];
 };
 export type ExploreResult = {
@@ -235,17 +236,22 @@ export type ExploreResult = {
   hints: {
     formula_id: string;
     formula: string;
+    topic_id?: string;
     missing: { sym: string; label: string }[];
     need: { q: string; sym: string; label: string; common: { label: string; value: string }[] } | null;
     gives: { q: string; sym: string; label: string } | null;
   }[];
   target_found: boolean;
   warnings: { q: string; text: string }[];
+  process_needed?: boolean; // the topic has process formulas, but no process was chosen
 };
+export type Process = { id: string; name: string; implies?: Record<string, string> };
 
 export const exploreApi = {
-  run: (topic: string, body: { known: Record<string, string>; target?: string }) =>
+  run: (topic: string, body: { known: Record<string, string>; target?: string; process?: string }) =>
     request<ExploreResult>(`/api/topics/${topic}/explore`, { method: "POST", body: JSON.stringify(body) }),
+  runMany: (topics: string[], body: { known: Record<string, string>; target?: string; process?: string }) =>
+    request<ExploreResult>("/api/explore", { method: "POST", body: JSON.stringify({ topics, ...body }) }),
 };
 
 export type Exercise = {
@@ -266,4 +272,72 @@ export type FormulaExample = {
 export const unitsApi = {
   dimension: (text: string) =>
     request<{ dim: string | null; has_number: boolean }>("/api/units/dimension", { method: "POST", body: JSON.stringify({ text }) }),
+};
+
+// ---------------------------------------------------------------- exam sets (kept only on this computer)
+
+export type ExamSetSummary = {
+  id: string; title: string; filename: string; pages: number;
+  n_questions: number; n_answered: number; n_checked: number; n_right: number; opened_at: number;
+};
+/** A question the student cut out (page + box + crop image) or just numbered (no cut-out). */
+export type ExamQuestion = {
+  n: number; title: string;
+  page: number | null; box: [number, number, number, number] | null; crop: string | null;
+  images?: string[]; // screenshots pasted or dropped onto the page
+};
+export type Draft = { id: string; title: string; text: string; question?: number | null };
+export type SolverRow = { q: string; value: string; unit?: string };
+export type SolverResult = { q: string; sym: string; label: string; display: string };
+export type SolverSession = { rows: SolverRow[]; target: string; process?: string; results?: SolverResult[]; attached?: boolean };
+/** A unit conversion: quantity id (see Converter), the value with unit, the target unit. */
+export type ConvState = { q: string; from: string; to: string };
+/** One block of a page: text (markdown with $math$ and ![](images)), or a tool that lives on the page. */
+export type Block =
+  | { id: string; kind: "text"; text: string }
+  | { id: string; kind: "solver"; session: SolverSession }
+  | { id: string; kind: "convert"; conv: ConvState };
+export type ExamWork = {
+  answers: Record<string, string>; keys: Record<string, string>; notes: Record<string, string>;
+  texts: Record<string, string>; topics: Record<string, string[]>; solver: Record<string, SolverSession>;
+  pages: Record<string, Block[]>; // "q:7" or "d:<id>" → the page's blocks (texts/notes/solver are the older fields)
+  drafts: Draft[]; opened: number[];
+  tabs: string[]; active: string | null; saved_at: number | null;
+};
+export type ExamSet = {
+  id: string; title: string; filename: string; pages: number;
+  questions: ExamQuestion[]; work: ExamWork;
+};
+export type Box = [number, number, number, number];
+
+export const examsetsApi = {
+  list: () => request<ExamSetSummary[]>("/api/examsets"),
+  open: (file: File) =>
+    request<{ id: string }>("/api/examsets", {
+      method: "POST",
+      body: file,
+      headers: { "Content-Type": "application/pdf", "X-Filename": encodeURIComponent(file.name) },
+    }),
+  blank: (title = "") =>
+    request<{ id: string }>("/api/examsets/blank", { method: "POST", body: JSON.stringify({ title }) }),
+  get: (id: string) => request<ExamSet>(`/api/examsets/${id}`),
+  save: (id: string, work: Omit<ExamWork, "saved_at">) =>
+    request<ExamWork>(`/api/examsets/${id}/work`, { method: "PUT", body: JSON.stringify(work) }),
+  addQuestion: (id: string, q: { n?: number; title?: string; page?: number; box?: Box }) =>
+    request<ExamQuestion>(`/api/examsets/${id}/questions`, { method: "POST", body: JSON.stringify(q) }),
+  updateQuestion: (id: string, n: number, q: { n?: number; title?: string; page?: number; box?: Box; clear_box?: boolean }) =>
+    request<ExamQuestion>(`/api/examsets/${id}/questions/${n}`, { method: "PATCH", body: JSON.stringify(q) }),
+  addImage: (id: string, n: number, image: Blob) =>
+    request<ExamQuestion>(`/api/examsets/${id}/questions/${n}/images`, {
+      method: "POST", body: image, headers: { "Content-Type": image.type || "application/octet-stream" },
+    }),
+  deleteImage: (id: string, n: number, name: string) =>
+    request<ExamQuestion>(`/api/examsets/${id}/questions/${n}/images/${name}`, { method: "DELETE" }),
+  deleteQuestion: (id: string, n: number) =>
+    request<{ ok: boolean }>(`/api/examsets/${id}/questions/${n}`, { method: "DELETE" }),
+  rename: (id: string, title: string) =>
+    request<ExamSet>(`/api/examsets/${id}`, { method: "PATCH", body: JSON.stringify({ title }) }),
+  reset: (id: string) => request<ExamWork>(`/api/examsets/${id}/reset`, { method: "POST" }),
+  remove: (id: string) => request<{ ok: boolean }>(`/api/examsets/${id}`, { method: "DELETE" }),
+  img: (id: string, name: string) => `/api/examsets/${id}/img/${name}`,
 };

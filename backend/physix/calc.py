@@ -14,6 +14,8 @@ SymPy (deterministic), and the answer comes back with the steps as LaTeX.
 
 from __future__ import annotations
 
+import math
+
 import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr
 
@@ -139,12 +141,17 @@ def convert_quantity(value: str, to: str, delta: bool = False) -> dict:
 
 # ---------------------------------------------------------------- task solver (opgave-solver)
 
-def explore(topic: dict, known: dict[str, str], target: str | None = None, max_rounds: int = 8) -> dict:
+def explore(topic: dict, known: dict[str, str], target: str | None = None, max_rounds: int = 8,
+            process: str | None = None) -> dict:
     """From the quantities given in a task, find everything that can be computed.
 
     Repeats: any formula with exactly one unknown quantity is solved, and the result is
     added to the known values (so results chain). Formulas missing one or two more
     quantities come back as hints. Only variables with a shared ``q`` id take part.
+
+    Topics with ``processes`` (isobaric, isothermal …): a formula marked ``process: x`` only
+    holds in process x, so it is used only when the user chose x. The chosen process also adds
+    what it implies (isochoric: W = 0, adiabatic: Q = 0, …).
     """
     catalog = {q["id"]: q for q in topic.get("quantities", [])}
     values: dict[str, str] = {}
@@ -191,7 +198,26 @@ def explore(topic: dict, known: dict[str, str], target: str | None = None, max_r
         if q.get("const") and qid not in values:
             values[qid] = str(q["const"])
 
-    formulas = [f for f in topic.get("formulas", []) if f.get("calc")]
+    processes = {p["id"]: p for p in topic.get("processes", [])}
+    if process and process not in processes:
+        raise CalcError(f"Ukendt proces '{process}'.")
+    derived: list[dict] = []
+    if process:  # what the process itself says: isochoric → W = 0 …
+        proc = processes[process]
+        for qid, raw in (proc.get("implies") or {}).items():
+            if qid in catalog and qid not in values:
+                values[qid] = str(raw)
+                q = catalog[qid]
+                derived.append({
+                    "q": qid, "sym": q["sym"], "label": q["label"], "display": str(raw),
+                    "formula_id": None, "formula": proc["name"], "topic_id": proc.get("_topic", topic.get("id")),
+                    "uses": [], "steps": [{"text": proc["name"], "latex": f"{q['sym']} = {raw}"}],
+                })
+
+    def applies(f: dict) -> bool:
+        return not processes or not f.get("process") or f["process"] == process
+
+    formulas = [f for f in topic.get("formulas", []) if f.get("calc") and applies(f)]
     linked = [f for f in formulas if all("q" in v for v in f["calc"]["vars"])]
 
     def dominated(f: dict, out: str, inputs: set[str]) -> bool:
@@ -202,7 +228,6 @@ def explore(topic: dict, known: dict[str, str], target: str | None = None, max_r
                 return True
         return False
 
-    derived: list[dict] = []
     for _ in range(max_rounds):
         progress = False
         for f in linked:
@@ -218,7 +243,12 @@ def explore(topic: dict, known: dict[str, str], target: str | None = None, max_r
                 q in given or catalog[q].get("const") for q in inputs
             ):
                 continue  # don't back out a material constant from another formula's result
-            res = solve(f, u["name"], {v["name"]: values[v["q"]] for v in vars_ if v is not u})
+            try:
+                res = solve(f, u["name"], {v["name"]: values[v["q"]] for v in vars_ if v is not u})
+            except CalcError:
+                continue  # no (real) solution with these numbers: this formula does not apply here
+            if not math.isfinite(res["value"]):
+                continue  # 0/0 (e.g. C_V from ΔE = 0 and ΔT = 0): the formula says nothing here
             q = catalog[u["q"]]
             if q.get("magnitude") and res["value"] < 0:  # e.g. ΔT = 0 °C − 20 °C: use the size, 20 K
                 res["value"] = -res["value"]
@@ -228,7 +258,7 @@ def explore(topic: dict, known: dict[str, str], target: str | None = None, max_r
             values[u["q"]] = f"{res['value']} {u.get('unit', '')}".strip()
             derived.append({
                 "q": u["q"], "sym": q["sym"], "label": q["label"], "display": res["display"],
-                "formula_id": f["id"], "formula": f["name"],
+                "formula_id": f["id"], "formula": f["name"], "topic_id": f.get("_topic", topic.get("id")),
                 "uses": [catalog[v["q"]]["sym"] for v in vars_ if v is not u],
                 "steps": res["steps"],
             })
@@ -245,7 +275,8 @@ def explore(topic: dict, known: dict[str, str], target: str | None = None, max_r
             # when exactly one of the two is a material constant, say "add that one, get the other"
             mats = [v for v in missing if catalog[v["q"]].get("material")]
             hint = {
-                "formula_id": f["id"], "formula": f["name"], "need": None, "gives": None,
+                "formula_id": f["id"], "formula": f["name"], "topic_id": f.get("_topic", topic.get("id")),
+                "need": None, "gives": None,
                 "missing": [{"sym": catalog[v["q"]]["sym"], "label": catalog[v["q"]]["label"]} for v in missing],
             }
             if len(mats) == 1:
@@ -262,5 +293,31 @@ def explore(topic: dict, known: dict[str, str], target: str | None = None, max_r
         "derived": derived,
         "hints": hints,
         "warnings": warnings,
+        "process_needed": bool(processes) and not process,
         "target_found": bool(target) and (target in given or any(d["q"] == target for d in derived)),
     }
+
+
+def explore_many(topics: list[dict], known: dict[str, str], target: str | None = None,
+                 process: str | None = None) -> dict:
+    """explore() over several topics at once: merge them into one virtual topic first.
+
+    Quantities are merged by id (the first topic wins), rules and formulas are concatenated.
+    Every formula remembers where it came from (``_topic``), so the result says which topic to
+    link each derived value and hint back to.
+    """
+    quantities: dict[str, dict] = {}
+    rules: list[dict] = []
+    formulas: list[dict] = []
+    processes: dict[str, dict] = {}
+    for t in topics:
+        for q in t.get("quantities", []):
+            quantities.setdefault(q["id"], q)
+        for pr in t.get("processes", []):
+            processes.setdefault(pr["id"], {**pr, "_topic": t.get("id")})
+        rules.extend(t.get("rules", []))
+        for f in t.get("formulas", []):
+            formulas.append({**f, "_topic": t.get("id")})
+    merged = {"id": None, "quantities": list(quantities.values()), "rules": rules, "formulas": formulas,
+              "processes": list(processes.values())}
+    return explore(merged, known, target, process=process)

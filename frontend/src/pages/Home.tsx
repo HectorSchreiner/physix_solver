@@ -1,6 +1,7 @@
 import { KeyboardEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Topic, TopicSummary, topicsApi } from "../api";
+import { LockIcon, NewPaperButton, OpenExamButton, RecentSets } from "../components/ExamOpen";
 import { Loading } from "../components/Layout";
 import { Tex } from "../components/Math";
 import { Field, matchAll } from "../fuzzy";
@@ -74,6 +75,16 @@ export function Home() {
         <h1 className="welcome-title">Physix</h1>
         <p className="welcome-lead">Find en formel eller vælg et emne.</p>
         <SearchEverywhere index={index} />
+        <div className="welcome-section-row">
+          <h2 className="welcome-section">Eksamen</h2>
+          <NewPaperButton />
+          <OpenExamButton />
+        </div>
+        <p className="welcome-hint">
+          Papir: lav en side pr. spørgsmål og skriv det selv. PDF: åbn eller træk den ind, og klip opgaverne ud.{" "}
+          <LockIcon />Gemmes kun på denne computer.
+        </p>
+        <RecentSets />
         <h2 className="welcome-section">Emner</h2>
         {!data ? (
           <Loading error={error} />
@@ -163,7 +174,7 @@ function SearchEverywhere({ index }: { index: Entry[] }) {
                 role="option"
                 aria-selected={i === active}
                 className={`search-row${i === active ? " search-row--active" : ""}`}
-                onMouseEnter={() => setActive(i)}
+                onMouseMove={(e) => { if (e.movementX || e.movementY) setActive(i); }}
                 onMouseDown={(ev) => {
                   ev.preventDefault();
                   nav(e.href);

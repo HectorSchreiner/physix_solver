@@ -12,6 +12,8 @@ dependencies = [
     "scipy>=1.14",
     "pint>=0.24",
     "pyyaml>=6.0",
+    "pypdfium2>=5.15.2",
+    "pillow>=13.0.0",
 ]
 
 [project.scripts]
