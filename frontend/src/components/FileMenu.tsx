@@ -13,7 +13,7 @@ export type FileView = "start" | "ny" | "aabn" | "info";
 /** The open exam set, when the menu is opened from inside one. */
 export type CurrentSet = {
   id: string; title: string; filename: string; pages: number;
-  questions: number; answered: number; checked: number; right: number; drafts: number;
+  questions: number; answered: number; drafts: number;
   dirty: boolean; saving: boolean; savedAt?: number;
   save: () => Promise<void>; rename: (title: string) => Promise<void>;
 };
@@ -38,8 +38,7 @@ function groupOf(ts: number): string {
 
 function progress(s: ExamSetSummary): string {
   if (!s.n_questions) return "Ingen opgaver endnu";
-  const base = `${s.n_answered} af ${s.n_questions} besvaret`;
-  return s.n_checked ? `${base} · ${s.n_right}/${s.n_checked} rigtige` : base;
+  return `${s.n_answered} af ${s.n_questions} besvaret`;
 }
 
 function useSets() {
@@ -442,7 +441,6 @@ function InfoView({ current, renameFocus, guard, onDeleted }: {
             {current.pages ? <><dt>Sider i PDF</dt><dd>{current.pages}</dd></> : null}
             <dt>Opgaver</dt><dd>{current.questions}</dd>
             <dt>Besvaret</dt><dd>{current.answered} af {current.questions}</dd>
-            <dt>Rigtige</dt><dd className={current.checked ? "fm-ok" : ""}>{current.checked ? `${current.right} af ${current.checked} med facit` : "Intet facit endnu"}</dd>
             <dt>Kladder</dt><dd>{current.drafts}</dd>
             <dt>Sidst gemt</dt><dd>{current.savedAt ? formatWhen(current.savedAt) : "Aldrig"}</dd>
           </dl>

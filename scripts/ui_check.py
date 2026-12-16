@@ -344,7 +344,7 @@ def scenario_examset(r: Run, base: str) -> None:
             lambda: expect(p.locator(".tab--active")).to_contain_text("proevesaet", timeout=TIMEOUT))
     r.check("alle sider vises", lambda: expect(p.locator(".pdf-page img")).to_have_count(4, timeout=TIMEOUT))
     r.check("listen forklarer, hvordan man klipper en opgave ud",
-            lambda: expect(p.locator(".tree-empty")).to_contain_text("tryk K", timeout=TIMEOUT))
+            lambda: expect(p.locator(".tree-empty")).to_contain_text("Klip opgave ud", timeout=TIMEOUT))
     set_id = p.url.rsplit("/", 1)[-1]
 
     def drag(page_index: int, x0: float, y0: float, x1: float, y1: float) -> None:
@@ -389,12 +389,9 @@ def scenario_examset(r: Run, base: str) -> None:
     p.locator(".page-scroll").click(position={"x": 5, "y": 5})
     p.keyboard.press("e")
     r.check("tasten E vælger svar E", lambda: expect(p.locator(".letter", has_text="E")).to_have_attribute("aria-checked", "true", timeout=TIMEOUT))
-    key = p.get_by_label("Facit")
-    key.fill("E")
-    r.check("facit = mit svar → Rigtigt!", lambda: expect(p.locator(".check-ok")).to_contain_text("Rigtigt", timeout=TIMEOUT))
-    key.fill("C")
-    r.check("andet facit → Forkert", lambda: expect(p.locator(".check-bad")).to_contain_text("Forkert", timeout=TIMEOUT))
-    key.fill("E")
+    r.check("listen viser kun besvaret (E), ikke rigtigt/forkert",
+            lambda: expect(p.locator(".tree-row--q .q-status--done").first).to_have_text("E", timeout=TIMEOUT))
+    r.check("svarbaren har ingen facit", lambda: expect(p.get_by_label("Facit")).to_have_count(0, timeout=TIMEOUT))
     text = p.get_by_label("Sidens tekst").first
     text.fill("Q = mcΔT, så t = Q/P")
     text.press("End")
@@ -516,7 +513,7 @@ def scenario_paper(r: Run, base: str) -> None:
     r.check("uden emne vises kun '+ Tilføj emne' (intet forslag)", lambda: (
         expect(p.locator(".topic-chip--suggest")).to_have_count(0, timeout=TIMEOUT),
         expect(p.get_by_role("button", name="+ Tilføj emne")).to_be_visible(timeout=TIMEOUT)))
-    r.check("venstre panel viser ikke 'Skriv facit …'", lambda: expect(p.locator(".set-progress")).not_to_contain_text("Skriv facit", timeout=TIMEOUT))
+    r.check("venstre panel viser ikke 'Skriv facit …'", lambda: expect(p.locator(".tree")).not_to_contain_text("Skriv facit", timeout=TIMEOUT))
     r.check("…og Formler til højre viser alle formler", lambda: expect(side).to_contain_text("Giv siden et emne", timeout=TIMEOUT))
     p.get_by_role("button", name="+ Tilføj emne").click()
     p.get_by_label("Søg emne").fill("varme")
@@ -873,6 +870,29 @@ def scenario_desktop(r: Run, base: str) -> None:
     r.check("Ctrl+O viser Åbn på startsiden", lambda: expect(start.locator(".fm-rail-item[aria-current=page]")).to_have_text(re.compile("^Åbn"), timeout=TIMEOUT))
 
 
+def scenario_views(r: Run, base: str) -> None:
+    """The view switch (Opgaver · Formler · Værktøjer), the tools page and the formula page's actions."""
+    p = r.page
+    go(p, base, "/emne/heat/linear_expansion")
+    switch = p.get_by_role("navigation", name="Visning")
+    r.check("skiftet viser Formler som aktiv på en formelside",
+            lambda: expect(switch.get_by_role("link", name="Formler")).to_have_attribute("aria-current", "page", timeout=TIMEOUT))
+    r.check("formelsiden har 'På denne side' med Symboler",
+            lambda: expect(p.get_by_role("complementary", name="På denne side")).to_contain_text("Symboler", timeout=TIMEOUT))
+    p.get_by_role("button", name="Se eksamensudregninger").click()
+    r.check("'Se eksamensudregninger' åbner listen (tom indtil videre)",
+            lambda: expect(p.get_by_role("region", name="Eksamensudregninger")).to_contain_text("ingen eksamensudregninger", timeout=TIMEOUT))
+    switch.get_by_role("link", name="Værktøjer").click()
+    r.check("Værktøjer åbner værktøjssiden", lambda: expect(p).to_have_url(re.compile(r"/vaerktoejer$"), timeout=TIMEOUT))
+    r.check("værktøjssiden viser konverteren", lambda: expect(p.locator(".tool-card")).to_be_visible(timeout=TIMEOUT))
+    p.get_by_role("option", name="Tabeller og materialer").click()
+    r.check("Tabeller og materialer viser tabellerne fra emnerne",
+            lambda: expect(p.locator(".tool-table").first).to_be_visible(timeout=TIMEOUT))
+    p.get_by_role("navigation", name="Visning").get_by_role("link", name="Formler").click()
+    r.check("Formler fører tilbage til den sidste formel",
+            lambda: expect(p).to_have_url(re.compile(r"/emne/heat/linear_expansion$"), timeout=TIMEOUT))
+
+
 SCENARIOS = {
     "skrivebord": scenario_desktop,
     "søg": scenario_search,
@@ -887,6 +907,7 @@ SCENARIOS = {
     "gas": scenario_gas,
     "førstelov": scenario_first_law,
     "skrivefelt": scenario_writing_field,
+    "visning": scenario_views,
 }
 
 

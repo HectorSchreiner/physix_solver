@@ -1481,3 +1481,70 @@ kbd {
 .fm--page { position: relative; inset: auto; z-index: auto; flex: 1; min-height: 0; }
 .fm-rail-top { height: 8px; }
 .fm-rail-item[aria-current="page"]:focus-visible { outline: none; }
+
+/* ------------------------------------------------------------------ redesign (Claude Design: Physix editor redesign)
+   One calm document column with numbered cells, the answer in a bar at the bottom,
+   and a switch between the three views in the main toolbar. */
+
+/* view switch: Opgaver · Formler · Værktøjer */
+.view-switch { display: flex; gap: 2px; padding: 2px; margin-left: 4px; border-radius: 6px; background: var(--editor); }
+.view-switch-item {
+  display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 4px;
+  color: var(--text-soft); font-size: 13px; white-space: nowrap;
+}
+.view-switch-item:hover { background: var(--hover); color: var(--text); text-decoration: none; }
+.view-switch-item.is-on { background: var(--raised); color: var(--text); font-weight: 600; }
+.view-switch-item .tool-icon { width: 14px; height: 14px; color: currentColor; }
+
+/* the question, as a card at the top of the page */
+.qview-figure { padding: 12px 14px 10px; border-radius: 6px; background: var(--panel); }
+.qview-figure-label { color: var(--text-soft); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.qview-figure figcaption { color: var(--text-soft); }
+
+/* tools on the page are numbered cells, like a notebook: [1], [2] … in the gutter */
+.page-blocks { counter-reset: cell; }
+.embed { position: relative; border-color: transparent; counter-increment: cell; }
+.embed::before {
+  content: "[" counter(cell) "]"; position: absolute; left: -40px; top: 9px; width: 32px; text-align: right;
+  color: var(--muted); font: 11px var(--mono);
+}
+.embed-head { min-height: 36px; }
+@media (max-width: 900px) { .embed::before { display: none; } }
+
+/* the answer bar: always at the bottom of a question page */
+.answer-bar {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 40px;
+  background: var(--panel); border-top: 1px solid var(--border);
+}
+.answer-bar .answer-line { padding-top: 0; border-top: 0; }
+.answer-bar-nav { display: flex; gap: 6px; }
+.answer-bar .letter { width: 28px; height: 28px; }
+
+/* formula page */
+.focus-crumb { display: block; color: var(--text-soft); font-size: 12px; margin-bottom: 4px; }
+.focus-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.focus-title-row h1 { margin: 0; }
+.focus-actions { margin-left: auto; display: flex; gap: 6px; }
+.focus-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; max-width: 760px; }
+.focus-grid > div { min-width: 0; }
+@media (max-width: 1100px) { .focus-grid { grid-template-columns: minmax(0, 1fr); } }
+.focus-wrap { flex: 1; min-height: 0; display: flex; }
+.focus-wrap > .focus { min-width: 0; }
+.focus-rail {
+  flex: none; width: 210px; padding: 28px 16px; overflow: auto; border-left: 1px solid var(--divider);
+  display: flex; flex-direction: column; gap: 4px; font-size: 13px;
+}
+.focus-rail h2 { margin: 14px 0 4px; color: var(--text-soft); font-size: 12px; font-weight: 600; }
+.focus-rail h2:first-child { margin-top: 0; }
+.focus-rail a { color: var(--text-soft); }
+.focus-rail a:hover { color: var(--text); text-decoration: none; }
+@media (max-width: 1200px) { .focus-rail { display: none; } }
+.exam-examples { margin-top: 12px; padding: 12px 14px; border-radius: 6px; background: var(--panel); }
+.exam-examples p { margin: 0; color: var(--text-soft); }
+.exam-examples ul { margin: 0; padding-left: 18px; }
+
+/* tools page */
+.tool-attach-hint { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--text-soft); font-size: 13px; }
+.tool-card { margin-top: 20px; padding: 16px; border-radius: 6px; background: var(--panel); max-width: 560px; }
+.tool-table { margin-top: 12px; }
+.tool-table h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-soft); }

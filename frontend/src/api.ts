@@ -180,7 +180,11 @@ export type TopicFormula = {
   example?: FormulaExample;
   table?: string;
   calc?: FormulaCalc;
+  /** Worked solutions of real exam questions that use this formula (planned; none are written yet). */
+  exam_examples?: ExamExample[];
 };
+
+export type ExamExample = { set: string; question: number; title: string };
 
 export type DataTable = { title: string; columns: string[]; rows: string[][] };
 

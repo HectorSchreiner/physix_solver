@@ -5,6 +5,7 @@ import { FolderIcon, LockIcon, OpenExamButton, setInitials, useExamOpener } from
 import { Ask, Confirm, FileMenu, FileView } from "../components/FileMenu";
 import { TopicMenu } from "../components/TopicMenu";
 import { Loading, MainToolbar } from "../components/Layout";
+import { ViewSwitch, rememberView } from "../components/ViewSwitch";
 import {
   MoreIcon, PageApi, PageEditor, hasTools, newId, normalize, pageText, plainText, solverBlock, textBlock,
 } from "../components/PageEditor";
@@ -162,6 +163,7 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [sel, setSel] = useState<Key>(() => work.active ?? (hasPdf ? "pdf" : `q:${initialSet.questions[0]?.n ?? 1}`));
   const [formulas] = useApi(loadTopics, []);
+  useEffect(() => rememberView("set", `/saet/${setId}`), [setId]);
   const [navOpen, setNavOpen] = usePref<"open">("physix.nav", "open");
   const [tool, setTool] = usePref<Tool>("physix.tool", "formulas");
   const lastTool = useRef<Tool>(tool ?? "formulas");
@@ -386,8 +388,6 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   };
 
   const answered = questions.filter((q) => work.answers[String(q.n)]).length;
-  const checked = questions.filter((q) => work.answers[String(q.n)] && work.keys[String(q.n)]);
-  const right = checked.filter((q) => work.answers[String(q.n)] === work.keys[String(q.n)]).length;
   const activeQ = active?.startsWith("q:") ? byN.get(Number(active.slice(2))) : undefined;
   const activeDraft = active?.startsWith("d:") ? work.drafts.find((d) => d.id === active.slice(2)) : undefined;
   const activeFormula = active?.startsWith("f:") ? findFormula(active) : null;
@@ -488,18 +488,19 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
       <MainToolbar>
         <button type="button" className="tb-btn tb-file" aria-haspopup="dialog" onClick={() => setFileMenu("info")}
           title="Fil: ny, åbn, gem, omdøb, luk (Alt+F)">Fil</button>
+        <ViewSwitch />
         <span className="tb-sep" aria-hidden />
         <span className="tb-title tb-set"><span className="project-icon project-icon--xs project-icon--set" aria-hidden>{setInitials(title)}</span><strong>{title}</strong></span>
         <span className="tb-sep" aria-hidden />
         <TopicMenu guard={guardLeave} />
         <span className="tb-sep" aria-hidden />
-        <button type="button" className="tb-btn" onClick={() => void newQuestion()}><PlusIcon />Ny side<kbd>Alt+N</kbd></button>
+        <button type="button" className="tb-btn" onClick={() => void newQuestion()}><PlusIcon />Ny side</button>
         <span className="toolbar-spacer" />
         <SaveStatus state={saveState} dirty={dirty} onRetry={() => { setSaveState({ kind: "idle" }); save().catch(() => {}); }} />
         <button type="button" className="tb-btn" onClick={() => { save().catch(() => {}); }} disabled={!dirty || saveState.kind === "saving"}
-          title="Gem dit arbejde (Ctrl+S)"><SaveIcon />Gem<kbd>Ctrl+S</kbd></button>
+          title="Gem dit arbejde (Ctrl+S)"><SaveIcon />Gem</button>
         <span className="tb-sep" aria-hidden />
-        <button type="button" className="tb-btn" onClick={openSearch}><SearchIcon />Søg overalt<kbd>⇧⇧</kbd></button>
+        <button type="button" className="tb-btn" onClick={openSearch}><SearchIcon />Søg overalt</button>
         <button type="button" className={`tb-btn tb-icon${tool ? " is-on" : ""}`} aria-pressed={!!tool} onClick={toggleTools}
           aria-label="Vis/skjul værktøjer (Alt+2)" title="Vis/skjul værktøjer (Alt+2)"><PanelIcon side="right" /></button>
       </MainToolbar>
@@ -512,7 +513,6 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
               <button type="button" className="icon-btn" aria-label="Skjul navigation (Alt+1)" title="Skjul navigation (Alt+1)"
                 onClick={() => setNavOpen(null)}><PanelIcon side="left" /></button>
             </div>
-            <Progress answered={answered} total={questions.length} checked={checked.length} right={right} />
             <SetTree questions={questions} work={work} sel={sel} setSel={setSel} onOpen={openTab} hasPdf={hasPdf}
               pdfLabel={label("pdf")} pdfPages={initialSet.pages} isDirty={isDirtyTab}
               onNewQuestion={() => void newQuestion()}
@@ -559,12 +559,11 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
               prev={questions[questions.indexOf(activeQ) - 1]} next={questions[questions.indexOf(activeQ) + 1]}
               index={questions.indexOf(activeQ)} total={questions.length}
               blocks={pageOf(`q:${activeQ.n}`)} onBlocks={(b) => setPage(`q:${activeQ.n}`, b)}
-              answer={work.answers[String(activeQ.n)] ?? ""} answerKey={work.keys[String(activeQ.n)] ?? ""}
+              answer={work.answers[String(activeQ.n)] ?? ""}
               topics={pageTopics}
               onTopics={(ids) => patch({ topics: { ...work.topics, [String(activeQ.n)]: ids } })}
               onQuestion={(q) => setQuestions((qs) => qs.map((x) => (x.n === q.n ? q : x)))}
               onAnswer={(a) => patch({ answers: { ...work.answers, [String(activeQ.n)]: a } })}
-              onKey={(k) => patch({ keys: { ...work.keys, [String(activeQ.n)]: k } })}
               onShowInPdf={() => { if (activeQ.page) setPdfJump({ page: activeQ.page, t: Date.now() }); openTab("pdf"); }}
               onRecut={() => { openTab("pdf"); if (activeQ.page) setPdfJump({ page: activeQ.page, t: Date.now() }); setSnip({ on: true, target: { n: activeQ.n } }); }}
               onEdit={(c) => editQuestion(activeQ.n, c)}
@@ -595,7 +594,7 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
       {fileMenu ? (
         <FileMenu view={fileMenu} onClose={() => setFileMenu(null)} current={{
           id: setId, title, filename: initialSet.filename ?? "", pages: initialSet.pages,
-          questions: questions.length, answered, checked: checked.length, right, drafts: work.drafts.length,
+          questions: questions.length, answered, drafts: work.drafts.length,
           dirty, saving: saveState.kind === "saving", savedAt: saveState.at,
           save, rename: (t) => examsetsApi.rename(setId, t).then((x) => setTitle(x.title)),
         }} />
@@ -605,9 +604,6 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
         <span className="crumbs">
           <Link to="/">Forside</Link><span aria-hidden>›</span><span>{title}</span>
           {active ? <><span aria-hidden>›</span><span>{label(active)}</span></> : null}
-        </span>
-        <span className="statusbar-hint">
-          {active === "pdf" ? "K klip opgave ud · " : pageKey ? "/ indsæt · " : ""}Alt+F fil · Ctrl+S gem · Alt+←/→ opgaver · Alt+1/Alt+2 paneler
         </span>
       </footer>
     </div>
@@ -634,22 +630,6 @@ function SaveStatus({ state, dirty, onRetry }: {
 
 // ------------------------------------------------------------------------------- left tool window
 
-function Progress({ answered, total, checked, right }: { answered: number; total: number; checked: number; right: number }) {
-  const pct = total ? Math.round((100 * answered) / total) : 0;
-  const label = `${answered} af ${total} besvaret`;
-  return (
-    <div className="set-progress">
-      <div className="set-progress-head">
-        <strong>{answered}</strong><span>af {total} besvaret</span><span className="spacer" /><span className="mono">{pct} %</span>
-      </div>
-      <span className="meter" role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-        <span style={{ width: `${pct}%` }} />
-      </span>
-      {checked ? <span className="set-progress-sub">{right} {right === 1 ? "rigtig" : "rigtige"} af {checked} med facit</span> : null}
-    </div>
-  );
-}
-
 function LocalFooter() {
   return <div className="tw-footer"><LockIcon />Gemmes kun på denne computer</div>;
 }
@@ -659,20 +639,15 @@ function StatusLegend() {
     <div className="tree-legend" aria-label="Forklaring">
       <span><span className="q-status q-status--new" />ikke besvaret</span>
       <span><span className="q-status q-status--done" />besvaret</span>
-      <span><span className="q-status q-status--right" />rigtigt</span>
-      <span><span className="q-status q-status--wrong" />forkert</span>
     </div>
   );
 }
 
-/** Ring = not answered; filled = answered (blue), right (green) or wrong (red), with the chosen letter. */
-function StatusIcon({ answer, answerKey }: { answer?: string; answerKey?: string }) {
-  if (answer && answerKey) {
-    const ok = answer === answerKey;
-    return <span className={`q-status q-status--${ok ? "right" : "wrong"}`} title={ok ? `Rigtigt (${answer})` : `Forkert: ${answer}, facit ${answerKey}`}>{answer}</span>;
-  }
-  if (answer) return <span className="q-status q-status--done" title={`Besvaret ${answer}`}>{answer}</span>;
-  return <span className="q-status q-status--new" title="Ikke besvaret" />;
+/** Ring = not answered; filled = answered, with the chosen letter. */
+function StatusIcon({ answer }: { answer?: string }) {
+  return answer
+    ? <span className="q-status q-status--done" title={`Besvaret ${answer}`}>{answer}</span>
+    : <span className="q-status q-status--new" title="Ikke besvaret" />;
 }
 
 type TreeGroup = "q" | "d" | "pdf";
@@ -848,13 +823,13 @@ function SetTree(props: {
         questions.map((q) => {
           const blocks = work.pages[`q:${q.n}`];
           return row(`q:${q.n}`,
-            <StatusIcon answer={work.answers[String(q.n)]} answerKey={work.keys[String(q.n)]} />,
+            <StatusIcon answer={work.answers[String(q.n)]} />,
             <><span className="q-num">{q.n}</span><span className="tree-row-name">{q.title || plainText(pageText(blocks)).slice(0, 48) || `Opgave ${q.n}`}</span></>,
             hasTools(blocks) ? <span className="q-tool" title="Har et værktøj på siden"><span className="node-icon" aria-hidden>f</span></span> : null);
         })
       ) : (
         <p className="tree-empty">
-          {hasPdf ? <>Ingen opgaver endnu. Åbn PDF'en, tryk <kbd>K</kbd> og træk en ramme om en opgave – eller lav en side med <strong>+</strong>.</>
+          {hasPdf ? <>Ingen opgaver endnu. Åbn PDF'en, vælg Klip opgave ud og træk en ramme om en opgave – eller lav en side med <strong>+</strong>.</>
             : <>Ingen sider endnu. Lav en side pr. spørgsmål med <strong>+</strong>.</>}
         </p>
       ), `${answeredN} besvaret`)}
@@ -1032,9 +1007,9 @@ function PdfView(props: {
       <div className="pdf-toolbar" role="toolbar" aria-label="PDF">
         <button type="button" className={`btn btn--small${snip.on ? " btn--on" : ""}`} aria-pressed={snip.on}
           onClick={() => onSnipMode(!snip.on)} title="Klip opgave ud (K)">
-          <ScissorsIcon />{snip.target ? `Klip opgave ${snip.target.n} ud igen` : "Klip opgave ud"}<kbd>K</kbd>
+          <ScissorsIcon />{snip.target ? `Klip opgave ${snip.target.n} ud igen` : "Klip opgave ud"}
         </button>
-        {snip.on ? <span className="muted small">Træk en ramme om opgaven · <kbd>Esc</kbd> stopper</span> : null}
+        {snip.on ? <span className="muted small">Træk en ramme om opgaven</span> : null}
         <span className="spacer" />
         <button type="button" className="icon-btn" aria-label="Zoom ud" onClick={() => setZoom((z) => Math.max(50, z - 10))}>−</button>
         <span className="mono small" aria-live="polite">{zoom} %</span>
@@ -1208,13 +1183,13 @@ function PageMenu({ items }: { items: { label: string; onClick: () => void; dang
 
 function QuestionPage(props: PageCommon & {
   q: ExamQuestion; index: number; total: number; prev?: ExamQuestion; next?: ExamQuestion; hasPdf: boolean;
-  answer: string; answerKey: string;
-  onAnswer: (a: string) => void; onKey: (k: string) => void; onTopics: (ids: string[]) => void;
+  answer: string;
+  onAnswer: (a: string) => void; onTopics: (ids: string[]) => void;
   onQuestion: (q: ExamQuestion) => void;
   onShowInPdf: () => void; onRecut: () => void; onEdit: (c: { n?: number; title?: string }) => Promise<void>;
   onDelete: () => Promise<void>; onGo: (n: number) => void;
 }) {
-  const { setId, q, prev, next, answer, answerKey, hasPdf, allTopics, topics, blocks, onBlocks } = props;
+  const { setId, q, prev, next, answer, hasPdf, allTopics, topics, blocks, onBlocks } = props;
   const [imgError, setImgError] = useState<string | null>(null);
   const [title, setTitle] = useState(q.title);
   const [editError, setEditError] = useState<string | null>(null);
@@ -1263,7 +1238,7 @@ function QuestionPage(props: PageCommon & {
           {editError ? <p className="cut-pop-error" role="alert">{editError}</p> : null}
           {confirmDelete ? (
             <div className="page-confirm" role="alert">
-              <span className="small">Slet opgave {q.n}? Svar, facit og siden forsvinder. Kladder beholdes.</span>
+              <span className="small">Slet opgave {q.n}? Svaret og siden forsvinder. Kladder beholdes.</span>
               <button type="button" className="btn btn--small" onClick={() => setConfirmDelete(false)} autoFocus>Annullér</button>
               <button type="button" className="btn btn--small btn--danger" onClick={() => void props.onDelete()}>Slet opgave</button>
             </div>
@@ -1271,6 +1246,7 @@ function QuestionPage(props: PageCommon & {
 
           {q.crop ? (
             <figure className="qview-figure">
+              <span className="qview-figure-label">Opgaven</span>
               <img src={examsetsApi.img(setId, q.crop)} alt={`Opgave ${q.n}, klippet ud af side ${q.page}`} />
               <figcaption>
                 Udsnit fra side {q.page} ·{" "}
@@ -1286,32 +1262,28 @@ function QuestionPage(props: PageCommon & {
             placeholder="Skriv spørgsmålet her … Tryk / for at indsætte et værktøj" />
           {imgError ? <p className="cut-pop-error" role="alert">{imgError}</p> : null}
 
-          <AnswerLine n={q.n} answer={answer} answerKey={answerKey} onAnswer={props.onAnswer} onKey={props.onKey} />
         </article>
       </div>
 
-      <nav className="qview-nav" aria-label="Opgaver">
-        <button type="button" className="link-btn" disabled={!prev} onClick={() => prev && props.onGo(prev.n)}>
-          ← {prev ? `Opgave ${prev.n}` : "Første opgave"}
-        </button>
-        <span className="muted" aria-hidden>|</span>
-        <button type="button" className="link-btn" disabled={!next} onClick={() => next && props.onGo(next.n)}>
-          {next ? `Opgave ${next.n}` : "Sidste opgave"} →
-        </button>
+      <div className="answer-bar">
+        <AnswerLine n={q.n} answer={answer} onAnswer={props.onAnswer} />
         <span className="spacer" />
-        <span className="muted small"><kbd>Alt+←</kbd> <kbd>Alt+→</kbd> forrige / næste opgave</span>
-      </nav>
+        <nav className="answer-bar-nav" aria-label="Opgaver">
+          <button type="button" className="btn" disabled={!prev} onClick={() => prev && props.onGo(prev.n)}>
+            ‹ {prev ? `Opgave ${prev.n}` : "Første opgave"}
+          </button>
+          <button type="button" className="btn btn--primary" disabled={!next} onClick={() => next && props.onGo(next.n)}>
+            {next ? `Opgave ${next.n}` : "Sidste opgave"} ›
+          </button>
+        </nav>
+      </div>
     </div>
   );
 }
 
-/** "Mit svar" A–J, the answer key, and the verdict – one line at the bottom of a question page. */
-function AnswerLine({ n, answer, answerKey, onAnswer, onKey }: {
-  n: number; answer: string; answerKey: string; onAnswer: (a: string) => void; onKey: (k: string) => void;
-}) {
+/** "Mit svar" A–J, in the bar at the bottom of a question page. Only whether you answered is shown, not right or wrong. */
+function AnswerLine({ n, answer, onAnswer }: { n: number; answer: string; onAnswer: (a: string) => void }) {
   const picked = answer ? answer.split(",") : [];
-  const keyLetters = answerKey ? answerKey.split(",") : [];
-  const verdict = answer && answerKey ? (answer === answerKey ? "right" : "wrong") : null;
   const toggle = useCallback(
     (k: string) => {
       const cur = answer ? answer.split(",") : [];
@@ -1340,25 +1312,14 @@ function AnswerLine({ n, answer, answerKey, onAnswer, onKey }: {
       <div className="answer-row" role="group" aria-labelledby={`ans-${n}`}>
         {LETTERS.map((k) => {
           const mine = picked.includes(k);
-          const state = verdict && mine ? (keyLetters.includes(k) ? " option--right" : " option--wrong") : mine ? " option--picked" : "";
           return (
-            <button key={k} type="button" role="checkbox" aria-checked={mine} className={`letter${state}`} onClick={() => toggle(k)}>
+            <button key={k} type="button" role="checkbox" aria-checked={mine} className={`letter${mine ? " option--picked" : ""}`}
+              onClick={() => toggle(k)}>
               {k}
             </button>
           );
         })}
       </div>
-      <label className="answer-key">
-        <span>Facit</span>
-        <input className="mono" value={answerKey} placeholder="fx C eller A,D" aria-label="Facit"
-          onChange={(e) => onKey(e.target.value.toUpperCase().replace(/[^A-J,\s]/g, ""))}
-          onBlur={(e) => onKey([...new Set(e.target.value.toUpperCase().match(/[A-J]/g) ?? [])].sort().join(","))} />
-      </label>
-      {verdict ? (
-        <span className={`check-${verdict === "right" ? "ok" : "bad"}`} aria-live="polite">
-          {verdict === "right" ? "Rigtigt!" : "Forkert"}
-        </span>
-      ) : null}
     </section>
   );
 }
@@ -1417,11 +1378,6 @@ function EmptyEditor({ hasPdf, onPdf, onNew }: { hasPdf: boolean; onPdf: () => v
         <p>Ingen side er åben.</p>
         <button type="button" className="btn btn--primary" onClick={onNew}><PlusIcon />Ny side</button>
         {hasPdf ? <button type="button" className="btn" onClick={onPdf}><PdfIcon />Åbn PDF'en</button> : null}
-        <ul>
-          <li><kbd>Alt+N</kbd> ny side · <kbd>Alt+Shift+N</kbd> ny kladde</li>
-          <li><kbd>/</kbd> indsæt et værktøj i siden</li>
-          {hasPdf ? <li><kbd>K</kbd> klip en opgave ud (i PDF'en)</li> : null}
-        </ul>
       </div>
     </div>
   );

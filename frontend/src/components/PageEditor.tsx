@@ -383,7 +383,6 @@ function TextBlock({ block, editing, placeholder, onEdit, onText, onCaret, menu,
               <span className="slash-item-text"><span>{it.label}</span><span className="muted small">{it.hint}</span></span>
             </div>
           )) : <div className="slash-empty muted small">Intet værktøj hedder „{menu.query}“.</div>}
-          <div className="slash-menu-foot"><kbd>↑</kbd> <kbd>↓</kbd> vælg · <kbd>Enter</kbd> indsæt · <kbd>Esc</kbd> luk</div>
         </div>
       ) : null}
     </div>

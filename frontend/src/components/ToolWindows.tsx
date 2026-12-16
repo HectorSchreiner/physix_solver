@@ -321,7 +321,6 @@ function SearchTool({ topics, target, onOpenFormula, searchFocus }: {
           </div>
         ))}
       </div>
-      {!q.trim() ? <p className="muted small tool-note"><kbd>↑</kbd> <kbd>↓</kbd> vælg · <kbd>Enter</kbd> åbner formlen · <kbd>⇧⇧</kbd> herhen</p> : null}
     </>
   );
 }

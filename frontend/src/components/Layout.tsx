@@ -5,6 +5,7 @@ import { ConvertIcon, Converter } from "./Converter";
 import { DropZone, ExamOpenerProvider } from "./ExamOpen";
 import { FileMenu, FileView } from "./FileMenu";
 import { TopicMenu } from "./TopicMenu";
+import { ViewSwitch } from "./ViewSwitch";
 
 /**
  * A page can take over the main toolbar (the exam set does: its own buttons and tools).
@@ -83,6 +84,7 @@ export function Layout() {
                 title="Fil: ny, åbn eksamenssæt (Alt+F)">Fil</button>
             )}
             {takeover ? null : <TopicMenu openSignal={topicSignal} />}
+            {takeover ? null : <ViewSwitch />}
             <div className="toolbar-slot" ref={setSlot} hidden={!takeover} />
             {takeover ? null : (
               <>
