@@ -1,5 +1,5 @@
 import { KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { DataTable, Exercise, Topic, TopicFormula, topicsApi } from "../api";
 import { InteractiveExample } from "../components/InteractiveExample";
 import { Loading } from "../components/Layout";
@@ -7,6 +7,7 @@ import { InlineMd, Tex } from "../components/Math";
 import { NewPaperButton, OpenExamButton, RecentSets } from "../components/ExamOpen";
 import { TaskSolver } from "../components/TaskSolver";
 import { useApi } from "../useApi";
+import { rememberView } from "../components/ViewSwitch";
 import { initials } from "./Home";
 
 type Selection = { kind: "formula"; item: TopicFormula } | { kind: "exercise"; item: Exercise; n: number };
@@ -14,6 +15,8 @@ type Selection = { kind: "formula"; item: TopicFormula } | { kind: "exercise"; i
 export function TopicPage() {
   const { id = "", formula: formulaId, exercise: exerciseId } = useParams();
   const [topic, error] = useApi(() => topicsApi.get(id), [id]);
+  const { pathname } = useLocation();
+  useEffect(() => rememberView("formula", pathname), [pathname]);
 
   if (!topic) return <Loading error={error} />;
   const exercises = topic.exercises ?? [];
@@ -35,8 +38,12 @@ export function TopicPage() {
           </div>
         </div>
         {sel.kind === "formula" ? (
-          <FormulaFocus key={sel.item.id} topicId={topic.id} formula={sel.item}
-            table={sel.item.table ? topic.tables?.[sel.item.table] : undefined} />
+          <div className="focus-wrap">
+            <FormulaFocus key={sel.item.id} topicId={topic.id} formula={sel.item}
+              crumb={`${topic.title} › ${topic.groups.find((g) => g.id === sel.item.group)?.title ?? ""}`}
+              table={sel.item.table ? topic.tables?.[sel.item.table] : undefined} />
+            <FormulaRail topic={topic} formula={sel.item} table={sel.item.table ? topic.tables?.[sel.item.table] : undefined} />
+          </div>
         ) : (
           <ExerciseFocus key={sel.item.id} topicId={topic.id} exercise={sel.item} n={sel.n} />
         )}
@@ -49,7 +56,6 @@ export function TopicPage() {
           <span aria-hidden>›</span>
           <span>{title}</span>
         </span>
-        <span className="statusbar-hint">↑ ↓ skifter punkt i listen</span>
       </footer>
     </div>
   );
@@ -304,57 +310,94 @@ function ExerciseFocus({ topicId, exercise: e, n }: { topicId: string; exercise:
 }
 
 /** Right side: one formula in focus, with how to use it. */
-export function FormulaFocus({ topicId, formula: f, table }: { topicId: string; formula: TopicFormula; table?: DataTable }) {
+export function FormulaFocus({ topicId, formula: f, table, crumb }: {
+  topicId: string; formula: TopicFormula; table?: DataTable; crumb?: string;
+}) {
+  const [examsOpen, setExamsOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyLatex = () => {
+    navigator.clipboard?.writeText(f.latex).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    }).catch(() => setCopied(false));
+  };
+  const examples = f.exam_examples ?? [];
   return (
     <article className="focus">
       <header className="focus-head">
-        <h1>{f.name}</h1>
+        {crumb ? <span className="focus-crumb">{crumb}</span> : null}
+        <div className="focus-title-row">
+          <h1>{f.name}</h1>
+          <div className="focus-actions">
+            <button type="button" className="btn" onClick={copyLatex}>{copied ? "Kopieret" : "Kopiér LaTeX"}</button>
+            <button type="button" className="btn" aria-expanded={examsOpen} aria-controls={`exams-${f.id}`}
+              onClick={() => setExamsOpen((v) => !v)}>
+              Se eksamensudregninger
+            </button>
+          </div>
+        </div>
         <p className="focus-summary"><InlineMd>{f.summary}</InlineMd></p>
+        {examsOpen ? (
+          <div className="exam-examples" id={`exams-${f.id}`} role="region" aria-label="Eksamensudregninger">
+            {examples.length ? (
+              <ul>
+                {examples.map((e) => (
+                  <li key={`${e.set}-${e.question}`}><Link to={`/saet/${e.set}`}>{e.title}</Link></li>
+                ))}
+              </ul>
+            ) : (
+              <p>Der er ingen eksamensudregninger med denne formel endnu.</p>
+            )}
+          </div>
+        ) : null}
       </header>
 
-      <div className="formula-stage">
+      <div className="formula-stage" id={`${f.id}-formlen`}>
         <Tex tex={f.latex} block />
       </div>
 
-
-      <Section title="Symboler">
-        <table className="symbols">
-          <tbody>
-            {f.symbols.map((s) => (
-              <tr key={s.sym}>
-                <td className="sym"><Tex tex={s.sym} /></td>
-                <td>{s.name}</td>
-                <td className="unit">{s.unit}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Section>
-
-      {f.use_when?.length ? (
-        <Section title="Brug den når">
-          <ul className="plain-list">
-            {f.use_when.map((u) => <li key={u}><InlineMd>{u}</InlineMd></li>)}
-          </ul>
-        </Section>
-      ) : null}
-
-      {f.steps?.length ? (
-        <Section title="Fremgangsmåde">
-          <ol className="steps">
-            {f.steps.map((s) => <li key={s}><InlineMd>{s}</InlineMd></li>)}
-          </ol>
-        </Section>
-      ) : null}
+      <div className="focus-grid">
+        <div>
+          <Section title="Symboler" id={`${f.id}-symboler`}>
+            <table className="symbols">
+              <tbody>
+                {f.symbols.map((s) => (
+                  <tr key={s.sym}>
+                    <td className="sym"><Tex tex={s.sym} /></td>
+                    <td>{s.name}</td>
+                    <td className="unit">{s.unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Section>
+        </div>
+        <div>
+          {f.use_when?.length ? (
+            <Section title="Brug den når" id={`${f.id}-brug`}>
+              <ul className="plain-list">
+                {f.use_when.map((u) => <li key={u}><InlineMd>{u}</InlineMd></li>)}
+              </ul>
+            </Section>
+          ) : null}
+          {f.steps?.length ? (
+            <Section title="Fremgangsmåde" id={`${f.id}-fremgang`}>
+              <ol className="steps">
+                {f.steps.map((s) => <li key={s}><InlineMd>{s}</InlineMd></li>)}
+              </ol>
+            </Section>
+          ) : null}
+        </div>
+      </div>
 
       {f.example && f.calc ? (
-        <Section title="Eksempel – ret tallene eller materialet direkte i teksten">
+        <Section title="Eksempel – ret tallene eller materialet direkte i teksten" id={`${f.id}-eksempel`}>
           <InteractiveExample topicId={topicId} formulaId={f.id} example={f.example} />
         </Section>
       ) : null}
 
       {table ? (
-        <Section title={table.title}>
+        <Section title={table.title} id={`${f.id}-tabel`}>
           <table className="data">
             <thead>
               <tr>{table.columns.map((c) => <th key={c}>{c}</th>)}</tr>
@@ -371,9 +414,38 @@ export function FormulaFocus({ topicId, formula: f, table }: { topicId: string; 
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** Right rail of a formula page: jump to a section, and the other formulas in the same group. */
+function FormulaRail({ topic, formula: f, table }: { topic: Topic; formula: TopicFormula; table?: DataTable }) {
+  const go = (id: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  const sections = [
+    { id: `${f.id}-formlen`, label: "Formlen" },
+    { id: `${f.id}-symboler`, label: "Symboler" },
+    ...(f.use_when?.length ? [{ id: `${f.id}-brug`, label: "Brug den når" }] : []),
+    ...(f.steps?.length ? [{ id: `${f.id}-fremgang`, label: "Fremgangsmåde" }] : []),
+    ...(f.example && f.calc ? [{ id: `${f.id}-eksempel`, label: "Eksempel" }] : []),
+    ...(table ? [{ id: `${f.id}-tabel`, label: table.title }] : []),
+  ];
+  const related = topic.formulas.filter((x) => x.group === f.group && x.id !== f.id);
   return (
-    <section className="focus-section">
+    <aside className="focus-rail" aria-label="På denne side">
+      <h2>På denne side</h2>
+      {sections.map((s) => <a key={s.id} href={`#${s.id}`} onClick={go(s.id)}>{s.label}</a>)}
+      {related.length ? (
+        <>
+          <h2>Relaterede</h2>
+          {related.map((r) => <Link key={r.id} to={`/emne/${topic.id}/${r.id}`} replace>{r.name}</Link>)}
+        </>
+      ) : null}
+    </aside>
+  );
+}
+
+function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
+  return (
+    <section className="focus-section" id={id}>
       <h2>{title}</h2>
       {children}
     </section>

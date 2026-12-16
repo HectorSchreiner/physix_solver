@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, Outlet } from "react-router-dom";
 import { ConvertIcon, Converter } from "./Converter";
 import { DropZone, ExamOpenerProvider } from "./ExamOpen";
+import { ViewSwitch } from "./ViewSwitch";
 
 /**
  * A page can take over the main toolbar (the exam set does: its own buttons and tools).
@@ -50,7 +51,7 @@ export function Layout() {
               <span className="project-icon project-icon--sm" aria-hidden>PX</span>
               {takeover ? null : <span>Physix</span>}
             </Link>
-            {takeover ? null : <span className="toolbar-hint">10060 Fysik</span>}
+            {takeover ? null : <ViewSwitch />}
             <div className="toolbar-slot" ref={setSlot} hidden={!takeover} />
             {takeover ? null : (
               <>
