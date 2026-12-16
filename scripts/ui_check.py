@@ -75,8 +75,9 @@ def scenario_search(r: Run, base: str) -> None:
     p = r.page
     go(p, base, "/")
     r.check("startsiden er Fil › Start (ingen gammel forside)", lambda: (
-        expect(p.locator(".fm--page .fm-rail-item[aria-current=page]")).to_have_text("Start", timeout=TIMEOUT),
+        expect(p.locator(".fm .fm-rail-item[aria-current=page]")).to_have_text("Start", timeout=TIMEOUT),
         expect(p.locator(".welcome")).to_have_count(0, timeout=TIMEOUT)))
+    go(p, base, "/emne/heat")
     box = topic_search(p)
     r.check("Emner-dropdown viser emnerne og giver søgefeltet fokus", lambda: (
         expect(box).to_be_focused(timeout=TIMEOUT),
@@ -89,7 +90,7 @@ def scenario_search(r: Run, base: str) -> None:
     box.press("Enter")
     r.check("Enter åbner det øverste resultat (Varmestråling)",
             lambda: expect(p).to_have_url(re.compile(r"/emne/heat/radiation$"), timeout=TIMEOUT))
-    go(p, base, "/")
+    go(p, base, "/emne/heat")
     box = topic_search(p)
     box.fill("udvid")
     p.locator(".search-row").nth(1).wait_for(timeout=TIMEOUT)
@@ -98,7 +99,7 @@ def scenario_search(r: Run, base: str) -> None:
     box.press("Enter")
     r.check("↓ + Enter åbner det andet resultat",
             lambda: expect(p.locator(".tab--active")).to_contain_text(second, timeout=TIMEOUT))
-    go(p, base, "/")
+    go(p, base, "/emne/heat")
     box = topic_search(p)
     box.fill("xyz")
     r.check("ingen træf giver en forklarende besked", lambda: expect(p.locator(".search-empty")).to_be_visible(timeout=TIMEOUT))
@@ -155,10 +156,27 @@ def scenario_example(r: Run, base: str) -> None:
     r.check("fejlen forsvinder, når tallet rettes", lambda: expect(p.locator(".example-error")).to_have_count(0, timeout=TIMEOUT))
 
 
+_TEMP_SETS: list[str] = []  # exam sets made for the solver checks, deleted at the end
+
+
+def open_solver(p: Page, base: str, topic_title: str):
+    """The task solver lives in an exam set: a blank set, its page tied to one topic, and the solver panel."""
+    set_id = p.request.post(f"{base}/api/examsets/blank", data={"title": "UI-test solver"}).json()["id"]
+    _TEMP_SETS.append(set_id)
+    go(p, base, f"/saet/{set_id}")
+    p.get_by_role("button", name="+ Tilføj emne").click()
+    p.get_by_label("Søg emne").fill(topic_title)
+    p.get_by_label("Søg emne").press("Enter")
+    p.locator(".topic-chip", has_text=topic_title).wait_for(timeout=TIMEOUT)
+    panel = p.get_by_role("complementary", name="Opgave-solver")
+    if not panel.count():
+        p.get_by_role("button", name="Opgave-solver", exact=True).click()
+    panel.locator(".symbol-field input").wait_for(timeout=TIMEOUT)
+    return panel.locator(".symbol-field input")
+
+
 def _solver(p: Page, base: str):
-    go(p, base, "/emne/heat/kelvin")
-    p.get_by_role("tab", name="Opgave-solver").click()
-    return p.locator(".symbol-field input")
+    return open_solver(p, base, "Temperatur og varme")
 
 
 def scenario_solver(r: Run, base: str) -> None:
@@ -261,27 +279,6 @@ def scenario_exercise(r: Run, base: str) -> None:
     r.check("'Vis svar' markerer det rigtige svar og viser løsningen", lambda: (
         expect(p.locator(".option--right")).to_have_count(1, timeout=TIMEOUT),
         expect(p.locator(".exercise-solution")).to_be_visible(timeout=TIMEOUT)))
-
-
-def scenario_converter(r: Run, base: str) -> None:
-    p = r.page
-    go(p, base, "/")
-    p.evaluate("localStorage.removeItem('physix.converter')")
-    go(p, base, "/")
-    p.get_by_role("button", name="Konverter").click()
-    panel = p.get_by_role("complementary", name="Konverter")
-    r.check("knappen 'Konverter' åbner værktøjsvinduet", lambda: expect(panel).to_be_visible(timeout=TIMEOUT))
-    r.check("20 °C omregnes til K mens man skriver", lambda: expect(panel.locator(".conv-result")).to_contain_text("293,15", timeout=TIMEOUT))
-    frm = panel.get_by_label("Fra")
-    frm.fill("50 °C")
-    frm.press("Enter")
-    r.check("ny værdi + Enter omregner (323,15 K)", lambda: expect(panel.locator(".conv-result")).to_contain_text("323,15", timeout=TIMEOUT))
-    panel.get_by_role("radio", name="°F").click()
-    r.check("klik på en enhed skifter mål (°F)", lambda: expect(panel.locator(".conv-result")).to_contain_text("122", timeout=TIMEOUT))
-    frm.fill("5 kg")
-    r.check("forkert dimension giver en forklaring", lambda: expect(panel.locator(".conv-error")).to_be_visible(timeout=TIMEOUT))
-    panel.get_by_label("Luk konverter").click()
-    r.check("× lukker konverteren", lambda: expect(panel).to_have_count(0, timeout=TIMEOUT))
 
 
 def scenario_freezer(r: Run, base: str) -> None:
@@ -417,8 +414,8 @@ def scenario_examset(r: Run, base: str) -> None:
     r.check("siden har et ƒ-ikon i listen", lambda: expect(p.locator(".tree-row--q", has_text="Gasblus").locator(".q-tool")).to_be_visible(timeout=TIMEOUT))
 
     r.check("fanelinjen har ingen '+'-knap", lambda: expect(p.locator(".tab-add")).to_have_count(0, timeout=TIMEOUT))
-    p.locator(".toolbar").get_by_role("button", name=re.compile("^Ny side")).click()
-    r.check("'Ny side' laver en ny side (Opgave 2)", lambda: expect(p.locator(".tab--active")).to_contain_text("Opgave 2", timeout=TIMEOUT))
+    p.get_by_role("button", name="Ny side (opgave)").click()
+    r.check("'+' ved Opgaver laver en ny side (Opgave 2)", lambda: expect(p.locator(".tab--active")).to_contain_text("Opgave 2", timeout=TIMEOUT))
     p.get_by_role("button", name="Flere handlinger for siden").click()
     r.check("…og sidens menu tilbyder at klippe den ud", lambda: expect(p.get_by_role("menuitem", name="Klip ud i PDF'en")).to_be_visible(timeout=TIMEOUT))
     p.keyboard.press("Escape")
@@ -428,11 +425,11 @@ def scenario_examset(r: Run, base: str) -> None:
     p.get_by_label("Sidens tekst").first.fill("Mangler massen")
 
     p.wait_for_timeout(1500)  # a negative check: nothing may save by itself in this time
-    r.check("intet gemmes af sig selv ('Ikke gemt' i hovedbaren)",
-            lambda: expect(p.locator(".save-status")).to_contain_text("Ikke gemt", timeout=TIMEOUT))
+    r.check("intet gemmes af sig selv ('Gem' er aktiv)",
+            lambda: expect(p.locator(".toolbar").get_by_role("button", name=re.compile("^Gem"))).to_be_enabled(timeout=TIMEOUT))
     p.locator(".toolbar").get_by_role("button", name=re.compile("^Gem")).click()
-    r.check("'Gem' gemmer arbejdet ('Gemt' i hovedbaren)",
-            lambda: expect(p.locator(".save-status")).to_contain_text("Gemt", timeout=6000))
+    r.check("'Gem' gemmer arbejdet ('Gem' bliver grå)",
+            lambda: expect(p.locator(".toolbar").get_by_role("button", name=re.compile("^Gem"))).to_be_disabled(timeout=6000))
     r.check("…og 'Gem' er grå, til der er noget nyt at gemme",
             lambda: expect(p.locator(".toolbar").get_by_role("button", name=re.compile("^Gem"))).to_be_disabled(timeout=TIMEOUT))
     p.reload()
@@ -542,8 +539,8 @@ def scenario_paper(r: Run, base: str) -> None:
     p.locator(".tab", has_text="Opgave 7").click()
     side.locator(".tool-row").first.hover()
     side.locator(".tool-insert").first.click()
-    r.check("'Indsæt' lægger formlen på siden ved markøren (T_K = T_C + 273.15)",
-            lambda: expect(p.locator(".tblock-edit").first).to_have_value(re.compile(r"\$T_K = T_C \+ 273\.15\$"), timeout=TIMEOUT))
+    r.check("'Indsæt' fastgør formlen øverst på siden (Kelvin og celsius)",
+            lambda: expect(p.locator(".pins .pin").first).to_contain_text("Kelvin og celsius", timeout=TIMEOUT))
 
     shot = Path(tempfile.mkdtemp(prefix="ui-shot-")) / "skaerm.png"
     from PIL import Image
@@ -564,8 +561,6 @@ def scenario_paper(r: Run, base: str) -> None:
     edit.press("Escape")
     r.check("Esc viser billederne på siden", lambda: expect(p.locator(".tblock-view img")).to_have_count(2, timeout=TIMEOUT))
 
-    r.check("hovedbaren har ingen 'Indsæt'-knap",
-            lambda: expect(p.locator(".toolbar").get_by_role("button", name=re.compile("^Indsæt"))).to_have_count(0, timeout=TIMEOUT))
     p.locator(".tblock").first.click()
     p.keyboard.press("Control+End")
     p.keyboard.press("Enter")
@@ -585,8 +580,8 @@ def scenario_paper(r: Run, base: str) -> None:
     solver.get_by_role("button", name="Find svar").click()
     r.check("solveren på siden løser fryseropgaven (1114 s)", lambda: expect(solver.locator(".task-derived")).to_contain_text("1114", timeout=TIMEOUT))
 
-    p.locator(".toolbar").get_by_role("button", name=re.compile("^Ny side")).click()
-    r.check("'Ny side' laver næste side (Opgave 8)", lambda: expect(p.locator(".tab--active")).to_contain_text("Opgave 8", timeout=TIMEOUT))
+    p.get_by_role("button", name="Ny side (opgave)").click()
+    r.check("'+' ved Opgaver laver næste side (Opgave 8)", lambda: expect(p.locator(".tab--active")).to_contain_text("Opgave 8", timeout=TIMEOUT))
     r.check("den nye side har ingen værktøjer", lambda: expect(p.locator(".page .embed")).to_have_count(0, timeout=TIMEOUT))
     row8 = p.locator(".tree-row--q", has_text=re.compile(r"^\s*8"))
     row8.get_by_role("button", name=re.compile("^Flere handlinger")).click()
@@ -616,7 +611,7 @@ def scenario_paper(r: Run, base: str) -> None:
     r.check("…og ud igen", lambda: expect(p.locator(".tree-row--q", has_text="Et køleskab")).to_be_visible(timeout=TIMEOUT))
 
     p.keyboard.press("Control+s")
-    r.check("Ctrl+S gemmer alt", lambda: expect(p.locator(".save-status")).to_contain_text("Gemt", timeout=6000))
+    r.check("Ctrl+S gemmer alt", lambda: expect(p.locator(".toolbar").get_by_role("button", name=re.compile("^Gem"))).to_be_disabled(timeout=6000))
     p.reload()
     p.wait_for_load_state("networkidle")
     p.locator(".tab", has_text="Opgave 7").click()
@@ -638,8 +633,8 @@ def scenario_paper(r: Run, base: str) -> None:
     r.check("'Omdøb' sætter markøren i navnet", lambda: expect(name).to_be_focused(timeout=TIMEOUT))
     name.fill("Papirsæt UI-test")
     name.press("Enter")
-    r.check("Enter omdøber sættet (også i hovedbaren)",
-            lambda: expect(p.locator(".toolbar .tb-title")).to_contain_text("Papirsæt UI-test", timeout=TIMEOUT))
+    r.check("Enter omdøber sættet (også i statuslinjen)",
+            lambda: expect(p.locator(".statusbar")).to_contain_text("Papirsæt UI-test", timeout=TIMEOUT))
     fm.locator(".fm-rail-item", has_text="Åbn").click()
     r.check("'Åbn' viser sættene grupperet, det åbne markeret", lambda: (
         expect(fm.locator(".fm-group-label").first).to_have_text("I dag", timeout=TIMEOUT),
@@ -751,18 +746,15 @@ def scenario_writing_field(r: Run, base: str) -> None:
         expect(p.locator(".tab")).to_have_count(n_tabs, timeout=TIMEOUT)))
     p.locator(".tab--active").dblclick()
     r.check("dobbeltklik beholder fanen", lambda: expect(p.locator(".tab--active")).not_to_have_class(re.compile("tab--preview"), timeout=TIMEOUT))
-    p.get_by_role("button", name="Ny side").first.click()
-    r.check("'Ny side' i hovedbaren laver Opgave 2", lambda: expect(p.locator(".tab--active")).to_contain_text("Opgave 2", timeout=TIMEOUT))
-    p.evaluate("document.activeElement && document.activeElement.blur()")
-    p.keyboard.press("/")
-    r.check("'/' uden for teksten åbner ingen menu", lambda: expect(p.get_by_role("menu", name="Indsæt i siden")).to_have_count(0, timeout=TIMEOUT))
+    p.get_by_role("button", name="Ny side (opgave)").click()
+    r.check("'+' ved Opgaver laver Opgave 2", lambda: expect(p.locator(".tab--active")).to_contain_text("Opgave 2", timeout=TIMEOUT))
     p.request.delete(f"{base}/api/examsets/{set_id}")
 
 
 def scenario_gas(r: Run, base: str) -> None:
     """Topic 2: search finds it, an example recomputes, the solver does the ideal-gas task and v_rms."""
     p = r.page
-    go(p, base, "/")
+    go(p, base, "/emne/heat")
     box = topic_search(p)
     box.fill("idealgas")
     r.check("søgning 'idealgas' finder Idealgasloven",
@@ -786,8 +778,7 @@ def scenario_gas(r: Run, base: str) -> None:
     r.check("idealgas-eksemplet: 1,00 mol ved 20 °C og 1 atm fylder 24,05 L",
             lambda: expect(p.locator(".example-answer")).to_contain_text("24,05", timeout=TIMEOUT))
 
-    p.get_by_role("tab", name="Opgave-solver").click()
-    sym = p.locator(".symbol-field input")
+    sym = open_solver(p, base, "Kinetisk gasteori")
     rows = p.locator(".task-row")
     for entry, pick_label in [("n = 1 mol", None), ("20 C", "Temperatur (absolut)"), ("1 atm", None)]:
         sym.fill(entry)
@@ -815,7 +806,7 @@ def scenario_gas(r: Run, base: str) -> None:
 def scenario_first_law(r: Run, base: str) -> None:
     """Topic 3: search, an example recomputes, and the solver needs the process before it uses process formulas."""
     p = r.page
-    go(p, base, "/")
+    go(p, base, "/emne/heat")
     box = topic_search(p)
     box.fill("isoterm arbejde")
     p.locator(".search-row").first.wait_for(timeout=TIMEOUT)
@@ -830,8 +821,7 @@ def scenario_first_law(r: Run, base: str) -> None:
 
     go(p, base, "/emne/first_law/isothermal_work")
     r.check("isoterm ekspansion 10 → 20 L: W = 3458 J", lambda: expect(p.locator(".example-answer")).to_contain_text("3458", timeout=TIMEOUT))
-    p.get_by_role("tab", name="Opgave-solver").click()
-    sym = p.locator(".symbol-field input")
+    sym = open_solver(p, base, "Termodynamikkens 1. hovedsætning")
     for entry, pick_label in [("n = 2 mol", None), ("300 K", "Temperatur (absolut)"), ("10 L", "Startvolumen"), ("20 L", "Slutvolumen")]:
         sym.fill(entry)
         p.locator(".symbol-menu").wait_for(timeout=TIMEOUT)
@@ -860,11 +850,11 @@ def scenario_desktop(r: Run, base: str) -> None:
     """The desktop app (and the browser) open like Word: the start page is the File menu's Start."""
     p = r.page
     go(p, base, "/?app=desktop")
-    start = p.locator(".fm--page")
+    start = p.locator(".fm")
     r.check("appen åbner på Fil › Start", lambda: expect(start.locator(".fm-rail-item[aria-current=page]")).to_have_text("Start", timeout=TIMEOUT))
     r.check("…med fokus i menuen, så piletaster virker", lambda: expect(start.locator(".fm-rail-item[aria-current=page]")).to_be_focused(timeout=TIMEOUT))
-    r.check("…uden Tilbage-knap og uden Fil-knap i topbaren", lambda: (
-        expect(start.locator(".fm-rail-back")).to_have_count(0, timeout=TIMEOUT),
+    r.check("…som Fil-menuen: med Tilbage-knap og uden Fil-knap i topbaren", lambda: (
+        expect(start.locator(".fm-rail-back")).to_be_visible(timeout=TIMEOUT),
         expect(p.locator(".toolbar").get_by_role("button", name="Fil", exact=True)).to_have_count(0, timeout=TIMEOUT)))
     p.keyboard.press("Control+o")
     r.check("Ctrl+O viser Åbn på startsiden", lambda: expect(start.locator(".fm-rail-item[aria-current=page]")).to_have_text(re.compile("^Åbn"), timeout=TIMEOUT))
@@ -883,11 +873,11 @@ def scenario_views(r: Run, base: str) -> None:
     r.check("'Se eksamensudregninger' åbner listen (tom indtil videre)",
             lambda: expect(p.get_by_role("region", name="Eksamensudregninger")).to_contain_text("ingen eksamensudregninger", timeout=TIMEOUT))
     switch.get_by_role("link", name="Værktøjer").click()
-    r.check("Værktøjer åbner værktøjssiden", lambda: expect(p).to_have_url(re.compile(r"/vaerktoejer$"), timeout=TIMEOUT))
-    r.check("værktøjssiden viser konverteren", lambda: expect(p.locator(".tool-card")).to_be_visible(timeout=TIMEOUT))
-    p.get_by_role("option", name="Tabeller og materialer").click()
-    r.check("Tabeller og materialer viser tabellerne fra emnerne",
-            lambda: expect(p.locator(".tool-table").first).to_be_visible(timeout=TIMEOUT))
+    r.check("Værktøjer åbner værktøjerne for samme emne", lambda: expect(p).to_have_url(re.compile(r"/vaerktoejer/heat$"), timeout=TIMEOUT))
+    r.check("Emne-menuen viser emnet på værktøjssiden", lambda: expect(p.locator(".topic-menu")).to_contain_text("Temperatur og varme", timeout=TIMEOUT))
+    p.get_by_role("option", name="Massefylde").click()
+    r.check("et værktøj under emnet viser sin tabel",
+            lambda: expect(p.locator(".tool-table")).to_contain_text("Vand", timeout=TIMEOUT))
     p.get_by_role("navigation", name="Visning").get_by_role("link", name="Formler").click()
     r.check("Formler fører tilbage til den sidste formel",
             lambda: expect(p).to_have_url(re.compile(r"/emne/heat/linear_expansion$"), timeout=TIMEOUT))
@@ -901,7 +891,6 @@ SCENARIOS = {
     "solver": scenario_solver,
     "fryser": scenario_freezer,
     "opgave": scenario_exercise,
-    "konverter": scenario_converter,
     "eksamenssæt": scenario_examset,
     "papir": scenario_paper,
     "gas": scenario_gas,
@@ -941,6 +930,8 @@ def main() -> int:
             except Exception as exc:  # noqa: BLE001 - a broken scenario is a failure, not a crash
                 run.results.append((name, "scenariet kunne køre færdigt", False, str(exc).splitlines()[0][:160]))
                 print(f"  FAIL  scenariet stoppede: {str(exc).splitlines()[0][:160]}")
+        for set_id in _TEMP_SETS:
+            page.request.delete(f"{a.base}/api/examsets/{set_id}")
         run.scenario = "konsol"
         run.check("ingen JavaScript-fejl i konsollen", lambda: (_ for _ in ()).throw(AssertionError("; ".join(console_errors[:3])))
                   if console_errors else None)

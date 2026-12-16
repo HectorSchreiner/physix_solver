@@ -204,7 +204,7 @@ export const topicsApi = {
 
 // ---------------------------------------------------------------- calculator and converter
 
-export type CalcVar = { name: string; sym: string; label: string; unit: string; delta?: boolean; default?: string };
+export type CalcVar = { name: string; q?: string; sym: string; label: string; unit: string; delta?: boolean; default?: string };
 export type FormulaCalc = { equation: string; vars: CalcVar[] };
 export type CalcResult = {
   unknown: string;
@@ -300,7 +300,9 @@ export type ConvState = { q: string; from: string; to: string };
 export type Block =
   | { id: string; kind: "text"; text: string }
   | { id: string; kind: "solver"; session: SolverSession }
-  | { id: string; kind: "convert"; conv: ConvState };
+  | { id: string; kind: "convert"; conv: ConvState }
+  /** A formula pinned at the top of the page, with the values you typed for its symbols (calc var → "2,0 kg"). */
+  | { id: string; kind: "formula"; topic: string; formula: string; values: Record<string, string> };
 export type ExamWork = {
   answers: Record<string, string>; keys: Record<string, string>; notes: Record<string, string>;
   texts: Record<string, string>; topics: Record<string, string[]>; solver: Record<string, SolverSession>;

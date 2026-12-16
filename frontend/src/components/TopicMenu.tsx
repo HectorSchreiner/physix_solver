@@ -70,19 +70,22 @@ export function TopicMenu({ guard, openSignal = 0 }: { guard?: (go: () => void) 
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  const current = data?.summaries.find((t) => pathname.startsWith(`/emne/${t.id}`));
+  // on Værktøjer the menu switches between the topics' tools; elsewhere it goes to the topic's formulas
+  const tools = pathname.startsWith("/vaerktoejer");
+  const base = tools ? "/vaerktoejer" : "/emne";
+  const current = data?.summaries.find((t) => pathname === `${base}/${t.id}` || pathname.startsWith(`${base}/${t.id}/`));
 
   type Row = { key: string; href: string; node: ReactNode; label: string };
   const rows: Row[] = useMemo(() => {
     if (!data) return [];
     if (!q.trim()) {
       return data.summaries.map((t) => ({
-        key: t.id, href: `/emne/${t.id}`, label: t.title,
+        key: t.id, href: `${base}/${t.id}`, label: t.title,
         node: (
           <>
             <span className="project-icon project-icon--xs" aria-hidden>{initials(t.title)}</span>
             <span className="search-text"><span className="search-title">{t.title}</span><span className="search-detail">{t.summary}</span></span>
-            <span className="topic-menu-count">{t.n_formulas} formler</span>
+            {tools ? null : <span className="topic-menu-count">{t.n_formulas} formler</span>}
           </>
         ),
       }));
@@ -103,7 +106,7 @@ export function TopicMenu({ guard, openSignal = 0 }: { guard?: (go: () => void) 
         </>
       ),
     }));
-  }, [data, index, q]);
+  }, [data, index, q, base, tools]);
 
   useEffect(() => setActive(0), [q]);
   useEffect(() => { setOpen(false); setQ(""); }, [pathname]);

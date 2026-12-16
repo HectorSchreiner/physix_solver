@@ -1,7 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, Outlet, useLocation } from "react-router-dom";
-import { ConvertIcon, Converter } from "./Converter";
+import { Outlet, useLocation } from "react-router-dom";
 import { DropZone, ExamOpenerProvider } from "./ExamOpen";
 import { FileMenu, FileView } from "./FileMenu";
 import { TopicMenu } from "./TopicMenu";
@@ -24,7 +23,7 @@ export function MainToolbar({ children }: { children: ReactNode }) {
   return slot ? createPortal(children, slot) : null;
 }
 
-/** IDE-style frame: main toolbar on top, page content, and the converter as a right tool window. */
+/** IDE-style frame: main toolbar on top, page content below. */
 export function Layout() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [takeover, setTakeover] = useState(false);
@@ -54,31 +53,11 @@ export function Layout() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [takeover, onStart]);
-  const [converter, setConverter] = useState(() => {
-    try {
-      return localStorage.getItem("physix.converter") === "open";
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("physix.converter", converter ? "open" : "closed");
-    } catch {
-      /* storage unavailable: the toggle still works for this session */
-    }
-  }, [converter]);
-
   return (
     <ExamOpenerProvider>
       <ToolbarContext.Provider value={{ slot, setTakeover }}>
         <div className="ide">
           <header className={`toolbar${takeover ? " toolbar--page" : ""}`}>
-            <Link to="/" className="toolbar-project" aria-label="Physix – forside">
-              <span className="project-icon project-icon--sm" aria-hidden>PX</span>
-              {takeover ? null : <span>Physix</span>}
-            </Link>
             {takeover || onStart ? null : (
               <button type="button" className="tb-btn tb-file" aria-haspopup="dialog" onClick={() => setFileMenu("start")}
                 title="Fil: ny, åbn eksamenssæt (Alt+F)">Fil</button>
@@ -86,27 +65,12 @@ export function Layout() {
             {takeover ? null : <TopicMenu openSignal={topicSignal} />}
             {takeover ? null : <ViewSwitch />}
             <div className="toolbar-slot" ref={setSlot} hidden={!takeover} />
-            {takeover ? null : (
-              <>
-                <span className="toolbar-spacer" />
-                <button
-                  type="button"
-                  className={`toolbar-btn${converter ? " toolbar-btn--on" : ""}`}
-                  aria-pressed={converter}
-                  onClick={() => setConverter((v) => !v)}
-                >
-                  <ConvertIcon />
-                  Konverter
-                </button>
-              </>
-            )}
           </header>
           <div className="ide-body">
             <div className="ide-main">
               <Outlet />
               <DropZone />
             </div>
-            {converter && !takeover ? <Converter onClose={() => setConverter(false)} /> : null}
           </div>
           {fileMenu && !takeover ? <FileMenu view={fileMenu} onClose={() => setFileMenu(null)} /> : null}
         </div>

@@ -1,0 +1,672 @@
+# Emne 8: Strøm, modstand og elektromotorisk kraft – strøm og drifthastighed, resistivitet og modstand,
+# temperaturafhængighed, Ohms lov, effekt og batteriets elektromotoriske kraft med indre modstand.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Navne: rho_el er resistivitet (ρ er massefylde i emne 1), V_el er spændingen over en modstand,
+# P_el er den elektriske effekt (samme id som i emne 1 og 4). Serie- og parallelkobling og Kirchhoffs
+# love er ikke med i kursets pensum og er derfor ikke med her.
+
+id: current
+order: 8
+title: Strøm, modstand og elektromotorisk kraft
+summary: >-
+  Elektrisk strøm og drifthastighed, resistivitet og modstand i en ledning, temperaturens betydning,
+  Ohms lov, elektrisk effekt og et batteris elektromotoriske kraft og indre modstand.
+
+quantities:
+  - {id: e_ch, sym: 'e', label: Elementarladningen, unit: C, const: '1.602e-19'}
+  - id: I
+    sym: 'I'
+    label: Strøm
+    unit: A
+    magnitude: true
+    range: [0, 1.0e+5]
+  - {id: dQ, sym: '\Delta Q', label: Ladning der passerer et tværsnit, unit: C, magnitude: true}
+  - {id: t, sym: '\Delta t', label: Tid, unit: s, magnitude: true}
+  - {id: N_el, sym: 'N', label: Antal elektroner der passerer, unit: '', magnitude: true}
+  - id: n_c
+    sym: 'n'
+    label: Ladningsbærere pr. m³ (frie elektroner)
+    unit: '1/m³'
+    material: true
+    common: [{label: kobber, value: '8.5e28 1/m³'}, {label: aluminium, value: '1.8e29 1/m³'}]
+    range: [1.0e+15, 1.0e+30]
+  - {id: A, sym: 'A', label: Ledningens tværsnitsareal, unit: 'm²', range: [1.0e-14, 1]}
+  - {id: d_w, sym: 'd', label: Ledningens diameter, unit: m, range: [1.0e-7, 1]}
+  - {id: L_w, sym: 'L', label: Ledningens længde, unit: m, range: [1.0e-6, 1.0e+7]}
+  - {id: v_d, sym: 'v_d', label: Drifthastighed, unit: m/s, magnitude: true, range: [0, 10]}
+  - {id: J, sym: 'J', label: Strømtæthed (strøm pr. areal), unit: 'A/m²', magnitude: true}
+  - {id: E_field, sym: 'E', label: Elektrisk felt i lederen, unit: V/m, magnitude: true}
+  - id: rho_el
+    sym: '\rho'
+    label: Resistivitet (ved temperaturen T)
+    unit: 'Ω·m'
+    material: true
+    common: [{label: kobber, value: '1.68e-8 Ω·m'}, {label: aluminium, value: '2.65e-8 Ω·m'}, {label: wolfram, value: '5.6e-8 Ω·m'}, {label: nikrom, value: '1.10e-6 Ω·m'}]
+    range: [1.0e-9, 1.0e+16]
+  - {id: rho_0, sym: '\rho_0', label: Resistivitet ved referencetemperaturen, unit: 'Ω·m', material: true, range: [1.0e-9, 1.0e+16]}
+  - {id: sigma_c, sym: '\sigma', label: Ledningsevne (konduktivitet), unit: S/m, range: [1.0e-16, 1.0e+9]}
+  - {id: R_el, sym: 'R', label: Modstand, unit: 'Ω', range: [1.0e-6, 1.0e+12]}
+  - {id: R_0, sym: 'R_0', label: Modstand ved referencetemperaturen, unit: 'Ω', range: [1.0e-6, 1.0e+12]}
+  - id: alpha_T
+    sym: '\alpha'
+    label: Resistivitetens temperaturkoefficient
+    unit: 1/K
+    material: true
+    common: [{label: kobber, value: '3.93e-3 1/K'}, {label: aluminium, value: '3.9e-3 1/K'}, {label: wolfram, value: '4.5e-3 1/K'}]
+    range: [-1.0e-2, 1.0e-2]
+  - {id: T, sym: 'T', label: Temperatur, unit: K, range: [0, 100000]}
+  - {id: T_0, sym: 'T_0', label: Referencetemperatur (typisk 20 °C), unit: K, range: [0, 100000]}
+  - {id: V_el, sym: 'V', label: Spænding over modstanden, unit: V, magnitude: true, range: [0, 1.0e+7]}
+  - {id: P_el, sym: 'P', label: Elektrisk effekt, unit: W, magnitude: true}
+  - {id: W_el, sym: 'W', label: Elektrisk energi, unit: J, magnitude: true}
+  - {id: emf, sym: '\varepsilon', label: Elektromotorisk kraft (batteriets spænding uden strøm), unit: V, magnitude: true, range: [0, 1.0e+6]}
+  - {id: r_int, sym: 'r', label: Batteriets indre modstand, unit: 'Ω', range: [0, 1.0e+6]}
+  - {id: V_term, sym: 'V_{ab}', label: Klemspænding (målt over batteriet med strøm), unit: V, magnitude: true, range: [0, 1.0e+6]}
+  - {id: W_emf, sym: 'W', label: Arbejde udført af batteriet på ladningen, unit: J, magnitude: true}
+
+rules:
+  - if_given: [rho_el]
+    text: >-
+      $\rho$ er her resistivitet i Ω·m – ikke massefylde. Den afhænger af materialet og temperaturen
+      (se tabellen).
+  - if_given: [emf, V_el]
+    unless_given: [r_int]
+    text: >-
+      Klemspændingen er mindre end $\varepsilon$, når der løber strøm: $V_{ab} = \varepsilon - Ir$.
+      Tilføj den indre modstand $r$ – eller brug $V = \varepsilon$, hvis batteriet er ideelt.
+  - if_given: [d_w, A]
+    text: Giv enten diameteren eller arealet – arealet er $A = \pi d^2/4$, ikke $\pi d^2$.
+
+groups:
+  - id: stroem
+    title: Strøm og strømtæthed
+  - id: modstand
+    title: Resistivitet og modstand
+  - id: ohm
+    title: Ohms lov og effekt
+  - id: emk
+    title: Elektromotorisk kraft
+  - id: hjaelp
+    title: Hjælpeformler
+
+tables:
+  resistivity:
+    title: Resistivitet og temperaturkoefficient (ved 20 °C)
+    columns: [Stof, 'ρ (Ω·m)', 'α (1/K)']
+    rows:
+      - [Sølv, '1,59·10⁻⁸', '3,8·10⁻³']
+      - [Kobber, '1,68·10⁻⁸', '3,93·10⁻³']
+      - [Guld, '2,44·10⁻⁸', '3,4·10⁻³']
+      - [Aluminium, '2,65·10⁻⁸', '3,9·10⁻³']
+      - [Wolfram, '5,6·10⁻⁸', '4,5·10⁻³']
+      - [Jern, '9,7·10⁻⁸', '5,0·10⁻³']
+      - [Nikrom, '1,10·10⁻⁶', '0,4·10⁻³']
+      - [Grafit, '3,5·10⁻⁵', '−0,5·10⁻³']
+  carriers:
+    title: Frie elektroner pr. m³
+    columns: [Metal, 'n (1/m³)']
+    rows:
+      - [Kobber, '8,5·10²⁸']
+      - [Aluminium, '1,8·10²⁹']
+      - [Sølv, '5,9·10²⁸']
+
+formulas:
+  # ------------------------------------------------------------------ Strøm
+  - id: current_def
+    group: stroem
+    name: Elektrisk strøm
+    latex: 'I = \dfrac{dQ}{dt},\qquad I_\text{gns} = \dfrac{\Delta Q}{\Delta t}'
+    calc:
+      equation: 'I = dQ/dt'
+      vars:
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A}
+        - {name: dQ, q: dQ, sym: '\Delta Q', label: Ladning der passerer, unit: C, default: '12 C'}
+        - {name: dt, q: t, sym: '\Delta t', label: Tid, unit: s, default: '4.0 s'}
+    summary: >-
+      Strømmen er den ladning, der passerer et tværsnit af lederen pr. sekund. 1 A er 1 C pr. sekund.
+    symbols:
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: '\Delta Q', name: Ladning der passerer, unit: C }
+      - { sym: '\Delta t', name: Tid, unit: s }
+    use_when:
+      - '"Hvor meget ladning løber igennem på …?" eller omvendt.'
+      - 'Batteriets kapacitet i Ah: 1 Ah = 3600 C.'
+    steps:
+      - Ladning i C, tid i s.
+      - Strømmens retning er den vej, positive ladninger ville bevæge sig – elektronerne går modsat.
+    example:
+      text: Gennem en ledning passerer {dQ} på {dt}. Hvor stor er strømmen?
+      find: I
+      unit: A
+      inputs:
+        dQ: {value: '12 C'}
+        dt: {value: '4,0 s'}
+
+  - id: electrons_count
+    group: stroem
+    name: Antal elektroner
+    latex: 'N = \dfrac{\Delta Q}{e}'
+    calc:
+      equation: 'N = dQ/e'
+      vars:
+        - {name: N, q: N_el, sym: 'N', label: Antal elektroner, unit: ''}
+        - {name: dQ, q: dQ, sym: '\Delta Q', label: Ladning der passerer, unit: C, default: '1.0 C'}
+        - {name: e, q: e_ch, sym: 'e', label: Elementarladningen, unit: C, default: '1.602e-19'}
+    summary: >-
+      Ladningen bæres af elektroner, hver med ladningen $e$. Antallet er ladningen delt med $e$.
+    symbols:
+      - { sym: 'N', name: Antal elektroner, unit: '' }
+      - { sym: '\Delta Q', name: Ladning der passerer, unit: C }
+      - { sym: 'e', name: 'Elementarladningen, 1,602·10⁻¹⁹', unit: C }
+    use_when:
+      - '"Hvor mange elektroner passerer pr. sekund?" – brug $\Delta Q = I\Delta t$ først.'
+    steps:
+      - 1 A svarer til $6{,}24\cdot10^{18}$ elektroner pr. sekund.
+    example:
+      text: Hvor mange elektroner udgør en ladning på {dQ}?
+      find: N
+      inputs:
+        dQ: {value: '1,0 C'}
+
+  - id: drift_velocity
+    group: stroem
+    name: Drifthastighed
+    latex: 'v_d = \dfrac{I}{nqA}'
+    calc:
+      equation: 'v_d = I/(n*e*A)'
+      vars:
+        - {name: v_d, q: v_d, sym: 'v_d', label: Drifthastighed, unit: m/s}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '2.0 A'}
+        - {name: n, q: n_c, sym: 'n', label: Ladningsbærere pr. m³, unit: '1/m³', default: '8.5e28 1/m³'}
+        - {name: e, q: e_ch, sym: 'q', label: Ladning pr. bærer, unit: C, default: '1.602e-19'}
+        - {name: A, q: A, sym: 'A', label: Tværsnitsareal, unit: 'm²', default: '1.0 mm²'}
+    summary: >-
+      Elektronerne i en metaltråd driver kun langsomt af sted – typisk brøkdele af en millimeter i
+      sekundet. Signalet går hurtigt, fordi alle elektroner i tråden begynder at bevæge sig på én gang.
+    symbols:
+      - { sym: 'v_d', name: Drifthastighed, unit: m/s }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'n', name: Antal ladningsbærere pr. m³, unit: '1/m³' }
+      - { sym: 'q', name: 'Ladning pr. bærer (elektron: e)', unit: C }
+      - { sym: 'A', name: Tværsnitsareal, unit: 'm²' }
+    use_when:
+      - '"Hvor hurtigt bevæger elektronerne sig i tråden?"'
+    steps:
+      - 'Areal i m²: 1 mm² = $10^{-6}$ m². Fra diameteren: $A = \pi d^2/4$.'
+      - 'Kobber: $n = 8{,}5\cdot10^{28}$ pr. m³ (én fri elektron pr. atom).'
+    example:
+      text: En kobbertråd ({n}) med tværsnittet {A} fører strømmen {I}. Hvad er elektronernes drifthastighed?
+      find: v_d
+      unit: mm/s
+      inputs:
+        n: {value: '8,5e28 1/m³'}
+        A: {value: '1,0 mm²'}
+        I: {value: '2,0 A'}
+    table: carriers
+
+  - id: current_density
+    group: stroem
+    name: Strømtæthed
+    latex: 'J = \dfrac{I}{A} = nqv_d,\qquad I = \iint \vec J\cdot d\vec A'
+    calc:
+      equation: 'J = I/A'
+      vars:
+        - {name: J, q: J, sym: 'J', label: Strømtæthed, unit: 'A/m²'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '2.0 A'}
+        - {name: A, q: A, sym: 'A', label: Tværsnitsareal, unit: 'm²', default: '1.0 mm²'}
+    summary: >-
+      Strømtætheden er strømmen pr. areal af tværsnittet. Den er en vektor i strømmens retning;
+      strømmen er fluxen af $\vec J$ gennem tværsnittet.
+    symbols:
+      - { sym: 'J', name: Strømtæthed, unit: 'A/m²' }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'A', name: Tværsnitsareal, unit: 'm²' }
+    use_when:
+      - Opgaven giver strømtætheden, eller ledere med forskellig tykkelse sammenlignes.
+    steps:
+      - Samme strøm gennem en tyndere tråd giver større $J$ – og større drifthastighed.
+    example:
+      text: Hvad er strømtætheden i en tråd med tværsnittet {A}, når strømmen er {I}?
+      find: J
+      unit: 'A/m²'
+      inputs:
+        A: {value: '1,0 mm²'}
+        I: {value: '2,0 A'}
+
+  # ------------------------------------------------------------------ Modstand
+  - id: ohm_microscopic
+    group: modstand
+    name: Resistivitet – Ohms lov i lederen
+    latex: '\vec J = \sigma\vec E,\qquad \rho = \dfrac1\sigma = \dfrac EJ'
+    calc:
+      equation: 'E = rho*J'
+      vars:
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt i lederen, unit: V/m}
+        - {name: rho, q: rho_el, sym: '\rho', label: Resistivitet, unit: 'Ω·m', default: '1.68e-8 Ω·m'}
+        - {name: J, q: J, sym: 'J', label: Strømtæthed, unit: 'A/m²', default: '2.0e6 A/m²'}
+    summary: >-
+      I et metal er strømtætheden proportional med feltet. Resistiviteten $\rho$ er en egenskab ved
+      materialet: jo større, jo dårligere leder.
+    symbols:
+      - { sym: 'E', name: Elektrisk felt i lederen, unit: V/m }
+      - { sym: '\rho', name: Resistivitet, unit: 'Ω·m' }
+      - { sym: '\sigma', name: 'Ledningsevne, 1/ρ', unit: S/m }
+      - { sym: 'J', name: Strømtæthed, unit: 'A/m²' }
+    use_when:
+      - Opgaven spørger om feltet inde i en strømførende tråd.
+    steps:
+      - 'Feltet langs en tråd med spændingen $V$ og længden $L$ er $E = V/L$.'
+    example:
+      text: 'Hvor stort er feltet i en kobbertråd ($\rho$ = {rho}), når strømtætheden er {J}?'
+      find: E
+      unit: V/m
+      inputs:
+        rho: {value: '1,68e-8 Ω·m'}
+        J: {value: '2,0e6 A/m²'}
+    table: resistivity
+
+  - id: conductivity
+    group: modstand
+    name: Ledningsevne
+    latex: '\sigma = \dfrac{1}{\rho}'
+    calc:
+      equation: 'sigma = 1/rho'
+      vars:
+        - {name: sigma, q: sigma_c, sym: '\sigma', label: Ledningsevne, unit: S/m}
+        - {name: rho, q: rho_el, sym: '\rho', label: Resistivitet, unit: 'Ω·m', default: '1.68e-8 Ω·m'}
+    summary: >-
+      Ledningsevnen er det omvendte af resistiviteten. Enheden siemens pr. meter er det samme som
+      1/(Ω·m).
+    symbols:
+      - { sym: '\sigma', name: Ledningsevne, unit: S/m }
+      - { sym: '\rho', name: Resistivitet, unit: 'Ω·m' }
+    use_when:
+      - Opgaven giver ledningsevnen og skal bruge resistiviteten – eller omvendt.
+    steps:
+      - Tag den reciprokke værdi. 1 S = 1/Ω.
+    example:
+      text: 'Hvad er ledningsevnen for {rho}?'
+      find: sigma
+      unit: S/m
+      inputs:
+        rho:
+          choices:
+            - {label: kobber, value: '1.68e-8 Ω·m', hint: 'ρ = 1,68·10⁻⁸ Ω·m'}
+            - {label: aluminium, value: '2.65e-8 Ω·m', hint: 'ρ = 2,65·10⁻⁸ Ω·m'}
+            - {label: nikrom, value: '1.10e-6 Ω·m', hint: 'ρ = 1,10·10⁻⁶ Ω·m'}
+
+  - id: wire_resistance
+    group: modstand
+    name: Modstand i en ledning
+    latex: 'R = \rho\dfrac{L}{A}'
+    calc:
+      equation: 'R = rho*L/A'
+      vars:
+        - {name: R, q: R_el, sym: 'R', label: Modstand, unit: 'Ω'}
+        - {name: rho, q: rho_el, sym: '\rho', label: Resistivitet, unit: 'Ω·m', default: '1.68e-8 Ω·m'}
+        - {name: L, q: L_w, sym: 'L', label: Ledningens længde, unit: m, default: '10 m'}
+        - {name: A, q: A, sym: 'A', label: Tværsnitsareal, unit: 'm²', default: '0.785 mm²'}
+    summary: >-
+      Modstanden vokser med længden og falder med tværsnittet – en lang, tynd tråd har stor modstand.
+      Materialet indgår gennem resistiviteten.
+    symbols:
+      - { sym: 'R', name: Modstand, unit: 'Ω' }
+      - { sym: '\rho', name: Resistivitet, unit: 'Ω·m' }
+      - { sym: 'L', name: Ledningens længde, unit: m }
+      - { sym: 'A', name: Tværsnitsareal, unit: 'm²' }
+    use_when:
+      - Opgaven giver materiale, længde og tykkelse af en ledning.
+    steps:
+      - 'Fra diameteren: $A = \pi d^2/4$ (radius $d/2$).'
+      - 'mm² til m²: gang med $10^{-6}$.'
+      - Dobbelt diameter giver en fjerdedel af modstanden.
+    example:
+      text: En {rho}tråd er {L} lang og har tværsnittet {A}. Hvad er dens modstand?
+      find: R
+      unit: 'Ω'
+      inputs:
+        L: {value: '10 m'}
+        A: {value: '0,785 mm²'}
+        rho:
+          choices:
+            - {label: kobber, value: '1.68e-8 Ω·m', hint: 'ρ = 1,68·10⁻⁸ Ω·m'}
+            - {label: aluminium, value: '2.65e-8 Ω·m', hint: 'ρ = 2,65·10⁻⁸ Ω·m'}
+            - {label: wolfram, value: '5.6e-8 Ω·m', hint: 'ρ = 5,6·10⁻⁸ Ω·m'}
+            - {label: nikrom, value: '1.10e-6 Ω·m', hint: 'ρ = 1,10·10⁻⁶ Ω·m'}
+    table: resistivity
+
+  - id: resistivity_temperature
+    group: modstand
+    name: Resistivitet og temperatur
+    latex: '\rho(T) = \rho_0\left[1 + \alpha\,(T - T_0)\right]'
+    calc:
+      equation: 'rho = rho_0*(1 + alpha*(T - T_0))'
+      vars:
+        - {name: rho, q: rho_el, sym: '\rho', label: Resistivitet ved T, unit: 'Ω·m'}
+        - {name: rho_0, q: rho_0, sym: '\rho_0', label: Resistivitet ved T₀, unit: 'Ω·m', default: '1.68e-8 Ω·m'}
+        - {name: alpha, q: alpha_T, sym: '\alpha', label: Temperaturkoefficient, unit: 1/K, default: '3.93e-3 1/K'}
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K, default: '80 °C'}
+        - {name: T_0, q: T_0, sym: 'T_0', label: Referencetemperatur, unit: K, default: '20 °C'}
+    summary: >-
+      I metaller vokser resistiviteten næsten lineært med temperaturen. $\alpha$ er den relative
+      stigning pr. grad.
+    symbols:
+      - { sym: '\rho,\ \rho_0', name: Resistivitet ved T og ved referencetemperaturen, unit: 'Ω·m' }
+      - { sym: '\alpha', name: Temperaturkoefficient, unit: 1/K }
+      - { sym: 'T,\ T_0', name: Temperatur og referencetemperatur, unit: K }
+    use_when:
+      - En tråd bliver varm (glødetråd, motorvikling), og resistiviteten ændres.
+    steps:
+      - Kun forskellen $T - T_0$ indgår – den er ens i °C og K.
+      - 'Halvledere og grafit har $\alpha < 0$: de leder bedre, når de er varme.'
+    example:
+      text: 'Kobber har resistiviteten {rho_0} ved {T_0} og temperaturkoefficienten {alpha}. Hvad er resistiviteten ved {T}?'
+      find: rho
+      unit: 'Ω·m'
+      inputs:
+        rho_0: {value: '1,68e-8 Ω·m'}
+        T_0: {value: '20 °C'}
+        alpha: {value: '3,93e-3 1/K'}
+        T: {value: '80 °C'}
+    table: resistivity
+
+  - id: resistance_temperature
+    group: modstand
+    name: Modstand og temperatur
+    latex: 'R(T) = R_0\left[1 + \alpha\,(T - T_0)\right]'
+    calc:
+      equation: 'R = R_0*(1 + alpha*(T - T_0))'
+      vars:
+        - {name: T, q: T, sym: 'T', label: Temperatur, unit: K}
+        - {name: R, q: R_el, sym: 'R', label: Modstand ved T, unit: 'Ω', default: '12.0 Ω'}
+        - {name: R_0, q: R_0, sym: 'R_0', label: Modstand ved T₀, unit: 'Ω', default: '10.0 Ω'}
+        - {name: alpha, q: alpha_T, sym: '\alpha', label: Temperaturkoefficient, unit: 1/K, default: '3.93e-3 1/K'}
+        - {name: T_0, q: T_0, sym: 'T_0', label: Referencetemperatur, unit: K, default: '20 °C'}
+    summary: >-
+      Modstanden følger resistiviteten, fordi længde og tværsnit næsten ikke ændres. Måler man
+      modstanden, kan man derfor bestemme temperaturen – et modstandstermometer.
+    symbols:
+      - { sym: 'R,\ R_0', name: Modstand ved T og ved referencetemperaturen, unit: 'Ω' }
+      - { sym: '\alpha', name: Temperaturkoefficient, unit: 1/K }
+      - { sym: 'T,\ T_0', name: Temperatur og referencetemperatur, unit: K }
+    use_when:
+      - '"Hvor varm er viklingen, når modstanden er steget til …?"'
+    steps:
+      - 'Isolér $T$: $T = T_0 + (R/R_0 - 1)/\alpha$.'
+    example:
+      text: 'En kobberspole har modstanden {R_0} ved {T_0}. Under drift er modstanden {R}. Hvor varm er spolen ($\alpha$ = {alpha})?'
+      find: T
+      unit: °C
+      inputs:
+        R_0: {value: '10,0 Ω'}
+        T_0: {value: '20 °C'}
+        R: {value: '12,0 Ω'}
+        alpha: {value: '3,93e-3 1/K'}
+
+  # ------------------------------------------------------------------ Ohm og effekt
+  - id: ohms_law
+    group: ohm
+    name: Ohms lov
+    latex: 'V = IR,\qquad R = \dfrac VI'
+    calc:
+      equation: 'V = I*R'
+      vars:
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A}
+        - {name: V, q: V_el, sym: 'V', label: Spænding over modstanden, unit: V, default: '12 V'}
+        - {name: R, q: R_el, sym: 'R', label: Modstand, unit: 'Ω', default: '4.0 Ω'}
+    summary: >-
+      Spændingen over en modstand er strømmen gange modstanden. Ohms lov gælder for metaller ved
+      konstant temperatur – ikke for dioder og glødetråde, hvor $R$ ændres.
+    symbols:
+      - { sym: 'V', name: Spænding over modstanden, unit: V }
+      - { sym: 'I', name: Strøm gennem modstanden, unit: A }
+      - { sym: 'R', name: Modstand, unit: 'Ω' }
+    use_when:
+      - To af de tre størrelser kendes.
+    steps:
+      - 1 Ω = 1 V/A.
+    example:
+      text: En modstand på {R} sættes til {V}. Hvor stor bliver strømmen?
+      find: I
+      unit: A
+      inputs:
+        R: {value: '4,0 Ω'}
+        V: {value: '12 V'}
+
+  - id: power_iv
+    group: ohm
+    name: Elektrisk effekt
+    latex: 'P = IV'
+    calc:
+      equation: 'P = I*V'
+      vars:
+        - {name: P, q: P_el, sym: 'P', label: Effekt, unit: W}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '2.0 A'}
+        - {name: V, q: V_el, sym: 'V', label: Spænding, unit: V, default: '12 V'}
+    summary: >-
+      Den energi, der afsættes pr. sekund, er strømmen gange spændingen – hver coulomb taber energien
+      $V$ joule.
+    symbols:
+      - { sym: 'P', name: Effekt, unit: W }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'V', name: Spænding, unit: V }
+    use_when:
+      - Strøm og spænding kendes. Gælder for alle komponenter, ikke kun modstande.
+    steps:
+      - 1 W = 1 V·A.
+    example:
+      text: En pære trækker {I} ved {V}. Hvor stor er effekten?
+      find: P
+      unit: W
+      inputs:
+        I: {value: '2,0 A'}
+        V: {value: '12 V'}
+
+  - id: power_i2r
+    group: ohm
+    name: Effekt ud fra strøm og modstand
+    latex: 'P = I^2R'
+    calc:
+      equation: 'P = I**2*R'
+      vars:
+        - {name: P, q: P_el, sym: 'P', label: Effekt, unit: W}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '2.0 A'}
+        - {name: R, q: R_el, sym: 'R', label: Modstand, unit: 'Ω', default: '5.0 Ω'}
+    summary: >-
+      Varmen i en modstand vokser med strømmen i anden. Derfor sender man strøm over lange afstande
+      ved høj spænding og lav strøm.
+    symbols:
+      - { sym: 'P', name: Effekt afsat i modstanden, unit: W }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'R', name: Modstand, unit: 'Ω' }
+    use_when:
+      - Strømmen gennem modstanden er kendt (fx tab i en ledning).
+    steps:
+      - Dobbelt strøm giver fire gange effekten.
+    example:
+      text: Hvor meget effekt afsættes i en modstand på {R}, når strømmen er {I}?
+      find: P
+      unit: W
+      inputs:
+        R: {value: '5,0 Ω'}
+        I: {value: '2,0 A'}
+
+  - id: power_v2r
+    group: ohm
+    name: Effekt ud fra spænding og modstand
+    latex: 'P = \dfrac{V^2}{R}'
+    calc:
+      equation: 'P = V**2/R'
+      vars:
+        - {name: R, q: R_el, sym: 'R', label: Modstand, unit: 'Ω'}
+        - {name: P, q: P_el, sym: 'P', label: Effekt, unit: W, default: '60 W'}
+        - {name: V, q: V_el, sym: 'V', label: Spænding, unit: V, default: '230 V'}
+    summary: >-
+      Ved fast spænding (stikkontakten) giver en lille modstand stor effekt. Det er den form, man
+      bruger for apparater med en oplyst effekt og spænding.
+    symbols:
+      - { sym: 'P', name: Effekt, unit: W }
+      - { sym: 'V', name: Spænding over modstanden, unit: V }
+      - { sym: 'R', name: Modstand, unit: 'Ω' }
+    use_when:
+      - 'Apparat mærket "60 W, 230 V": find modstanden eller effekten ved en anden spænding.'
+    steps:
+      - Vælg den form, hvor den størrelse, der er konstant, indgår.
+      - Halv spænding giver en fjerdedel af effekten (hvis $R$ er uændret).
+    example:
+      text: En pære er mærket {P} ved {V}. Hvad er glødetrådens modstand, når den lyser?
+      find: R
+      unit: 'Ω'
+      inputs:
+        P: {value: '60 W'}
+        V: {value: '230 V'}
+
+  - id: electric_energy
+    group: ohm
+    name: Elektrisk energi
+    latex: 'W = P\,\Delta t'
+    calc:
+      equation: 'W = P*dt'
+      vars:
+        - {name: W, q: W_el, sym: 'W', label: Elektrisk energi, unit: J}
+        - {name: P, q: P_el, sym: 'P', label: Effekt, unit: W, default: '2.0 kW'}
+        - {name: dt, q: t, sym: '\Delta t', label: Tid, unit: s, default: '1.5 h'}
+    summary: >-
+      Energi er effekt gange tid. På elregningen står den i kWh: 1 kWh = 3,6 MJ.
+    symbols:
+      - { sym: 'W', name: Elektrisk energi, unit: J }
+      - { sym: 'P', name: Effekt, unit: W }
+      - { sym: '\Delta t', name: Tid, unit: s }
+    use_when:
+      - Elforbrug eller pris for at køre et apparat i en periode.
+    steps:
+      - kW gange timer giver direkte kWh.
+    example:
+      text: En ovn på {P} er tændt i {dt}. Hvor meget energi bruger den?
+      find: W
+      unit: kWh
+      inputs:
+        P: {value: '2,0 kW'}
+        dt: {value: '1,5 h'}
+
+  # ------------------------------------------------------------------ EMK
+  - id: emf_def
+    group: emk
+    name: Elektromotorisk kraft
+    latex: '\varepsilon = \dfrac{W}{q}'
+    calc:
+      equation: 'emf = W/q'
+      vars:
+        - {name: emf, q: emf, sym: '\varepsilon', label: Elektromotorisk kraft, unit: V}
+        - {name: W, q: W_emf, sym: 'W', label: Arbejde udført af batteriet, unit: J, default: '18 J'}
+        - {name: q, q: dQ, sym: 'q', label: Ladning der flyttes, unit: C, default: '1.5 C'}
+    summary: >-
+      Et batteri "pumper" ladning op til højere potential. Den elektromotoriske kraft er det arbejde,
+      batteriet udfører pr. coulomb. Den er lig den målte spænding, når der ikke løber strøm.
+    symbols:
+      - { sym: '\varepsilon', name: Elektromotorisk kraft, unit: V }
+      - { sym: 'W', name: Arbejde udført af batteriet, unit: J }
+      - { sym: 'q', name: Ladning der flyttes gennem batteriet, unit: C }
+    use_when:
+      - '"Hvor meget energi giver batteriet ladningen?" – $W = \varepsilon q$.'
+    steps:
+      - 1 V = 1 J/C.
+    example:
+      text: Et batteri udfører {W} arbejde på at flytte {q} gennem sig. Hvad er dets elektromotoriske kraft?
+      find: emf
+      unit: V
+      inputs:
+        W: {value: '18 J'}
+        q: {value: '1,5 C'}
+
+  - id: terminal_voltage
+    group: emk
+    name: Klemspænding med indre modstand
+    latex: 'V_{ab} = \varepsilon - Ir'
+    calc:
+      equation: 'V_ab = emf - I*r'
+      vars:
+        - {name: V_ab, q: V_term, sym: 'V_{ab}', label: Klemspænding, unit: V}
+        - {name: emf, q: emf, sym: '\varepsilon', label: Elektromotorisk kraft, unit: V, default: '12 V'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '2.0 A'}
+        - {name: r, q: r_int, sym: 'r', label: Indre modstand, unit: 'Ω', default: '0.50 Ω'}
+    summary: >-
+      Et rigtigt batteri har en indre modstand. Når der løber strøm, taber man spændingen $Ir$ inde i
+      batteriet, så spændingen over polerne er mindre end $\varepsilon$.
+    symbols:
+      - { sym: 'V_{ab}', name: Klemspænding (over polerne), unit: V }
+      - { sym: '\varepsilon', name: Elektromotorisk kraft, unit: V }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'r', name: Indre modstand, unit: 'Ω' }
+    use_when:
+      - '"Hvad viser voltmeteret over batteriet, når der trækkes strøm?"'
+    steps:
+      - Uden strøm er $V_{ab} = \varepsilon$.
+      - Klemspændingen er også spændingen over den ydre modstand.
+    example:
+      text: 'Et batteri har $\varepsilon$ = {emf} og indre modstand {r}. Hvad er klemspændingen, når det leverer {I}?'
+      find: V_ab
+      unit: V
+      inputs:
+        emf: {value: '12 V'}
+        r: {value: '0,50 Ω'}
+        I: {value: '2,0 A'}
+
+  - id: circuit_current
+    group: emk
+    name: Strøm i et simpelt kredsløb
+    latex: 'I = \dfrac{\varepsilon}{R + r}'
+    calc:
+      equation: 'I = emf/(R + r)'
+      vars:
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A}
+        - {name: emf, q: emf, sym: '\varepsilon', label: Elektromotorisk kraft, unit: V, default: '12 V'}
+        - {name: R, q: R_el, sym: 'R', label: Ydre modstand, unit: 'Ω', default: '5.5 Ω'}
+        - {name: r, q: r_int, sym: 'r', label: Indre modstand, unit: 'Ω', default: '0.50 Ω'}
+    summary: >-
+      Et batteri med en enkelt ydre modstand: strømmen skal igennem både den ydre og den indre
+      modstand, så de lægges sammen.
+    symbols:
+      - { sym: 'I', name: Strøm i kredsløbet, unit: A }
+      - { sym: '\varepsilon', name: Elektromotorisk kraft, unit: V }
+      - { sym: 'R', name: Ydre modstand, unit: 'Ω' }
+      - { sym: 'r', name: Indre modstand, unit: 'Ω' }
+    use_when:
+      - Et batteri (med indre modstand) koblet til én modstand eller pære.
+    steps:
+      - 'Kortslutning ($R = 0$): $I = \varepsilon/r$ – den største strøm batteriet kan give.'
+    example:
+      text: 'Et batteri med $\varepsilon$ = {emf} og indre modstand {r} sluttes til en modstand på {R}. Hvor stor bliver strømmen?'
+      find: I
+      unit: A
+      inputs:
+        emf: {value: '12 V'}
+        r: {value: '0,50 Ω'}
+        R: {value: '5,5 Ω'}
+
+  # ------------------------------------------------------------------ Hjælp
+  - id: wire_area
+    group: hjaelp
+    name: Tværsnit ud fra diameteren
+    latex: 'A = \pi\left(\dfrac d2\right)^2 = \dfrac{\pi d^2}{4}'
+    calc:
+      equation: 'A = pi*d**2/4'
+      vars:
+        - {name: A, q: A, sym: 'A', label: Tværsnitsareal, unit: 'm²'}
+        - {name: d, q: d_w, sym: 'd', label: Diameter, unit: m, default: '1.0 mm'}
+    summary: >-
+      Ledninger oplyses ofte med diameteren, men modstand og strømtæthed skal bruge tværsnitsarealet.
+    symbols:
+      - { sym: 'A', name: Tværsnitsareal, unit: 'm²' }
+      - { sym: 'd', name: Diameter, unit: m }
+    use_when:
+      - Opgaven giver trådens diameter (eller radius).
+    steps:
+      - 'Radius er halvdelen af diameteren: $A = \pi r^2$ med $r = d/2$.'
+    example:
+      text: Hvad er tværsnitsarealet af en tråd med diameteren {d}?
+      find: A
+      unit: 'mm²'
+      inputs:
+        d: {value: '1,0 mm'}

@@ -1,0 +1,551 @@
+# Emne 7: Elektrisk potential – potentiel energi mellem ladninger, potentialet fra punktladninger og
+# fordelinger, spænding og energi, og sammenhængen mellem felt og potential.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Fortegn: U, V og ΔV har fortegn. Spændingen V_ab (accelerationsspænding, spænding mellem plader)
+# er en størrelse, og accelerationsformlen bruger |q|. Ids deles med emne 6 (q1, q2, q_t, Q_ch, r,
+# r_P, m, E_field), hvor størrelsen er den samme.
+
+id: potential
+order: 7
+title: Elektrisk potential
+summary: >-
+  Potentiel energi mellem ladninger, potentialet fra punktladninger og ladningsfordelinger, hvordan
+  en spænding accelererer en ladning, og sammenhængen mellem felt og potential.
+
+quantities:
+  - {id: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', const: '8.99e9'}
+  - {id: e_ch, sym: 'e', label: Elementarladningen, unit: C, const: '1.602e-19'}
+  - id: q1
+    sym: 'q_1'
+    label: Den første ladning
+    unit: C
+    common: [{label: proton (+e), value: '1.602e-19 C'}, {label: elektron (−e), value: '-1.602e-19 C'}]
+    range: [-1, 1]
+  - id: q2
+    sym: 'q_2'
+    label: Den anden ladning
+    unit: C
+    common: [{label: proton (+e), value: '1.602e-19 C'}, {label: elektron (−e), value: '-1.602e-19 C'}]
+    range: [-1, 1]
+  - {id: q3, sym: 'q_3', label: Den tredje ladning, unit: C, range: [-1, 1]}
+  - {id: r, sym: 'r', label: Afstand mellem ladningerne, unit: m, range: [1.0e-18, 1.0e+6]}
+  - {id: r12, sym: 'r_{12}', label: Afstand mellem ladning 1 og 2, unit: m, range: [1.0e-18, 1.0e+6]}
+  - {id: r13, sym: 'r_{13}', label: Afstand mellem ladning 1 og 3, unit: m, range: [1.0e-18, 1.0e+6]}
+  - {id: r23, sym: 'r_{23}', label: Afstand mellem ladning 2 og 3, unit: m, range: [1.0e-18, 1.0e+6]}
+  - {id: U_e, sym: 'U', label: 'Elektrisk potentiel energi (positiv: ens ladninger)', unit: J}
+  - {id: W_asm, sym: 'W', label: Arbejde for at samle ladningerne (systemets energi), unit: J}
+  - {id: Q_ch, sym: 'Q', label: Ladningen der skaber potentialet, unit: C, range: [-1, 1]}
+  - {id: r_P, sym: 'r', label: Afstand fra ladningen til punktet, unit: m, range: [1.0e-18, 1.0e+6]}
+  - {id: r_1P, sym: 'r_1', label: Afstand fra ladning 1 til punktet, unit: m, range: [1.0e-18, 1.0e+6]}
+  - {id: r_2P, sym: 'r_2', label: Afstand fra ladning 2 til punktet, unit: m, range: [1.0e-18, 1.0e+6]}
+  - {id: V_pot, sym: 'V', label: Elektrisk potential i punktet, unit: V, range: [-1.0e+10, 1.0e+10]}
+  - {id: R_ring, sym: 'R', label: Ringens radius, unit: m, range: [1.0e-9, 1.0e+3]}
+  - {id: z_ax, sym: 'z', label: Afstand fra ringens centrum langs aksen, unit: m, range: [0, 1.0e+6]}
+  - id: q_t
+    sym: 'q'
+    label: Ladningen der flyttes (prøveladning)
+    unit: C
+    common: [{label: elektron (−e), value: '-1.602e-19 C'}, {label: proton (+e), value: '1.602e-19 C'}, {label: 'alfapartikel (+2e)', value: '3.204e-19 C'}]
+    range: [-1, 1]
+  - {id: dV, sym: '\Delta V', label: 'Potentialforskel med fortegn (slut minus start)', unit: V, range: [-1.0e+10, 1.0e+10]}
+  - {id: dU, sym: '\Delta U', label: Ændring i potentiel energi, unit: J}
+  - id: V_ab
+    sym: 'V_{ab}'
+    label: 'Spænding (størrelse): accelerationsspænding eller spænding mellem plader'
+    unit: V
+    common: [{label: 100 V, value: '100 V'}, {label: 1 kV, value: '1 kV'}]
+    magnitude: true
+    range: [0, 1.0e+10]
+  - id: m
+    sym: 'm'
+    label: Partiklens masse
+    unit: kg
+    common: [{label: elektron, value: '9.109e-31 kg'}, {label: proton, value: '1.673e-27 kg'}, {label: alfapartikel, value: '6.645e-27 kg'}]
+    range: [1.0e-31, 1.0e+3]
+  - {id: v, sym: 'v', label: Fart efter accelerationen (fra hvile), unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: K, sym: 'K', label: Kinetisk energi, unit: J, magnitude: true}
+  - {id: r_min, sym: 'r_\text{min}', label: Mindste afstand ved frontal kollision, unit: m, magnitude: true}
+  - {id: E_field, sym: 'E', label: 'Elektrisk felt (negativ: modsat retning)', unit: V/m, range: [-1.0e+12, 1.0e+12]}
+  - {id: d_pl, sym: 'd', label: Afstand mellem pladerne (langs feltet), unit: m, range: [1.0e-9, 100]}
+  - {id: dx, sym: '\Delta x', label: Flytning langs feltet, unit: m}
+
+rules:
+  - if_given: [V_pot]
+    text: >-
+      Potential er en skalar: fra flere ladninger lægges bidragene $kq_i/r_i$ sammen som tal med
+      fortegn – ingen komponenter.
+  - if_given: [dV]
+    unless_given: [V_ab]
+    text: >-
+      $\Delta V$ har fortegn (slut minus start). Skal en ladning accelereres gennem en spænding, så brug
+      spændingens størrelse $V_{ab}$ – formlen bruger $|q|$.
+  - if_given: [q_t, V_ab]
+    unless_given: [m]
+    text: Farten efter accelerationen kræver partiklens masse – tilføj $m$ (elektron, proton …).
+
+groups:
+  - id: energi
+    title: Potentiel energi
+  - id: potential
+    title: Potentialet
+  - id: spaending
+    title: Spænding og energi
+  - id: felt
+    title: Felt og potential
+
+tables:
+  constants:
+    title: Konstanter og enheder
+    columns: [Størrelse, Værdi]
+    rows:
+      - ['Coulombs konstant k = 1/(4πε₀)', '8,99·10⁹ N·m²/C²']
+      - ['Elementarladningen e', '1,602·10⁻¹⁹ C']
+      - ['1 elektronvolt (eV)', '1,602·10⁻¹⁹ J']
+      - ['1 V', '1 J/C']
+      - ['1 V/m', '1 N/C']
+  particles:
+    title: Partikler
+    columns: [Partikel, Ladning, Masse]
+    rows:
+      - [Elektron, '−e = −1,602·10⁻¹⁹ C', '9,109·10⁻³¹ kg']
+      - [Proton, '+e = +1,602·10⁻¹⁹ C', '1,673·10⁻²⁷ kg']
+      - [Alfapartikel (He-kerne), '+2e = 3,204·10⁻¹⁹ C', '6,645·10⁻²⁷ kg']
+      - [Guldkerne, '+79e = 1,266·10⁻¹⁷ C', '3,27·10⁻²⁵ kg']
+
+formulas:
+  # ------------------------------------------------------------------ Potentiel energi
+  - id: potential_energy_pair
+    group: energi
+    name: Potentiel energi for to ladninger
+    latex: 'U = k\dfrac{q_1q_2}{r} = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q_1q_2}{r}'
+    calc:
+      equation: 'U = k*q_1*q_2/r'
+      vars:
+        - {name: U, q: U_e, sym: 'U', label: Potentiel energi, unit: J}
+        - {name: k, q: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', default: '8.99e9'}
+        - {name: q_1, q: q1, sym: 'q_1', label: Den første ladning, unit: C, default: '2.0 µC'}
+        - {name: q_2, q: q2, sym: 'q_2', label: Den anden ladning, unit: C, default: '-3.0 µC'}
+        - {name: r, q: r, sym: 'r', label: Afstand mellem ladningerne, unit: m, default: '5.0 cm'}
+    summary: >-
+      Den energi, der er lagret i to ladningers placering, regnet med nul i uendelig afstand. Ens
+      ladninger giver $U > 0$ (det kostede arbejde at skubbe dem sammen), modsatte giver $U < 0$.
+    symbols:
+      - { sym: 'U', name: 'Potentiel energi (nul i uendelig afstand)', unit: J }
+      - { sym: 'q_1,\ q_2', name: Ladningerne med fortegn, unit: C }
+      - { sym: 'r', name: Afstand mellem ladningerne, unit: m }
+    use_when:
+      - '"Hvor meget arbejde skal der til at bringe ladningerne sammen fra uendelig afstand?"'
+      - Energibevarelse, når to ladninger nærmer sig eller fjerner sig fra hinanden.
+    steps:
+      - Ladningerne med fortegn – fortegnet betyder noget.
+      - Afstand i m, **ikke** i anden potens (det er kraften, der har $r^2$).
+    example:
+      text: To punktladninger på {q_1} og {q_2} sidder {r} fra hinanden. Hvad er deres potentielle energi?
+      find: U
+      unit: J
+      inputs:
+        q_1: {value: '+2,0 µC'}
+        q_2: {value: '-3,0 µC'}
+        r: {value: '5,0 cm'}
+    table: constants
+
+  - id: assembly_energy
+    group: energi
+    name: Energi for at samle tre ladninger
+    latex: 'W = k\left(\dfrac{q_1q_2}{r_{12}} + \dfrac{q_1q_3}{r_{13}} + \dfrac{q_2q_3}{r_{23}}\right) = \dfrac k2\sum_i\sum_{j\ne i}\dfrac{q_iq_j}{r_{ij}}'
+    calc:
+      equation: 'W = k*(q_1*q_2/r_12 + q_1*q_3/r_13 + q_2*q_3/r_23)'
+      vars:
+        - {name: W, q: W_asm, sym: 'W', label: Arbejde for at samle ladningerne, unit: J}
+        - {name: k, q: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', default: '8.99e9'}
+        - {name: q_1, q: q1, sym: 'q_1', label: Ladning 1, unit: C, default: '1.0 µC'}
+        - {name: q_2, q: q2, sym: 'q_2', label: Ladning 2, unit: C, default: '1.0 µC'}
+        - {name: q_3, q: q3, sym: 'q_3', label: Ladning 3, unit: C, default: '1.0 µC'}
+        - {name: r_12, q: r12, sym: 'r_{12}', label: Afstand 1–2, unit: m, default: '10 cm'}
+        - {name: r_13, q: r13, sym: 'r_{13}', label: Afstand 1–3, unit: m, default: '10 cm'}
+        - {name: r_23, q: r23, sym: 'r_{23}', label: Afstand 2–3, unit: m, default: '10 cm'}
+    summary: >-
+      Systemets samlede potentielle energi er summen over alle **par** af ladninger. Det er det
+      arbejde, der skal til for at hente ladningerne én ad gangen fra uendelig afstand.
+    symbols:
+      - { sym: 'W', name: Samlet energi (arbejde for at samle), unit: J }
+      - { sym: 'q_i', name: Ladningerne med fortegn, unit: C }
+      - { sym: 'r_{ij}', name: Afstand mellem ladning i og j, unit: m }
+    use_when:
+      - Tre eller fire ladninger i hjørnerne af en trekant eller et kvadrat.
+    steps:
+      - Tæl hvert par én gang (tre ladninger → tre par; fire ladninger → seks par).
+      - Diagonalen i et kvadrat med side $a$ er $a\sqrt2$.
+    example:
+      text: 'Tre ladninger på {q_1}, {q_2} og {q_3} sidder i hjørnerne af en ligesidet trekant med siden {r_12} ({r_13}, {r_23}). Hvor meget arbejde skal der til at samle dem?'
+      find: W
+      unit: J
+      inputs:
+        q_1: {value: '1,0 µC'}
+        q_2: {value: '1,0 µC'}
+        q_3: {value: '1,0 µC'}
+        r_12: {value: '10 cm'}
+        r_13: {value: '10 cm'}
+        r_23: {value: '10 cm'}
+
+  - id: closest_approach
+    group: energi
+    name: Mindste afstand ved en frontal kollision
+    latex: 'K = k\dfrac{qQ}{r_\text{min}}'
+    calc:
+      equation: 'K = k*q*Q/r_min'
+      vars:
+        - {name: r_min, q: r_min, sym: 'r_\text{min}', label: Mindste afstand, unit: m}
+        - {name: K, q: K, sym: 'K', label: Kinetisk energi langt væk, unit: J, default: '5.0 MeV'}
+        - {name: k, q: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', default: '8.99e9'}
+        - {name: q, q: q_t, sym: 'q', label: Den indkommende partikels ladning, unit: C, default: '3.204e-19 C'}
+        - {name: Q, q: Q_ch, sym: 'Q', label: Den faste ladning (kernen), unit: C, default: '1.266e-17 C'}
+    summary: >-
+      En positiv partikel skudt lige mod en positiv kerne bremses af frastødningen. Den stopper, når al
+      den kinetiske energi er blevet til potentiel energi.
+    symbols:
+      - { sym: 'K', name: Kinetisk energi langt fra kernen, unit: J }
+      - { sym: 'q,\ Q', name: Partiklens og kernens ladning, unit: C }
+      - { sym: 'r_\text{min}', name: Mindste afstand, unit: m }
+    use_when:
+      - Alfapartikel mod en atomkerne (Rutherford-spredning), proton mod proton.
+    steps:
+      - 'Energibevarelse: $K_1 + U_1 = K_2 + U_2$ med $U_1 = 0$ langt væk og $K_2 = 0$ i vendepunktet.'
+      - 'Energi i MeV: 1 MeV = 1,602·10⁻¹³ J.'
+    example:
+      text: 'En alfapartikel ({q}) med den kinetiske energi {K} skydes lige mod en guldkerne ({Q}). Hvor tæt kommer den?'
+      find: r_min
+      unit: m
+      inputs:
+        q: {value: '3,204e-19 C'}
+        K: {value: '5,0 MeV'}
+        Q: {value: '1,266e-17 C'}
+    table: particles
+
+  # ------------------------------------------------------------------ Potentialet
+  - id: point_potential
+    group: potential
+    name: Potential fra en punktladning
+    latex: 'V = \dfrac{U}{q} = k\dfrac{Q}{r} = \dfrac{1}{4\pi\varepsilon_0}\dfrac{Q}{r}'
+    calc:
+      equation: 'V = k*Q/r'
+      vars:
+        - {name: V, q: V_pot, sym: 'V', label: Potential, unit: V}
+        - {name: k, q: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', default: '8.99e9'}
+        - {name: Q, q: Q_ch, sym: 'Q', label: Ladningen, unit: C, default: '2.0 nC'}
+        - {name: r, q: r_P, sym: 'r', label: Afstand fra ladningen, unit: m, default: '10 cm'}
+    summary: >-
+      Potentialet er den potentielle energi pr. coulomb, en prøveladning ville have i punktet. Det er en
+      skalar: positivt nær en positiv ladning, negativt nær en negativ, og nul langt væk.
+    symbols:
+      - { sym: 'V', name: Potential (nul i uendelig afstand), unit: V }
+      - { sym: 'Q', name: Ladningen med fortegn, unit: C }
+      - { sym: 'r', name: Afstand fra ladningen til punktet, unit: m }
+    use_when:
+      - Potentialet i et punkt nær en punktladning (eller uden for en ladet kugle).
+    steps:
+      - Ladning med fortegn, afstand i m (ikke i anden potens).
+      - 1 V = 1 J/C.
+    example:
+      text: Hvad er potentialet {r} fra en punktladning på {Q}?
+      find: V
+      unit: V
+      inputs:
+        Q: {value: '2,0 nC'}
+        r: {value: '10 cm'}
+    table: constants
+
+  - id: potential_sum
+    group: potential
+    name: Potential fra to punktladninger
+    latex: 'V = \sum_i V_i = k\left(\dfrac{q_1}{r_1} + \dfrac{q_2}{r_2}\right)'
+    calc:
+      equation: 'V = k*(q_1/r_1 + q_2/r_2)'
+      vars:
+        - {name: V, q: V_pot, sym: 'V', label: Potential i punktet, unit: V}
+        - {name: k, q: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', default: '8.99e9'}
+        - {name: q_1, q: q1, sym: 'q_1', label: Ladning 1, unit: C, default: '3.0 nC'}
+        - {name: r_1, q: r_1P, sym: 'r_1', label: Afstand fra ladning 1, unit: m, default: '10 cm'}
+        - {name: q_2, q: q2, sym: 'q_2', label: Ladning 2, unit: C, default: '-1.0 nC'}
+        - {name: r_2, q: r_2P, sym: 'r_2', label: Afstand fra ladning 2, unit: m, default: '5.0 cm'}
+    summary: >-
+      Potentialet fra flere ladninger er summen af potentialerne fra hver – som tal med fortegn. Det
+      er meget lettere end at lægge felter sammen som vektorer.
+    symbols:
+      - { sym: 'V', name: Samlet potential i punktet, unit: V }
+      - { sym: 'q_1,\ q_2', name: Ladningerne med fortegn, unit: C }
+      - { sym: 'r_1,\ r_2', name: Afstand fra hver ladning til punktet, unit: m }
+    use_when:
+      - Potentialet midt mellem to ladninger, i et hjørne, på aksen af en dipol.
+      - Flere end to ladninger? Læg flere led $kq_i/r_i$ til.
+    steps:
+      - Ingen vinkler og ingen komponenter – kun afstande og fortegn.
+      - 'Midt mellem $+q$ og $-q$ er $V = 0$, men feltet er ikke nul.'
+    example:
+      text: 'En ladning på {q_1} sidder {r_1} fra et punkt, og en ladning på {q_2} sidder {r_2} fra samme punkt. Hvad er potentialet i punktet?'
+      find: V
+      unit: V
+      inputs:
+        q_1: {value: '3,0 nC'}
+        r_1: {value: '10 cm'}
+        q_2: {value: '-1,0 nC'}
+        r_2: {value: '5,0 cm'}
+
+  - id: potential_continuous
+    group: potential
+    name: Potential fra en ladningsfordeling
+    latex: 'V = \dfrac{1}{4\pi\varepsilon_0}\int\dfrac{dq}{r},\qquad dq = \lambda\,dl,\ \ \sigma\,dA,\ \ \rho\,dV'
+    summary: >-
+      En udstrakt ladning deles op i små stykker $dq$, som hver giver $k\,dq/r$. Potentialet er
+      integralet over hele fordelingen – stadig en skalar.
+    symbols:
+      - { sym: 'V', name: Potential i punktet, unit: V }
+      - { sym: 'dq', name: Ladningen i et lille stykke, unit: C }
+      - { sym: 'r', name: Afstand fra stykket til punktet, unit: m }
+      - { sym: '\lambda,\ \sigma,\ \rho', name: 'Ladning pr. længde, areal og volumen', unit: 'C/m, C/m², C/m³' }
+    use_when:
+      - Ladet ring, stang eller skive.
+    steps:
+      - Skriv $dq$ med den rigtige tæthed ($\lambda\,dl$ for en stang eller ring).
+      - Find afstanden $r$ fra $dq$ til punktet udtrykt ved integrationsvariablen.
+      - Er afstanden den samme for alle stykker (ring på aksen), er integralet bare $kQ/r$.
+
+  - id: ring_potential
+    group: potential
+    name: Potential på aksen af en ladet ring
+    latex: 'V = k\dfrac{Q}{\sqrt{R^2 + z^2}}'
+    calc:
+      equation: 'V = k*Q/sqrt(R**2 + z**2)'
+      vars:
+        - {name: V, q: V_pot, sym: 'V', label: Potential på aksen, unit: V}
+        - {name: k, q: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', default: '8.99e9'}
+        - {name: Q, q: Q_ch, sym: 'Q', label: Ringens ladning, unit: C, default: '5.0 nC'}
+        - {name: R, q: R_ring, sym: 'R', label: Ringens radius, unit: m, default: '3.0 cm'}
+        - {name: z, q: z_ax, sym: 'z', label: Afstand fra centrum langs aksen, unit: m, default: '4.0 cm'}
+    summary: >-
+      Alle dele af ringen er lige langt fra et punkt på aksen, $\sqrt{R^2 + z^2}$, så integralet giver
+      hele ladningen delt med den afstand.
+    symbols:
+      - { sym: 'V', name: Potential på aksen, unit: V }
+      - { sym: 'Q', name: Ringens samlede ladning, unit: C }
+      - { sym: 'R', name: Ringens radius, unit: m }
+      - { sym: 'z', name: Afstand fra ringens centrum langs aksen, unit: m }
+    use_when:
+      - Ladet ring eller cirkelbue, punktet på symmetriaksen.
+    steps:
+      - 'I centrum ($z = 0$): $V = kQ/R$. Langt væk ($z \gg R$): som en punktladning.'
+    example:
+      text: En ring med radius {R} har ladningen {Q}. Hvad er potentialet på aksen {z} fra ringens centrum?
+      find: V
+      unit: V
+      inputs:
+        Q: {value: '5,0 nC'}
+        R: {value: '3,0 cm'}
+        z: {value: '4,0 cm'}
+
+  # ------------------------------------------------------------------ Spænding og energi
+  - id: energy_from_potential
+    group: spaending
+    name: Potentiel energi ud fra potentialet
+    latex: 'U = qV'
+    calc:
+      equation: 'U = q*V'
+      vars:
+        - {name: U, q: U_e, sym: 'U', label: Potentiel energi, unit: J}
+        - {name: q, q: q_t, sym: 'q', label: Ladningen, unit: C, default: '1.602e-19 C'}
+        - {name: V, q: V_pot, sym: 'V', label: Potential i punktet, unit: V, default: '180 V'}
+    summary: >-
+      En ladning $q$ i et punkt med potentialet $V$ har den potentielle energi $qV$. Det er
+      definitionen af potential: energi pr. ladning.
+    symbols:
+      - { sym: 'U', name: Potentiel energi, unit: J }
+      - { sym: 'q', name: Ladningen med fortegn, unit: C }
+      - { sym: 'V', name: Potential i punktet, unit: V }
+    use_when:
+      - Du kender potentialet og skal bruge energien – eller omvendt.
+    steps:
+      - En elektron ($q = -e$) har lav energi ved højt potential.
+    example:
+      text: Hvad er den potentielle energi af {q} i et punkt, hvor potentialet er {V}?
+      find: U
+      unit: J
+      inputs:
+        V: {value: '180 V'}
+        q:
+          choices:
+            - {label: en proton, value: '1.602e-19 C', hint: 'q = +e'}
+            - {label: en elektron, value: '-1.602e-19 C', hint: 'q = −e'}
+    table: constants
+
+  - id: energy_change
+    group: spaending
+    name: Spænding og energi
+    latex: '\Delta U = q\,\Delta V'
+    calc:
+      equation: 'dU = q*dV'
+      vars:
+        - {name: dU, q: dU, sym: '\Delta U', label: Ændring i potentiel energi, unit: J}
+        - {name: q, q: q_t, sym: 'q', label: Ladningen, unit: C, default: '-1.602e-19 C'}
+        - {name: dV, q: dV, sym: '\Delta V', label: Potentialforskel (slut minus start), unit: V, default: '100 V'}
+    summary: >-
+      Flyttes en ladning mellem to punkter, ændres dens potentielle energi med ladningen gange
+      potentialforskellen. Det, den taber i potentiel energi, vinder den i kinetisk.
+    symbols:
+      - { sym: '\Delta U', name: Ændring i potentiel energi, unit: J }
+      - { sym: 'q', name: Ladningen med fortegn, unit: C }
+      - { sym: '\Delta V', name: 'Potentialforskel, slut minus start', unit: V }
+    use_when:
+      - Arbejde for at flytte en ladning mellem to punkter med kendt potential.
+      - 'Energibevarelse: $\Delta K = -\Delta U$.'
+    steps:
+      - 'Positive ladninger "falder" mod lavt potential, negative mod højt.'
+      - '1 eV er den energi, en elektron får gennem 1 V: $1{,}602\cdot10^{-19}$ J.'
+    example:
+      text: En elektron ({q}) flyttes til et punkt, hvor potentialet er {dV} højere. Hvor meget ændres dens potentielle energi?
+      find: dU
+      unit: J
+      inputs:
+        q: {value: '-1,602e-19 C'}
+        dV: {value: '100 V'}
+
+  - id: acceleration_voltage
+    group: spaending
+    name: Fart efter acceleration gennem en spænding
+    latex: '\tfrac12mv^2 = |q|\,V_{ab}'
+    calc:
+      equation: 'm*v**2/2 = Abs(q)*V_ab'
+      vars:
+        - {name: v, q: v, sym: 'v', label: Fart efter accelerationen, unit: m/s}
+        - {name: m, q: m, sym: 'm', label: Partiklens masse, unit: kg, default: '1.673e-27 kg'}
+        - {name: q, q: q_t, sym: 'q', label: Partiklens ladning, unit: C, default: '1.602e-19 C'}
+        - {name: V_ab, q: V_ab, sym: 'V_{ab}', label: Accelerationsspænding, unit: V, default: '1.0 kV'}
+    summary: >-
+      En ladet partikel, der starter i hvile og accelereres gennem spændingen $V_{ab}$, får den
+      kinetiske energi $|q|V_{ab}$. Formlen giver farten.
+    symbols:
+      - { sym: 'm', name: Partiklens masse, unit: kg }
+      - { sym: 'v', name: Fart efter accelerationen, unit: m/s }
+      - { sym: 'q', name: Partiklens ladning (kun størrelsen), unit: C }
+      - { sym: 'V_{ab}', name: Accelerationsspænding, unit: V }
+    use_when:
+      - Elektronkanon, katodestrålerør, protoner i en accelerator.
+    steps:
+      - Starter partiklen ikke i hvile, så læg $\tfrac12mv_0^2$ til på venstre side.
+      - Elektroner bliver hurtigst – de er lettest.
+    example:
+      text: 'En proton (masse {m}, ladning {q}) accelereres fra hvile gennem {V_ab}. Hvor hurtig bliver den?'
+      find: v
+      unit: m/s
+      inputs:
+        m: {value: '1,673e-27 kg'}
+        q: {value: '1,602e-19 C'}
+        V_ab: {value: '1,0 kV'}
+    table: particles
+
+  - id: kinetic_energy_ev
+    group: spaending
+    name: Energi i elektronvolt
+    latex: 'K = |q|\,V_{ab}'
+    calc:
+      equation: 'K = Abs(q)*V_ab'
+      vars:
+        - {name: K, q: K, sym: 'K', label: Kinetisk energi, unit: J}
+        - {name: q, q: q_t, sym: 'q', label: Partiklens ladning, unit: C, default: '-1.602e-19 C'}
+        - {name: V_ab, q: V_ab, sym: 'V_{ab}', label: Accelerationsspænding, unit: V, default: '100 V'}
+    summary: >-
+      Den energi, en ladning får gennem en spænding. For en elektron eller proton er energien i eV
+      det samme tal som spændingen i V.
+    symbols:
+      - { sym: 'K', name: Kinetisk energi (fra hvile), unit: J }
+      - { sym: 'q', name: Ladningen (kun størrelsen), unit: C }
+      - { sym: 'V_{ab}', name: Spænding, unit: V }
+    use_when:
+      - Opgaven giver eller spørger om energien i eV, keV eller MeV.
+    steps:
+      - '1 eV = 1,602·10⁻¹⁹ J. En alfapartikel ($2e$) gennem 1 kV får 2 keV.'
+    example:
+      text: Hvor meget kinetisk energi får en elektron ({q}), der accelereres fra hvile gennem {V_ab}?
+      find: K
+      unit: J
+      inputs:
+        q: {value: '-1,602e-19 C'}
+        V_ab: {value: '100 V'}
+
+  # ------------------------------------------------------------------ Felt og potential
+  - id: uniform_field_voltage
+    group: felt
+    name: Spænding i et konstant felt
+    latex: 'V_{ab} = E\,d'
+    calc:
+      equation: 'V_ab = E*d'
+      vars:
+        - {name: V_ab, q: V_ab, sym: 'V_{ab}', label: Spænding mellem pladerne, unit: V}
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt, unit: V/m, default: '5000 V/m'}
+        - {name: d, q: d_pl, sym: 'd', label: Afstand mellem pladerne, unit: m, default: '2.0 cm'}
+    summary: >-
+      I et konstant felt (mellem to parallelle plader) falder potentialet jævnt langs feltet. Spændingen
+      er feltet gange afstanden.
+    symbols:
+      - { sym: 'V_{ab}', name: Spænding mellem pladerne, unit: V }
+      - { sym: 'E', name: Elektrisk felt (konstant), unit: V/m }
+      - { sym: 'd', name: Afstand mellem pladerne langs feltet, unit: m }
+    use_when:
+      - Pladekondensator eller to parallelle plader med en kendt spænding.
+    steps:
+      - 'Enheden V/m er det samme som N/C: $E = V_{ab}/d$.'
+    example:
+      text: Feltet mellem to plader er {E}, og pladerne er {d} fra hinanden. Hvad er spændingen mellem dem?
+      find: V_ab
+      unit: V
+      inputs:
+        E: {value: '5000 V/m'}
+        d: {value: '2,0 cm'}
+
+  - id: field_from_potential
+    group: felt
+    name: Felt ud fra potentialet
+    latex: 'E_x = -\dfrac{dV}{dx} \approx -\dfrac{\Delta V}{\Delta x},\qquad \vec E = -\nabla V'
+    calc:
+      equation: 'E = -dV/dx'
+      vars:
+        - {name: E, q: E_field, sym: 'E_x', label: Felt i x-retningen, unit: V/m}
+        - {name: dV, q: dV, sym: '\Delta V', label: Ændring i potential, unit: V, default: '-12 V'}
+        - {name: dx, q: dx, sym: '\Delta x', label: Flytning i x-retningen, unit: m, default: '3.0 mm'}
+    summary: >-
+      Feltet peger den vej, hvor potentialet falder hurtigst, og er hældningen af potentialet med
+      modsat fortegn. Hvor potentialet er konstant, er feltet nul.
+    symbols:
+      - { sym: 'E_x', name: Feltets x-komponent, unit: V/m }
+      - { sym: '\Delta V', name: Ændring i potential over stykket, unit: V }
+      - { sym: '\Delta x', name: Stykkets længde i x-retningen, unit: m }
+    use_when:
+      - Opgaven giver $V(x)$ som formel eller graf og spørger om feltet.
+      - '"Hvilken vej peger feltet?" – mod lavere potential.'
+    steps:
+      - 'Formel $V(x)$: differentiér og skift fortegn.'
+      - 'Graf: aflæs hældningen; feltet er minus hældningen.'
+    example:
+      text: Potentialet ændres med {dV}, når man går {dx} i x-retningen. Hvad er feltets x-komponent?
+      find: E
+      unit: V/m
+      inputs:
+        dV: {value: '-12 V'}
+        dx: {value: '3,0 mm'}
+
+  - id: units
+    group: felt
+    name: Enheder for felt og potential
+    latex: '[E] = \mathrm{N/C} = \mathrm{V/m},\qquad [V] = \mathrm{J/C},\qquad 1\ \mathrm{eV} = 1{,}602\cdot10^{-19}\ \mathrm{J}'
+    summary: >-
+      Volt er joule pr. coulomb, så feltet kan skrives både som newton pr. coulomb og volt pr. meter.
+      Elektronvolt er en energienhed, ikke en spænding.
+    symbols:
+      - { sym: 'E', name: Elektrisk felt, unit: N/C }
+      - { sym: 'V', name: Potential og spænding, unit: V }
+      - { sym: '\mathrm{eV}', name: Elektronvolt (energi), unit: J }
+    use_when:
+      - Tjek af enheder i et svar, eller omregning mellem eV og J.
+    steps:
+      - 'N/C → V/m: $\mathrm{N/C} = \mathrm{N\,m/(C\,m)} = \mathrm{J/(C\,m)} = \mathrm{V/m}$.'
+    table: constants

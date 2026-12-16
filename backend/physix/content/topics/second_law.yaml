@@ -1,0 +1,1074 @@
+# Emne 4: Termodynamikkens 2. hovedsætning – varmemaskiner, køleskabe, varmepumper og entropi.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Fortegn: Q_h, Q_c og W er STØRRELSER (positive tal), som i de fleste eksamensopgaver:
+# W = Q_h − Q_c. Entropiformlerne bruger derimod varme MED fortegn (Q_s: tilført systemet).
+#
+# Carnot-formlerne gælder kun for en ideel (reversibel) maskine. De er markeret `process: carnot`,
+# så opgave-solveren kun bruger dem, når man har valgt "Carnot-maskine" – ellers ville den regne
+# en virkelig motors effektivitet ud fra temperaturerne.
+
+id: second_law
+order: 4
+title: Termodynamikkens 2. hovedsætning
+summary: >-
+  Varmemaskiner, køleskabe og varmepumper: effektivitet og ydelsesfaktor, Carnot-maskinen som
+  den bedst mulige, entropi og hvorfor den samlede entropi aldrig falder.
+
+quantities:
+  - {id: Q_h, sym: 'Q_h', label: Varme udvekslet med det varme reservoir (størrelse), unit: J, magnitude: true}
+  - {id: Q_c, sym: 'Q_c', label: Varme udvekslet med det kolde reservoir (størrelse), unit: J, magnitude: true}
+  - {id: W, sym: 'W', label: Arbejde pr. cyklus (størrelse), unit: J, magnitude: true}
+  - {id: e_eng, sym: 'e', label: Effektivitet (virkningsgrad) for en varmemaskine, unit: '', range: [0, 1]}
+  - id: K_R
+    sym: 'K_R'
+    label: Ydelsesfaktor for køleskab (COP)
+    unit: ''
+    common: [{label: køleskab, value: '3'}, {label: fryser, value: '2'}]
+    range: [0, 50]
+  - id: K_P
+    sym: 'K_P'
+    label: Ydelsesfaktor for varmepumpe (COP)
+    unit: ''
+    common: [{label: luft-vand, value: '3.5'}, {label: jordvarme, value: '4.5'}]
+    range: [1, 50]
+  - id: T_h
+    sym: 'T_h'
+    label: Temperatur af det varme reservoir (absolut)
+    unit: K
+    common: [{label: stuetemperatur, value: '20 °C'}, {label: gulvvarme, value: '35 °C'}]
+    range: [0, 100000]
+  - id: T_c
+    sym: 'T_c'
+    label: Temperatur af det kolde reservoir (absolut)
+    unit: K
+    common: [{label: fryser, value: '-18 °C'}, {label: frost ude, value: '-10 °C'}, {label: køleskab, value: '5 °C'}]
+    range: [0, 100000]
+  - {id: P_h, sym: 'P_h', label: Varmestrøm på den varme side, unit: W, magnitude: true}
+  - {id: P_c, sym: 'P_c', label: Varmestrøm optaget på den kolde side, unit: W, magnitude: true}
+  - {id: P_el, sym: 'P_\text{el}', label: 'Elektrisk effekt (kompressor, motor)', unit: W, magnitude: true}
+  - {id: t, sym: 't', label: Tid, unit: s, magnitude: true}
+  - {id: n, sym: 'n', label: Stofmængde, unit: mol, range: [1.0e-12, 1.0e+6]}
+  - {id: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', const: '8.314'}
+  - id: gamma
+    sym: '\gamma'
+    label: Varmekapacitetsforhold (adiabatkonstant)
+    unit: ''
+    common: [{label: 'enatomig (5/3)', value: '1.6667'}, {label: 'toatomig, luft (7/5)', value: '1.4'}]
+    range: [1, 2]
+  - {id: V_start, sym: 'V_a', label: Volumen før den isoterme ekspansion, unit: 'm³'}
+  - {id: V_end, sym: 'V_b', label: Volumen efter den isoterme ekspansion, unit: 'm³'}
+  - {id: V_c, sym: 'V_c', label: Volumen efter den adiabatiske ekspansion, unit: 'm³'}
+  - {id: V_d, sym: 'V_d', label: Volumen efter den isoterme kompression, unit: 'm³'}
+  - {id: Q_s, sym: 'Q', label: Varme tilført systemet (negativ hvis afgivet), unit: J}
+  - {id: T, sym: 'T', label: Temperatur (konstant under processen), unit: K, range: [0, 100000]}
+  - {id: dS, sym: '\Delta S', label: 'Entropiændring ved konstant temperatur (Q/T)', unit: J/K}
+  - {id: dS_phase, sym: '\Delta S_\text{fase}', label: Entropiændring ved faseovergangen, unit: J/K}
+  - {id: dS_heat, sym: '\Delta S_\text{opv}', label: Entropiændring ved opvarmning/afkøling, unit: J/K}
+  - {id: dS_tot, sym: '\Delta S', label: Samlet entropiændring for stoffet, unit: J/K}
+  - {id: dS_gas, sym: '\Delta S', label: Entropiændring for gassen (fri ekspansion), unit: J/K}
+  - {id: m, sym: 'm', label: Masse, unit: kg}
+  - id: L_lat
+    sym: 'L_f,\ L_v'
+    label: Smelte-/fordampningsvarme
+    unit: J/kg
+    material: true
+    common: [{label: smelte is, value: '334 kJ/kg'}, {label: fordampe vand, value: '2260 kJ/kg'}]
+    range: [1000, 20000000]
+  - id: c
+    sym: 'c'
+    label: Specifik varmekapacitet
+    unit: 'J/(kg·K)'
+    material: true
+    common: [{label: vand, value: '4186'}, {label: aluminium, value: '897'}, {label: kobber, value: '387'}]
+    range: [100, 20000]
+  - {id: T_start, sym: 'T_1', label: Starttemperatur, unit: K, range: [0, 100000]}
+  - {id: T_end, sym: 'T_2', label: Sluttemperatur, unit: K, range: [0, 100000]}
+  - {id: Q_flow, sym: 'Q', label: Varme der strømmer direkte fra varm til kold (størrelse), unit: J, magnitude: true}
+  - {id: dS_univ, sym: '\Delta S_\text{univ}', label: Samlet entropiændring (universet), unit: J/K}
+  - {id: h_1, sym: 'h_1', label: 'Entalpi før kompressoren (damp, lavt tryk)', unit: J/kg, range: [1.0e+4, 1.0e+7]}
+  - {id: h_2, sym: 'h_2', label: 'Entalpi efter kompressoren (damp, højt tryk)', unit: J/kg, range: [1.0e+4, 1.0e+7]}
+  - {id: h_3, sym: 'h_3', label: 'Entalpi efter kondensatoren (væske), den samme efter ventilen', unit: J/kg, range: [1.0e+4, 1.0e+7]}
+  - {id: H, sym: 'H', label: Entalpi, unit: J}
+  - {id: E_int, sym: 'E_\text{int}', label: Indre energi, unit: J}
+  - id: p
+    sym: 'p'
+    label: Tryk
+    unit: Pa
+    common: [{label: 1 atm, value: '1 atm'}, {label: 1 bar, value: '1 bar'}]
+    range: [1.0e-6, 1.0e+9]
+  - {id: V, sym: 'V', label: Volumen, unit: 'm³'}
+  - {id: Q_yr, sym: 'Q_\text{år}', label: Varme leveret på et år, unit: J, magnitude: true}
+  - {id: W_yr, sym: 'W_\text{år}', label: Elforbrug på et år, unit: J, magnitude: true}
+  - {id: SCOP, sym: '\text{SCOP}', label: Årsvirkningsgrad (sæson-COP), unit: '', range: [1, 20]}
+
+rules:
+  - if_given: [K_R, K_P]
+    text: >-
+      $K_P = K_R + 1$ gælder kun for den samme maskine mellem de samme reservoirer. Et køleskab
+      bruger $K_R = Q_c/W$ (varmen fjernet), en varmepumpe $K_P = Q_h/W$ (varmen leveret).
+  - if_given: [Q_s, T]
+    unless_given: [L_lat]
+    text: >-
+      $\Delta S = Q/T$ kræver, at temperaturen er konstant (faseovergang, reservoir). Bliver et stof
+      varmere, så brug $\Delta S = mc\ln(T_2/T_1)$ med start- og sluttemperatur.
+  - if_given: [T_h, T_c]
+    unless_given: [Q_h, Q_c, W, P_h, P_c, P_el, n, V_start, V_end, k, P, Q, d, A, Q_flow]
+    text: >-
+      Uden varmer eller arbejde giver de to temperaturer kun Carnot-værdierne (processen "Carnot-maskine").
+      En virkelig maskine har en lavere effektivitet og ydelsesfaktor.
+
+processes:
+  - {id: carnot, name: Carnot-maskine (ideel og reversibel)}
+
+groups:
+  - id: maskiner
+    title: Varmemaskiner
+  - id: koeleskab
+    title: Køleskabe og varmepumper
+  - id: carnot
+    title: Carnot – den ideelle maskine
+  - id: carnot_cyklus
+    title: Carnot-cyklussen i et pV-diagram
+  - id: entropi
+    title: Entropi
+  - id: virkelig
+    title: Virkelige varmepumper
+  - id: hjaelp
+    title: Hjælpeformler
+
+tables:
+  machines:
+    title: De tre maskiner
+    columns: [Maskine, Formål, Ydelse, 'Bedst mulige (Carnot)']
+    rows:
+      - [Varmemaskine (motor), 'Q_h ind → W ud', 'e = W/Q_h = 1 − Q_c/Q_h', 'e = 1 − T_c/T_h']
+      - [Køleskab, 'Fjerner Q_c fra kold side', 'K_R = Q_c/W', 'K_R = T_c/(T_h − T_c)']
+      - [Varmepumpe, 'Leverer Q_h til varm side', 'K_P = Q_h/W = K_R + 1', 'K_P = T_h/(T_h − T_c)']
+  carnot_cycle:
+    title: Carnot-cyklussen (a → b → c → d → a)
+    columns: [Trin, Proces, Varme, Volumen]
+    rows:
+      - ['a → b', 'Isoterm ekspansion ved T_h', 'Q_h = nRT_h ln(V_b/V_a) optages', 'V_a → V_b']
+      - ['b → c', 'Adiabatisk ekspansion', '0', 'T_h·V_b^(γ−1) = T_c·V_c^(γ−1)']
+      - ['c → d', 'Isoterm kompression ved T_c', 'Q_c = nRT_c ln(V_c/V_d) afgives', 'V_c → V_d']
+      - ['d → a', 'Adiabatisk kompression', '0', 'T_c·V_d^(γ−1) = T_h·V_a^(γ−1)']
+  latent:
+    title: Faseovergange (til ΔS = mL/T)
+    columns: [Stof, 'L_f (kJ/kg)', 'Smeltepunkt', 'L_v (kJ/kg)', 'Kogepunkt']
+    rows:
+      - [Vand, '334', '0 °C = 273,15 K', '2260', '100 °C = 373,15 K']
+      - [Aluminium, '399', '659 °C', '10500', '2327 °C']
+      - [Bly, '25', '327 °C', '871', '1750 °C']
+      - [Kvælstof, '25,5', '−210 °C', '201', '−196 °C']
+
+formulas:
+  # ------------------------------------------------------------------ Varmemaskiner
+  - id: energy_balance
+    group: maskiner
+    name: Energibalance for en maskine
+    latex: 'W = Q_h - Q_c'
+    calc:
+      equation: 'W = Q_h - Q_c'
+      vars:
+        - {name: W, q: W, sym: 'W', label: Arbejde pr. cyklus, unit: J}
+        - {name: Q_h, q: Q_h, sym: 'Q_h', label: Varme fra det varme reservoir, unit: J, default: '1000 J'}
+        - {name: Q_c, q: Q_c, sym: 'Q_c', label: Varme til det kolde reservoir, unit: J, default: '600 J'}
+    summary: >-
+      Over en hel cyklus er maskinen tilbage i samme tilstand, så energien går lige op: den varme,
+      der optages fra det varme reservoir, bliver til arbejde plus den varme, der afgives til det kolde.
+    symbols:
+      - { sym: 'W', name: Arbejde pr. cyklus (størrelse), unit: J }
+      - { sym: 'Q_h', name: Varme udvekslet med det varme reservoir (størrelse), unit: J }
+      - { sym: 'Q_c', name: Varme udvekslet med det kolde reservoir (størrelse), unit: J }
+    use_when:
+      - Alle maskiner – motor, køleskab og varmepumpe. Det er altid den første ligning.
+      - 'Køleskab og varmepumpe: $Q_h = Q_c + W$ – der afgives mere varme, end der fjernes.'
+    steps:
+      - Brug størrelser (positive tal). Afgør selv, hvilken vej varmen går.
+      - 'Nogle bøger regner $Q_c$ med fortegn ($Q_c < 0$) og skriver $W = Q_h + Q_c$ – det er samme lov.'
+      - Gælder også pr. sekund (effekter i W) i stedet for pr. cyklus.
+    example:
+      text: En motor optager {Q_h} varme pr. omgang og afgiver {Q_c} til omgivelserne. Hvor meget arbejde udfører den pr. omgang?
+      find: W
+      unit: J
+      inputs:
+        Q_h: {value: '1000 J'}
+        Q_c: {value: '600 J'}
+    table: machines
+
+  - id: engine_efficiency
+    group: maskiner
+    name: Effektivitet for en varmemaskine
+    latex: 'e = \dfrac{W}{Q_h}'
+    calc:
+      equation: 'e = W/Q_h'
+      vars:
+        - {name: e, q: e_eng, sym: 'e', label: Effektivitet, unit: ''}
+        - {name: W, q: W, sym: 'W', label: Arbejde pr. cyklus, unit: J, default: '2.0 kJ'}
+        - {name: Q_h, q: Q_h, sym: 'Q_h', label: Varme fra det varme reservoir, unit: J, default: '10.0 kJ'}
+    summary: >-
+      Effektiviteten er den del af den optagne varme, der bliver til arbejde – "hvad man får"
+      delt med "hvad man betaler". Den er altid mindre end 1.
+    symbols:
+      - { sym: 'e', name: Effektivitet (0–1), unit: '' }
+      - { sym: 'W', name: Arbejde pr. cyklus, unit: J }
+      - { sym: 'Q_h', name: Varme optaget fra det varme reservoir, unit: J }
+    use_when:
+      - Motor, kraftværk eller anden maskine, der laver varme om til arbejde.
+      - Opgaven spørger om effektiviteten, eller giver den og spørger om arbejdet eller varmen.
+    steps:
+      - Divider arbejdet med den optagne varme (samme enhed i tæller og nævner).
+      - 'Ganges med 100 for at få procent: $e = 0{,}20$ er 20 %.'
+      - Med effekter i stedet for energier: $e = P_\text{ud}/P_h$.
+    example:
+      text: En benzinmotor optager {Q_h} varme pr. omgang og udfører {W} arbejde. Hvad er effektiviteten?
+      find: e
+      inputs:
+        Q_h: {value: '10,0 kJ'}
+        W: {value: '2,0 kJ'}
+    table: machines
+
+  - id: engine_efficiency_heats
+    group: maskiner
+    name: Effektivitet ud fra varmerne
+    latex: 'e = 1 - \dfrac{Q_c}{Q_h}'
+    calc:
+      equation: 'e = 1 - Q_c/Q_h'
+      vars:
+        - {name: e, q: e_eng, sym: 'e', label: Effektivitet, unit: ''}
+        - {name: Q_c, q: Q_c, sym: 'Q_c', label: Varme til det kolde reservoir, unit: J, default: '600 J'}
+        - {name: Q_h, q: Q_h, sym: 'Q_h', label: Varme fra det varme reservoir, unit: J, default: '1000 J'}
+    summary: >-
+      Samme effektivitet skrevet med de to varmer. Den varme, der går til det kolde reservoir, er
+      tabt – jo mindre den er, jo bedre er maskinen.
+    symbols:
+      - { sym: 'e', name: Effektivitet (0–1), unit: '' }
+      - { sym: 'Q_c', name: Varme afgivet til det kolde reservoir, unit: J }
+      - { sym: 'Q_h', name: Varme optaget fra det varme reservoir, unit: J }
+    use_when:
+      - Opgaven giver den optagne og den afgivne varme, men ikke arbejdet.
+    steps:
+      - Brug størrelser. Med fortegn ($Q_c < 0$) bliver formlen $e = 1 + Q_c/Q_h$.
+    example:
+      text: Et kraftværk optager {Q_h} fra kedlen og afgiver {Q_c} til kølevandet. Hvad er effektiviteten?
+      find: e
+      inputs:
+        Q_h: {value: '1000 J'}
+        Q_c: {value: '600 J'}
+
+  - id: second_law_statements
+    group: maskiner
+    name: Termodynamikkens 2. hovedsætning
+    latex: 'e < 1,\qquad K < \infty,\qquad \Delta S_\text{univ} \ge 0'
+    summary: >-
+      Ingen maskine kan lave al varme om til arbejde (motor-udsagnet), og varme går aldrig af sig
+      selv fra koldt til varmt (køleskabs-udsagnet). Begge svarer til, at den samlede entropi aldrig falder.
+    symbols:
+      - { sym: 'e', name: Effektivitet for en varmemaskine, unit: '' }
+      - { sym: 'K', name: Ydelsesfaktor for køleskab eller varmepumpe, unit: '' }
+      - { sym: '\Delta S_\text{univ}', name: Samlet entropiændring, unit: J/K }
+    use_when:
+      - '"Er maskinen mulig?" – sammenlign med Carnot-værdien. Ligger den over, bryder den 2. hovedsætning.'
+      - Spørgsmål om, hvorfor et køleskab skal bruge strøm, eller hvorfor $e = 1$ er umuligt.
+    steps:
+      - Regn Carnot-værdien for de to temperaturer.
+      - Påstået $e$ eller $K$ større end Carnot-værdien → umulig. Lig med → kun en ideel, reversibel maskine.
+    table: machines
+
+  # ------------------------------------------------------------------ Køleskab og varmepumpe
+  - id: fridge_cop
+    group: koeleskab
+    name: Ydelsesfaktor for et køleskab
+    latex: 'K_R = \dfrac{Q_c}{W}'
+    calc:
+      equation: 'K_R = Q_c/W'
+      vars:
+        - {name: K_R, q: K_R, sym: 'K_R', label: Ydelsesfaktor, unit: ''}
+        - {name: Q_c, q: Q_c, sym: 'Q_c', label: Varme fjernet fra den kolde side, unit: J, default: '3.0 kJ'}
+        - {name: W, q: W, sym: 'W', label: Elektrisk arbejde, unit: J, default: '1.2 kJ'}
+    summary: >-
+      Et køleskab skal fjerne varme fra det kolde indre. Ydelsesfaktoren er den fjernede varme pr.
+      joule elektrisk arbejde – den kan godt være større end 1.
+    symbols:
+      - { sym: 'K_R', name: Ydelsesfaktor (COP) for køleskab, unit: '' }
+      - { sym: 'Q_c', name: Varme fjernet fra den kolde side, unit: J }
+      - { sym: 'W', name: Elektrisk arbejde (kompressoren), unit: J }
+    use_when:
+      - Køleskab, fryser, aircondition – noget der skal holdes koldt.
+    steps:
+      - Tælleren er den varme, der **fjernes** ($Q_c$), ikke den der afgives i køkkenet.
+      - 'Arbejdet er $W = Q_c/K_R$; varmen ud i køkkenet er $Q_h = Q_c + W$.'
+    example:
+      text: Et køleskab fjerner {Q_c} varme fra madvarerne og bruger {W} elektrisk arbejde. Hvad er ydelsesfaktoren?
+      find: K_R
+      inputs:
+        Q_c: {value: '3,0 kJ'}
+        W: {value: '1,2 kJ'}
+    table: machines
+
+  - id: heatpump_cop
+    group: koeleskab
+    name: Ydelsesfaktor for en varmepumpe
+    latex: 'K_P = \dfrac{Q_h}{W}'
+    calc:
+      equation: 'K_P = Q_h/W'
+      vars:
+        - {name: K_P, q: K_P, sym: 'K_P', label: Ydelsesfaktor, unit: ''}
+        - {name: Q_h, q: Q_h, sym: 'Q_h', label: Varme leveret til huset, unit: J, default: '12 kJ'}
+        - {name: W, q: W, sym: 'W', label: Elektrisk arbejde, unit: J, default: '3.0 kJ'}
+    summary: >-
+      En varmepumpe skal levere varme til det varme sted (huset). Ydelsesfaktoren er den leverede
+      varme pr. joule elektrisk arbejde – typisk 3–5 for en rigtig varmepumpe.
+    symbols:
+      - { sym: 'K_P', name: Ydelsesfaktor (COP) for varmepumpe, unit: '' }
+      - { sym: 'Q_h', name: Varme leveret til den varme side, unit: J }
+      - { sym: 'W', name: Elektrisk arbejde, unit: J }
+    use_when:
+      - Varmepumpe til opvarmning af et hus eller vand.
+    steps:
+      - Tælleren er den varme, der **leveres** ($Q_h$).
+      - 'Den gratis varme fra udeluften er $Q_c = Q_h - W$.'
+    example:
+      text: En varmepumpe leverer {Q_h} varme til et hus og bruger {W} elektrisk arbejde. Hvad er ydelsesfaktoren?
+      find: K_P
+      inputs:
+        Q_h: {value: '12 kJ'}
+        W: {value: '3,0 kJ'}
+    table: machines
+
+  - id: cop_relation
+    group: koeleskab
+    name: Varmepumpe og køleskab er samme maskine
+    latex: 'K_P = K_R + 1'
+    calc:
+      equation: 'K_P = K_R + 1'
+      vars:
+        - {name: K_P, q: K_P, sym: 'K_P', label: Ydelsesfaktor som varmepumpe, unit: ''}
+        - {name: K_R, q: K_R, sym: 'K_R', label: Ydelsesfaktor som køleskab, unit: '', default: '3.0'}
+    summary: >-
+      Den samme maskine kan bruges som køleskab eller varmepumpe. Som varmepumpe får man også
+      arbejdet med som varme, så ydelsesfaktoren er præcis 1 større.
+    symbols:
+      - { sym: 'K_P', name: Ydelsesfaktor som varmepumpe, unit: '' }
+      - { sym: 'K_R', name: Ydelsesfaktor som køleskab, unit: '' }
+    use_when:
+      - Opgaven giver den ene ydelsesfaktor og spørger om den anden for samme maskine.
+    steps:
+      - Læg 1 til (eller træk 1 fra). Det følger af $Q_h = Q_c + W$.
+    example:
+      text: En aircondition har ydelsesfaktoren {K_R} som køleanlæg. Hvad er ydelsesfaktoren, hvis den kører baglæns som varmepumpe?
+      find: K_P
+      inputs:
+        K_R: {value: '3,0'}
+
+  - id: heatpump_power
+    group: koeleskab
+    name: Varmepumpe med effekter
+    latex: 'K_P = \dfrac{P_h}{P_\text{el}}'
+    calc:
+      equation: 'K_P = P_h/P_el'
+      vars:
+        - {name: K_P, q: K_P, sym: 'K_P', label: Ydelsesfaktor, unit: '', default: '3.5'}
+        - {name: P_h, q: P_h, sym: 'P_h', label: Varmeeffekt leveret til huset, unit: W, default: '7.0 kW'}
+        - {name: P_el, q: P_el, sym: 'P_\text{el}', label: Elektrisk effekt, unit: W}
+    summary: >-
+      Ydelsesfaktoren gælder også pr. sekund: varmeeffekten ud er ydelsesfaktoren gange den
+      elektriske effekt, varmepumpen bruger.
+    symbols:
+      - { sym: 'K_P', name: Ydelsesfaktor for varmepumpe, unit: '' }
+      - { sym: 'P_h', name: Varmeeffekt leveret til den varme side, unit: W }
+      - { sym: 'P_\text{el}', name: Elektrisk effekt, unit: W }
+    use_when:
+      - Opgaven giver effekter (W, kW) i stedet for energier (J, kWh).
+    steps:
+      - Den oplyste effekt på en varmepumpe er normalt den **elektriske** effekt – læs efter.
+    example:
+      text: Et hus skal bruge {P_h} varme. Varmepumpen har ydelsesfaktoren {K_P}. Hvor stor elektrisk effekt bruger den?
+      find: P_el
+      unit: kW
+      inputs:
+        P_h: {value: '7,0 kW'}
+        K_P: {value: '3,5'}
+
+  - id: fridge_power
+    group: koeleskab
+    name: Køleskab med effekter
+    latex: 'K_R = \dfrac{P_c}{P_\text{el}}'
+    calc:
+      equation: 'K_R = P_c/P_el'
+      vars:
+        - {name: K_R, q: K_R, sym: 'K_R', label: Ydelsesfaktor, unit: '', default: '2.5'}
+        - {name: P_c, q: P_c, sym: 'P_c', label: Varmestrøm fjernet fra den kolde side, unit: W}
+        - {name: P_el, q: P_el, sym: 'P_\text{el}', label: Elektrisk effekt, unit: W, default: '120 W'}
+    summary: >-
+      Pr. sekund: et køleskab fjerner varme med en effekt, der er ydelsesfaktoren gange den
+      elektriske effekt.
+    symbols:
+      - { sym: 'K_R', name: Ydelsesfaktor for køleskab, unit: '' }
+      - { sym: 'P_c', name: Varmestrøm fjernet fra den kolde side, unit: W }
+      - { sym: 'P_\text{el}', name: Elektrisk effekt (kompressoren), unit: W }
+    use_when:
+      - Opgaven giver kompressorens effekt og spørger, hvor hurtigt der fjernes varme.
+    steps:
+      - Skal du finde en tid, så regn varmen ($Q = mc\Delta T$ eller $mL$) og del med $P_c$.
+    example:
+      text: En fryser med ydelsesfaktoren {K_R} har en kompressor på {P_el}. Hvor hurtigt fjerner den varme fra det kolde rum?
+      find: P_c
+      unit: W
+      inputs:
+        K_R: {value: '2,5'}
+        P_el: {value: '120 W'}
+
+  - id: energy_from_power
+    group: koeleskab
+    name: Energi fra effekt og tid
+    latex: 'W = P_\text{el}\, t'
+    calc:
+      equation: 'W = P_el*t'
+      vars:
+        - {name: W, q: W, sym: 'W', label: Elektrisk energi, unit: J}
+        - {name: P_el, q: P_el, sym: 'P_\text{el}', label: Elektrisk effekt, unit: W, default: '2.0 kW'}
+        - {name: t, q: t, sym: 't', label: Tid, unit: s, default: '8.0 h'}
+    summary: >-
+      Energi er effekt gange tid. Elregningen måles i kWh: 1 kWh = 3,6 MJ.
+    symbols:
+      - { sym: 'W', name: Elektrisk energi, unit: J }
+      - { sym: 'P_\text{el}', name: Elektrisk effekt, unit: W }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - Opgaven spørger om elforbrug eller pris over en periode.
+    steps:
+      - 'kW gange timer giver direkte kWh. I SI: W gange s giver J.'
+    example:
+      text: En varmepumpe kører med {P_el} i {t}. Hvor meget elektrisk energi bruger den?
+      find: W
+      unit: kWh
+      inputs:
+        P_el: {value: '2,0 kW'}
+        t: {value: '8,0 h'}
+
+  # ------------------------------------------------------------------ Carnot
+  - id: carnot_efficiency
+    group: carnot
+    name: Carnot-effektivitet
+    process: carnot
+    latex: 'e_\text{Carnot} = 1 - \dfrac{T_c}{T_h}'
+    calc:
+      equation: 'e = 1 - T_c/T_h'
+      vars:
+        - {name: e, q: e_eng, sym: 'e', label: Effektivitet, unit: ''}
+        - {name: T_c, q: T_c, sym: 'T_c', label: Temperatur af det kolde reservoir, unit: K, default: '20 °C'}
+        - {name: T_h, q: T_h, sym: 'T_h', label: Temperatur af det varme reservoir, unit: K, default: '500 °C'}
+    summary: >-
+      Den største effektivitet, nogen maskine kan få mellem to temperaturer. Kun en ideel,
+      reversibel (Carnot-)maskine når den – alle virkelige maskiner ligger under.
+    symbols:
+      - { sym: 'e_\text{Carnot}', name: Carnot-effektivitet (maksimum), unit: '' }
+      - { sym: 'T_c', name: Absolut temperatur af det kolde reservoir, unit: K }
+      - { sym: 'T_h', name: Absolut temperatur af det varme reservoir, unit: K }
+    use_when:
+      - '"Hvad er den største mulige effektivitet?" eller "en Carnot-maskine arbejder mellem …".'
+      - Tjek om en påstået motor er mulig.
+    steps:
+      - Begge temperaturer i **kelvin** – i °C giver formlen et forkert tal.
+      - 'For en Carnot-maskine gælder også $Q_c/Q_h = T_c/T_h$.'
+    example:
+      text: Et kraftværk har damp ved {T_h} og køler med havvand ved {T_c}. Hvad er den største mulige effektivitet?
+      find: e
+      inputs:
+        T_h: {value: '500 °C'}
+        T_c: {value: '20 °C'}
+    table: machines
+
+  - id: carnot_heat_ratio
+    group: carnot
+    name: Varmeforhold i en Carnot-maskine
+    process: carnot
+    latex: '\dfrac{Q_c}{Q_h} = \dfrac{T_c}{T_h}'
+    calc:
+      equation: 'Q_c/Q_h = T_c/T_h'
+      vars:
+        - {name: Q_c, q: Q_c, sym: 'Q_c', label: Varme til det kolde reservoir, unit: J}
+        - {name: Q_h, q: Q_h, sym: 'Q_h', label: Varme fra det varme reservoir, unit: J, default: '1000 J'}
+        - {name: T_c, q: T_c, sym: 'T_c', label: Temperatur af det kolde reservoir, unit: K, default: '300 K'}
+        - {name: T_h, q: T_h, sym: 'T_h', label: Temperatur af det varme reservoir, unit: K, default: '500 K'}
+    summary: >-
+      I en reversibel maskine er forholdet mellem varmerne lig forholdet mellem de absolutte
+      temperaturer. Det er det samme som, at entropien ikke ændres: $Q_h/T_h = Q_c/T_c$.
+    symbols:
+      - { sym: 'Q_c,\ Q_h', name: Varme afgivet og optaget (størrelser), unit: J }
+      - { sym: 'T_c,\ T_h', name: Reservoirernes absolutte temperaturer, unit: K }
+    use_when:
+      - En Carnot-maskine, hvor opgaven giver én varme og spørger om den anden.
+    steps:
+      - Temperaturer i kelvin.
+      - Gælder også for Carnot-køleskabe og -varmepumper.
+    example:
+      text: En Carnot-maskine arbejder mellem {T_h} og {T_c} og optager {Q_h} pr. omgang. Hvor meget varme afgiver den?
+      find: Q_c
+      unit: J
+      inputs:
+        T_h: {value: '500 K'}
+        T_c: {value: '300 K'}
+        Q_h: {value: '1000 J'}
+
+  - id: carnot_fridge
+    group: carnot
+    name: Carnot-køleskab
+    process: carnot
+    latex: 'K_{R,\text{Carnot}} = \dfrac{T_c}{T_h - T_c}'
+    calc:
+      equation: 'K_R = T_c/(T_h - T_c)'
+      vars:
+        - {name: K_R, q: K_R, sym: 'K_R', label: Ydelsesfaktor, unit: ''}
+        - {name: T_c, q: T_c, sym: 'T_c', label: Temperatur inde i køleskabet, unit: K, default: '-18 °C'}
+        - {name: T_h, q: T_h, sym: 'T_h', label: Temperatur i rummet, unit: K, default: '22 °C'}
+    summary: >-
+      Den største ydelsesfaktor, et køleskab kan have mellem to temperaturer. Jo koldere det skal
+      være inde i forhold til udenfor, jo dårligere bliver den.
+    symbols:
+      - { sym: 'K_{R,\text{Carnot}}', name: Største mulige ydelsesfaktor for køleskab, unit: '' }
+      - { sym: 'T_c', name: Absolut temperatur indeni (kold side), unit: K }
+      - { sym: 'T_h', name: Absolut temperatur udenfor (varm side), unit: K }
+    use_when:
+      - '"Hvad er den største mulige ydelsesfaktor for fryseren?"'
+    steps:
+      - Tælleren er $T_c$ i kelvin; nævneren er temperaturforskellen (ens i °C og K).
+    example:
+      text: En fryser holder {T_c} i et køkken ved {T_h}. Hvad er den største mulige ydelsesfaktor?
+      find: K_R
+      inputs:
+        T_c: {value: '-18 °C'}
+        T_h: {value: '22 °C'}
+    table: machines
+
+  - id: carnot_heatpump
+    group: carnot
+    name: Carnot-varmepumpe
+    process: carnot
+    latex: 'K_{P,\text{Carnot}} = \dfrac{T_h}{T_h - T_c}'
+    calc:
+      equation: 'K_P = T_h/(T_h - T_c)'
+      vars:
+        - {name: K_P, q: K_P, sym: 'K_P', label: Ydelsesfaktor, unit: ''}
+        - {name: T_h, q: T_h, sym: 'T_h', label: Temperatur af gulvvarmen (varm side), unit: K, default: '35 °C'}
+        - {name: T_c, q: T_c, sym: 'T_c', label: Udetemperatur (kold side), unit: K, default: '-10 °C'}
+    summary: >-
+      Den største ydelsesfaktor for en varmepumpe. En lille temperaturforskel giver en stor
+      ydelsesfaktor – derfor passer varmepumper godt til gulvvarme ved lav temperatur.
+    symbols:
+      - { sym: 'K_{P,\text{Carnot}}', name: Største mulige ydelsesfaktor for varmepumpe, unit: '' }
+      - { sym: 'T_h', name: Absolut temperatur på den varme side, unit: K }
+      - { sym: 'T_c', name: Absolut temperatur på den kolde side, unit: K }
+    use_when:
+      - '"Hvad er den teoretisk største ydelsesfaktor for varmepumpen?"'
+    steps:
+      - Tælleren er $T_h$ i kelvin; nævneren er temperaturforskellen.
+      - 'En rigtig varmepumpe når typisk kun omkring halvdelen.'
+    example:
+      text: En varmepumpe henter varme fra udeluften ved {T_c} og leverer den til gulvvarme ved {T_h}. Hvad er den største mulige ydelsesfaktor?
+      find: K_P
+      inputs:
+        T_c: {value: '-10 °C'}
+        T_h: {value: '35 °C'}
+    table: machines
+
+  # ------------------------------------------------------------------ Carnot-cyklussen
+  - id: carnot_isotherm_hot
+    group: carnot_cyklus
+    name: Varme optaget i den varme isoterm
+    process: carnot
+    latex: 'Q_h = nRT_h\ln\dfrac{V_b}{V_a}'
+    calc:
+      equation: 'Q_h = n*R*T_h*log(V_b/V_a)'
+      vars:
+        - {name: Q_h, q: Q_h, sym: 'Q_h', label: Varme optaget fra det varme reservoir, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '1.00 mol'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T_h, q: T_h, sym: 'T_h', label: Temperatur af det varme reservoir, unit: K, default: '500 K'}
+        - {name: V_a, q: V_start, sym: 'V_a', label: Volumen før ekspansionen, unit: 'm³', default: '2.0 L'}
+        - {name: V_b, q: V_end, sym: 'V_b', label: Volumen efter ekspansionen, unit: 'm³', default: '5.0 L'}
+    summary: >-
+      I første trin udvider gassen sig isotermt i kontakt med det varme reservoir. Den indre energi
+      er uændret, så al optaget varme bliver til arbejde.
+    symbols:
+      - { sym: 'Q_h', name: Varme optaget fra det varme reservoir, unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+      - { sym: 'T_h', name: Det varme reservoirs temperatur, unit: K }
+      - { sym: 'V_a,\ V_b', name: Volumen før og efter den isoterme ekspansion, unit: 'm³' }
+    use_when:
+      - Opgaven beskriver Carnot-cyklussen med volumener eller et pV-diagram.
+    steps:
+      - Kun forholdet $V_b/V_a$ indgår – volumenerne må stå i liter.
+      - Temperaturen i kelvin.
+    example:
+      text: '{n} idealgas i en Carnot-maskine udvider sig isotermt ved {T_h} fra {V_a} til {V_b}. Hvor meget varme optages?'
+      find: Q_h
+      unit: J
+      inputs:
+        n: {value: '1,00 mol'}
+        T_h: {value: '500 K'}
+        V_a: {value: '2,0 L'}
+        V_b: {value: '5,0 L'}
+    table: carnot_cycle
+
+  - id: carnot_adiabat_expansion
+    group: carnot_cyklus
+    name: Den adiabatiske ekspansion (b → c)
+    process: carnot
+    latex: 'T_hV_b^{\gamma-1} = T_cV_c^{\gamma-1}'
+    calc:
+      equation: 'T_h*V_b**(gamma - 1) = T_c*V_c**(gamma - 1)'
+      vars:
+        - {name: V_c, q: V_c, sym: 'V_c', label: Volumen efter den adiabatiske ekspansion, unit: 'm³'}
+        - {name: T_h, q: T_h, sym: 'T_h', label: Temperatur af det varme reservoir, unit: K, default: '500 K'}
+        - {name: V_b, q: V_end, sym: 'V_b', label: Volumen før den adiabatiske ekspansion, unit: 'm³', default: '5.0 L'}
+        - {name: T_c, q: T_c, sym: 'T_c', label: Temperatur af det kolde reservoir, unit: K, default: '300 K'}
+        - {name: gamma, q: gamma, sym: '\gamma', label: Varmekapacitetsforhold, unit: '', default: '1.4'}
+    summary: >-
+      I andet trin udvider gassen sig uden varmeudveksling, til den er kølet ned fra $T_h$ til $T_c$.
+    symbols:
+      - { sym: 'T_h,\ T_c', name: Reservoirernes absolutte temperaturer, unit: K }
+      - { sym: 'V_b,\ V_c', name: Volumen før og efter den adiabatiske ekspansion, unit: 'm³' }
+      - { sym: '\gamma', name: Varmekapacitetsforhold, unit: '' }
+    use_when:
+      - Du skal finde de manglende volumener i en Carnot-cyklus.
+    steps:
+      - 'Volumenforholdet er $V_c/V_b = (T_h/T_c)^{1/(\gamma - 1)}$.'
+      - 'Luft: $\gamma = 1{,}4$; enatomig gas: $\gamma = 5/3$.'
+    example:
+      text: 'Gassen (luft, $\gamma$ = {gamma}) i en Carnot-maskine udvider sig adiabatisk fra {V_b}, mens den køles fra {T_h} til {T_c}. Hvad er volumenet bagefter?'
+      find: V_c
+      unit: L
+      inputs:
+        gamma: {value: '1,4'}
+        V_b: {value: '5,0 L'}
+        T_h: {value: '500 K'}
+        T_c: {value: '300 K'}
+    table: carnot_cycle
+
+  - id: carnot_isotherm_cold
+    group: carnot_cyklus
+    name: Varme afgivet i den kolde isoterm
+    process: carnot
+    latex: 'Q_c = nRT_c\ln\dfrac{V_c}{V_d}'
+    calc:
+      equation: 'Q_c = n*R*T_c*log(V_c/V_d)'
+      vars:
+        - {name: Q_c, q: Q_c, sym: 'Q_c', label: Varme afgivet til det kolde reservoir, unit: J}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '1.00 mol'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: T_c, q: T_c, sym: 'T_c', label: Temperatur af det kolde reservoir, unit: K, default: '300 K'}
+        - {name: V_c, q: V_c, sym: 'V_c', label: Volumen før kompressionen, unit: 'm³', default: '17.93 L'}
+        - {name: V_d, q: V_d, sym: 'V_d', label: Volumen efter kompressionen, unit: 'm³', default: '7.172 L'}
+    summary: >-
+      I tredje trin trykkes gassen isotermt sammen i kontakt med det kolde reservoir og afgiver varme.
+    symbols:
+      - { sym: 'Q_c', name: Varme afgivet til det kolde reservoir (størrelse), unit: J }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'R', name: 'Gaskonstanten, 8,314', unit: 'J/(mol·K)' }
+      - { sym: 'T_c', name: Det kolde reservoirs temperatur, unit: K }
+      - { sym: 'V_c,\ V_d', name: Volumen før og efter den isoterme kompression, unit: 'm³' }
+    use_when:
+      - Opgaven beskriver Carnot-cyklussen med volumener eller et pV-diagram.
+    steps:
+      - 'Skrevet som størrelse: $V_c > V_d$, så logaritmen er positiv.'
+      - 'For en Carnot-cyklus er $V_c/V_d = V_b/V_a$, så $Q_c/Q_h = T_c/T_h$.'
+    example:
+      text: '{n} idealgas trykkes isotermt sammen ved {T_c} fra {V_c} til {V_d}. Hvor meget varme afgives?'
+      find: Q_c
+      unit: J
+      inputs:
+        n: {value: '1,00 mol'}
+        T_c: {value: '300 K'}
+        V_c: {value: '17,93 L'}
+        V_d: {value: '7,172 L'}
+    table: carnot_cycle
+
+  - id: carnot_adiabat_compression
+    group: carnot_cyklus
+    name: Den adiabatiske kompression (d → a)
+    process: carnot
+    latex: 'T_cV_d^{\gamma-1} = T_hV_a^{\gamma-1}'
+    calc:
+      equation: 'T_c*V_d**(gamma - 1) = T_h*V_a**(gamma - 1)'
+      vars:
+        - {name: V_d, q: V_d, sym: 'V_d', label: Volumen før den adiabatiske kompression, unit: 'm³'}
+        - {name: T_c, q: T_c, sym: 'T_c', label: Temperatur af det kolde reservoir, unit: K, default: '300 K'}
+        - {name: T_h, q: T_h, sym: 'T_h', label: Temperatur af det varme reservoir, unit: K, default: '500 K'}
+        - {name: V_a, q: V_start, sym: 'V_a', label: Volumen efter den adiabatiske kompression, unit: 'm³', default: '2.0 L'}
+        - {name: gamma, q: gamma, sym: '\gamma', label: Varmekapacitetsforhold, unit: '', default: '1.4'}
+    summary: >-
+      I sidste trin trykkes gassen sammen uden varmeudveksling, så den varmes op fra $T_c$ til $T_h$
+      og er tilbage i starttilstanden.
+    symbols:
+      - { sym: 'T_c,\ T_h', name: Reservoirernes absolutte temperaturer, unit: K }
+      - { sym: 'V_d,\ V_a', name: Volumen før og efter den adiabatiske kompression, unit: 'm³' }
+      - { sym: '\gamma', name: Varmekapacitetsforhold, unit: '' }
+    use_when:
+      - Du skal finde det fjerde volumen i en Carnot-cyklus.
+    steps:
+      - 'Volumenforholdet er $V_d/V_a = (T_h/T_c)^{1/(\gamma - 1)}$ – det samme som $V_c/V_b$.'
+    example:
+      text: 'Hvor stort skal volumenet være ved {T_c}, før gassen ($\gamma$ = {gamma}) trykkes adiabatisk sammen til {V_a} og {T_h}?'
+      find: V_d
+      unit: L
+      inputs:
+        T_c: {value: '300 K'}
+        gamma: {value: '1,4'}
+        V_a: {value: '2,0 L'}
+        T_h: {value: '500 K'}
+    table: carnot_cycle
+
+  # ------------------------------------------------------------------ Entropi
+  - id: entropy_isothermal
+    group: entropi
+    name: Entropiændring ved konstant temperatur
+    latex: '\Delta S = \dfrac{Q}{T}'
+    calc:
+      equation: 'dS = Q/T'
+      vars:
+        - {name: dS, q: dS, sym: '\Delta S', label: Entropiændring, unit: J/K}
+        - {name: Q, q: Q_s, sym: 'Q', label: Varme tilført systemet, unit: J, default: '600 J'}
+        - {name: T, q: T, sym: 'T', label: Temperatur (konstant), unit: K, default: '300 K'}
+    summary: >-
+      Tilføres varme reversibelt ved konstant temperatur, vokser entropien med varmen delt med
+      den absolutte temperatur. Afgives varme, falder den.
+    symbols:
+      - { sym: '\Delta S', name: Entropiændring, unit: J/K }
+      - { sym: 'Q', name: 'Varme tilført (Q < 0: afgivet)', unit: J }
+      - { sym: 'T', name: Absolut temperatur (konstant), unit: K }
+    use_when:
+      - Et reservoir (stort hav, luften, en stor beholder) modtager eller afgiver varme.
+      - Isoterm proces for en idealgas.
+    steps:
+      - Temperaturen i kelvin.
+      - 'Fortegn: varme ind giver $\Delta S > 0$, varme ud $\Delta S < 0$.'
+      - 'Et reservoir, der afgiver $Q$: $\Delta S = -Q/T$.'
+    example:
+      text: Et stort reservoir ved {T} modtager {Q} varme. Hvor meget ændres dets entropi?
+      find: dS
+      unit: J/K
+      inputs:
+        T: {value: '300 K'}
+        Q: {value: '600 J'}
+
+  - id: entropy_phase
+    group: entropi
+    name: Entropiændring ved faseovergang
+    latex: '\Delta S = \dfrac{mL}{T}'
+    calc:
+      equation: 'dS = m*L/T'
+      vars:
+        - {name: dS, q: dS_phase, sym: '\Delta S', label: Entropiændring, unit: J/K}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '0.50 kg'}
+        - {name: L, q: L_lat, sym: 'L', label: Smelte-/fordampningsvarme, unit: J/kg, default: '334 kJ/kg'}
+        - {name: T, q: T, sym: 'T', label: Smelte-/kogepunkt, unit: K, default: '0 °C'}
+    summary: >-
+      Under smeltning eller fordampning er temperaturen konstant, så entropiændringen er
+      overgangsvarmen delt med temperaturen. Stoffet bliver mere uordnet, så $\Delta S > 0$.
+    symbols:
+      - { sym: '\Delta S', name: Entropiændring, unit: J/K }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'L', name: Smelte- eller fordampningsvarme, unit: J/kg }
+      - { sym: 'T', name: Smelte- eller kogepunkt (absolut), unit: K }
+    use_when:
+      - Is smelter, vand fryser, vand fordamper eller damp kondenserer.
+    steps:
+      - Temperaturen i kelvin (0 °C = 273,15 K, 100 °C = 373,15 K).
+      - Frysning og kondensation giver $\Delta S < 0$ for stoffet.
+    example:
+      text: '{m} is ved {T} smelter. Smeltevarmen er {L}. Hvor meget ændres isens entropi?'
+      find: dS
+      unit: J/K
+      inputs:
+        m: {value: '0,50 kg'}
+        T: {value: '0 °C'}
+        L: {value: '334 kJ/kg'}
+    table: latent
+
+  - id: entropy_heating
+    group: entropi
+    name: Entropiændring ved opvarmning
+    latex: '\Delta S = \int\dfrac{dQ}{T} = mc\ln\dfrac{T_2}{T_1}'
+    calc:
+      equation: 'dS = m*c*log(T_2/T_1)'
+      vars:
+        - {name: dS, q: dS_heat, sym: '\Delta S', label: Entropiændring, unit: J/K}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '1.00 kg'}
+        - {name: c, q: c, sym: 'c', label: Specifik varmekapacitet, unit: 'J/(kg·K)', default: '4186'}
+        - {name: T_1, q: T_start, sym: 'T_1', label: Starttemperatur, unit: K, default: '20 °C'}
+        - {name: T_2, q: T_end, sym: 'T_2', label: Sluttemperatur, unit: K, default: '80 °C'}
+    summary: >-
+      Når temperaturen ændres, lægges små bidrag $dQ/T$ sammen. Med $dQ = mc\,dT$ giver integralet
+      en logaritme af temperaturforholdet.
+    symbols:
+      - { sym: '\Delta S', name: Entropiændring, unit: J/K }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'c', name: Specifik varmekapacitet, unit: 'J/(kg·K)' }
+      - { sym: 'T_1,\ T_2', name: Absolut start- og sluttemperatur, unit: K }
+    use_when:
+      - Et stof opvarmes eller afkøles (uden faseovergang).
+      - Blanding af varmt og koldt vand – regn hver del for sig, og læg sammen.
+    steps:
+      - Begge temperaturer i kelvin – forholdet $T_2/T_1$ er forkert i °C.
+      - Afkøling ($T_2 < T_1$) giver $\Delta S < 0$.
+      - Faseovergang undervejs? Læg $mL/T$ til for den del.
+    example:
+      text: '{m} {c} opvarmes fra {T_1} til {T_2}. Hvor meget ændres entropien?'
+      find: dS
+      unit: J/K
+      inputs:
+        m: {value: '1,00 kg'}
+        T_1: {value: '20 °C'}
+        T_2: {value: '80 °C'}
+        c:
+          choices:
+            - {label: vand, value: '4186', hint: 'c = 4186 J/(kg·K)'}
+            - {label: aluminium, value: '897', hint: 'c = 897 J/(kg·K)'}
+            - {label: kobber, value: '387', hint: 'c = 387 J/(kg·K)'}
+
+  - id: entropy_total
+    group: entropi
+    name: Samlet entropiændring for et stof
+    latex: '\Delta S = \Delta S_\text{fase} + \Delta S_\text{opv} = \dfrac{mL}{T} + mc\ln\dfrac{T_2}{T_1}'
+    calc:
+      equation: 'dS = dS_fase + dS_opv'
+      vars:
+        - {name: dS, q: dS_tot, sym: '\Delta S', label: Samlet entropiændring, unit: J/K}
+        - {name: dS_fase, q: dS_phase, sym: '\Delta S_\text{fase}', label: Entropiændring ved faseovergangen, unit: J/K, default: '611.4 J/K'}
+        - {name: dS_opv, q: dS_heat, sym: '\Delta S_\text{opv}', label: Entropiændring ved opvarmningen, unit: J/K, default: '653 J/K'}
+    summary: >-
+      Smelter et stof og bliver derefter varmere (eller omvendt), lægges entropiændringerne for hvert
+      trin sammen: faseovergangen ved konstant temperatur og opvarmningen før eller efter.
+    symbols:
+      - { sym: '\Delta S', name: Samlet entropiændring for stoffet, unit: J/K }
+      - { sym: '\Delta S_\text{fase}', name: 'Faseovergangen, mL/T', unit: J/K }
+      - { sym: '\Delta S_\text{opv}', name: 'Opvarmning eller afkøling, mc ln(T₂/T₁)', unit: J/K }
+    use_when:
+      - Is ved 0 °C smelter og varmes op til vand ved en højere temperatur – eller damp kondenserer og afkøles.
+    steps:
+      - Regn hvert trin for sig med sine egne temperaturer (i kelvin).
+      - Afkøling og frysning giver negative bidrag.
+    example:
+      text: '0,50 kg is ved 0 °C smelter ({dS_fase}) og varmes derefter op til 100 °C ({dS_opv}). Hvor meget ændres entropien i alt?'
+      find: dS
+      unit: J/K
+      inputs:
+        dS_fase: {value: '611,4 J/K'}
+        dS_opv: {value: '653 J/K'}
+
+  - id: entropy_free_expansion
+    group: entropi
+    name: Entropiændring ved fri ekspansion
+    latex: '\Delta S = nR\ln\dfrac{V_b}{V_a}'
+    calc:
+      equation: 'dS = n*R*log(V_b/V_a)'
+      vars:
+        - {name: dS, q: dS_gas, sym: '\Delta S', label: Entropiændring, unit: J/K}
+        - {name: n, q: n, sym: 'n', label: Stofmængde, unit: mol, default: '2.0 mol'}
+        - {name: R, q: R, sym: 'R', label: Gaskonstanten, unit: 'J/(mol·K)', default: '8.314'}
+        - {name: V_a, q: V_start, sym: 'V_a', label: Startvolumen, unit: 'm³', default: '10 L'}
+        - {name: V_b, q: V_end, sym: 'V_b', label: Slutvolumen, unit: 'm³', default: '20 L'}
+    summary: >-
+      Ved en fri ekspansion (ind i vakuum) udføres intet arbejde, og temperaturen er uændret. Processen
+      er irreversibel, men entropien er en tilstandsfunktion, så man regner den langs en isoterm.
+    symbols:
+      - { sym: '\Delta S', name: Entropiændring for gassen, unit: J/K }
+      - { sym: 'n', name: Stofmængde, unit: mol }
+      - { sym: 'V_a,\ V_b', name: Start- og slutvolumen, unit: 'm³' }
+    use_when:
+      - En gas strømmer ud i et tomt rum (en skillevæg fjernes).
+      - En idealgas udvider sig isotermt (samme $\Delta S$).
+    steps:
+      - Kun forholdet mellem volumenerne indgår.
+      - 'Fri ekspansion: $Q = 0$, men $\Delta S > 0$ – derfor er $\Delta S = Q/T$ forkert her.'
+    example:
+      text: '{n} idealgas er i den ene halvdel af en isoleret beholder ({V_a}). Skillevæggen fjernes, og gassen fylder hele beholderen ({V_b}). Hvor meget vokser entropien?'
+      find: dS
+      unit: J/K
+      inputs:
+        n: {value: '2,0 mol'}
+        V_a: {value: '10 L'}
+        V_b: {value: '20 L'}
+
+  - id: entropy_universe
+    group: entropi
+    name: Entropi når varme strømmer fra varm til kold
+    latex: '\Delta S_\text{univ} = -\dfrac{Q}{T_h} + \dfrac{Q}{T_c} \;\ge\; 0'
+    calc:
+      equation: 'dS_univ = Q/T_c - Q/T_h'
+      vars:
+        - {name: dS_univ, q: dS_univ, sym: '\Delta S_\text{univ}', label: Samlet entropiændring, unit: J/K}
+        - {name: Q, q: Q_flow, sym: 'Q', label: Varme der strømmer fra varm til kold, unit: J, default: '1000 J'}
+        - {name: T_c, q: T_c, sym: 'T_c', label: Temperatur af det kolde reservoir, unit: K, default: '300 K'}
+        - {name: T_h, q: T_h, sym: 'T_h', label: Temperatur af det varme reservoir, unit: K, default: '500 K'}
+    summary: >-
+      Det varme reservoir taber entropien $Q/T_h$, det kolde vinder $Q/T_c$ – og det er mere, fordi
+      $T_c < T_h$. Den samlede entropi vokser, så processen kan kun gå den vej.
+    symbols:
+      - { sym: '\Delta S_\text{univ}', name: Samlet entropiændring, unit: J/K }
+      - { sym: 'Q', name: Varme der strømmer (størrelse), unit: J }
+      - { sym: 'T_h,\ T_c', name: Reservoirernes absolutte temperaturer, unit: K }
+    use_when:
+      - Varme ledes direkte fra et varmt til et koldt sted (gennem en stang, en væg).
+      - '"Er processen reversibel?" – $\Delta S_\text{univ} = 0$ kun for reversible processer.'
+    steps:
+      - Regn hver dels entropiændring med fortegn, og læg sammen.
+      - 'Carnot-maskine: $Q_h/T_h = Q_c/T_c$, så $\Delta S_\text{univ} = 0$.'
+    example:
+      text: '{Q} varme ledes direkte fra et reservoir ved {T_h} til et ved {T_c}. Hvor meget vokser den samlede entropi?'
+      find: dS_univ
+      unit: J/K
+      inputs:
+        Q: {value: '1000 J'}
+        T_h: {value: '500 K'}
+        T_c: {value: '300 K'}
+
+  # ------------------------------------------------------------------ Virkelige varmepumper
+  - id: ph_heatpump
+    group: virkelig
+    name: Varmepumpe aflæst i et ph-diagram
+    latex: 'K_P = \dfrac{h_2 - h_3}{h_2 - h_1}'
+    calc:
+      equation: 'K_P = (h_2 - h_3)/(h_2 - h_1)'
+      vars:
+        - {name: K_P, q: K_P, sym: 'K_P', label: Ydelsesfaktor, unit: ''}
+        - {name: h_1, q: h_1, sym: 'h_1', label: Entalpi før kompressoren, unit: J/kg, default: '395 kJ/kg'}
+        - {name: h_2, q: h_2, sym: 'h_2', label: Entalpi efter kompressoren, unit: J/kg, default: '430 kJ/kg'}
+        - {name: h_3, q: h_3, sym: 'h_3', label: Entalpi efter kondensatoren, unit: J/kg, default: '255 kJ/kg'}
+    summary: >-
+      I en rigtig varmepumpe aflæses kølemidlets entalpi pr. kg i et ph-diagram. Pr. kg kølemiddel er
+      arbejdet $h_2 - h_1$ (kompressoren) og den leverede varme $h_2 - h_3$ (kondensatoren).
+    symbols:
+      - { sym: 'K_P', name: Ydelsesfaktor for varmepumpe, unit: '' }
+      - { sym: 'h_1', name: 'Entalpi før kompressoren (1)', unit: J/kg }
+      - { sym: 'h_2', name: 'Entalpi efter kompressoren (2)', unit: J/kg }
+      - { sym: 'h_3', name: 'Entalpi efter kondensatoren (3) – ventilen ændrer den ikke', unit: J/kg }
+    use_when:
+      - Opgaven viser et ph-diagram (log p mod h) for et kølemiddel.
+    steps:
+      - 'Aflæs $h_1$ (mættet damp ved lavt tryk), $h_2$ (efter kompressoren) og $h_3$ (mættet væske ved højt tryk).'
+      - 'Kompressor: $W = h_2 - h_1$. Kondensator: $Q_h = h_2 - h_3$. Fordamper: $Q_c = h_1 - h_4$.'
+      - Enhederne går ud – kJ/kg er fint.
+    example:
+      text: 'Fra et ph-diagram aflæses {h_1} før kompressoren, {h_2} efter kompressoren og {h_3} efter kondensatoren. Hvad er varmepumpens ydelsesfaktor?'
+      find: K_P
+      inputs:
+        h_1: {value: '395 kJ/kg'}
+        h_2: {value: '430 kJ/kg'}
+        h_3: {value: '255 kJ/kg'}
+
+  - id: ph_fridge
+    group: virkelig
+    name: Køleanlæg aflæst i et ph-diagram
+    latex: 'K_R = \dfrac{h_1 - h_4}{h_2 - h_1},\qquad h_4 = h_3'
+    calc:
+      equation: 'K_R = (h_1 - h_3)/(h_2 - h_1)'
+      vars:
+        - {name: K_R, q: K_R, sym: 'K_R', label: Ydelsesfaktor, unit: ''}
+        - {name: h_1, q: h_1, sym: 'h_1', label: Entalpi før kompressoren, unit: J/kg, default: '395 kJ/kg'}
+        - {name: h_2, q: h_2, sym: 'h_2', label: Entalpi efter kompressoren, unit: J/kg, default: '430 kJ/kg'}
+        - {name: h_3, q: h_3, sym: 'h_4', label: Entalpi efter ventilen (den samme som efter kondensatoren), unit: J/kg, default: '255 kJ/kg'}
+    summary: >-
+      Samme kredsløb brugt som køleanlæg: den nyttige varme er den, kølemidlet optager i
+      fordamperen, $h_1 - h_4$. Ekspansionsventilen ændrer ikke entalpien, så $h_4 = h_3$.
+    symbols:
+      - { sym: 'K_R', name: Ydelsesfaktor for køleanlæg, unit: '' }
+      - { sym: 'h_1', name: 'Entalpi før kompressoren (efter fordamperen)', unit: J/kg }
+      - { sym: 'h_2', name: Entalpi efter kompressoren, unit: J/kg }
+      - { sym: 'h_4', name: Entalpi efter ventilen (den samme som efter kondensatoren), unit: J/kg }
+    use_when:
+      - ph-diagram for et køleskab eller en aircondition.
+    steps:
+      - Aflæs de samme punkter som for varmepumpen.
+      - 'Kontrol: $K_P = K_R + 1$ for samme kredsløb.'
+    example:
+      text: 'Et køleanlæg har {h_1} før kompressoren, {h_2} efter kompressoren og {h_3} efter kondensatoren. Hvad er ydelsesfaktoren?'
+      find: K_R
+      inputs:
+        h_1: {value: '395 kJ/kg'}
+        h_2: {value: '430 kJ/kg'}
+        h_3: {value: '255 kJ/kg'}
+
+  - id: enthalpy
+    group: virkelig
+    name: Entalpi
+    latex: 'H = E_\text{int} + pV'
+    calc:
+      equation: 'H = E_int + p*V'
+      vars:
+        - {name: H, q: H, sym: 'H', label: Entalpi, unit: J}
+        - {name: E_int, q: E_int, sym: 'E_\text{int}', label: Indre energi, unit: J, default: '3741 J'}
+        - {name: p, q: p, sym: 'p', label: Tryk, unit: Pa, default: '1.00 atm'}
+        - {name: V, q: V, sym: 'V', label: Volumen, unit: 'm³', default: '24.6 L'}
+    summary: >-
+      Entalpien er den indre energi plus det arbejde, der skal til for at "skubbe plads" til stoffet.
+      Ved konstant tryk er den tilførte varme lig ændringen i entalpi – derfor bruges den i ph-diagrammer.
+    symbols:
+      - { sym: 'H', name: 'Entalpi (pr. kg: h)', unit: J }
+      - { sym: 'E_\text{int}', name: Indre energi, unit: J }
+      - { sym: 'p', name: Tryk, unit: Pa }
+      - { sym: 'V', name: Volumen, unit: 'm³' }
+    use_when:
+      - Opgaven spørger, hvad entalpi er, eller giver indre energi, tryk og volumen.
+    steps:
+      - Tryk i Pa og volumen i m³, så $pV$ bliver J.
+      - 'Ved konstant tryk: $Q = \Delta H$.'
+    example:
+      text: 'En gas har den indre energi {E_int} og fylder {V} ved trykket {p}. Hvad er dens entalpi?'
+      find: H
+      unit: J
+      inputs:
+        E_int: {value: '3741 J'}
+        V: {value: '24,6 L'}
+        p: {value: '1,00 atm'}
+
+  - id: scop
+    group: virkelig
+    name: Årsvirkningsgrad (SCOP)
+    latex: '\text{SCOP} = \dfrac{\text{varme leveret på et år}}{\text{el brugt på et år}}'
+    calc:
+      equation: 'SCOP = Q_yr/W_yr'
+      vars:
+        - {name: SCOP, q: SCOP, sym: '\text{SCOP}', label: Årsvirkningsgrad, unit: ''}
+        - {name: Q_yr, q: Q_yr, sym: 'Q_\text{år}', label: Varme leveret på et år, unit: J, default: '12000 kWh'}
+        - {name: W_yr, q: W_yr, sym: 'W_\text{år}', label: Elforbrug på et år, unit: J, default: '3500 kWh'}
+    summary: >-
+      Ydelsesfaktoren for en varmepumpe ændrer sig med udetemperaturen. SCOP er gennemsnittet over et
+      helt år – den samlede varme delt med det samlede elforbrug.
+    symbols:
+      - { sym: '\text{SCOP}', name: Årsvirkningsgrad (sæson-COP), unit: '' }
+      - { sym: 'Q_\text{år}', name: Varme leveret på et år, unit: J }
+      - { sym: 'W_\text{år}', name: Elforbrug på et år, unit: J }
+    use_when:
+      - Opgaven giver årsforbrug i kWh og spørger om den gennemsnitlige ydelsesfaktor, eller omvendt.
+    steps:
+      - Begge i samme enhed (kWh og kWh er fint).
+    example:
+      text: Et hus får {Q_yr} varme på et år fra en varmepumpe, der bruger {W_yr} el. Hvad er årsvirkningsgraden?
+      find: SCOP
+      inputs:
+        Q_yr: {value: '12000 kWh'}
+        W_yr: {value: '3500 kWh'}
+
+  - id: real_vs_carnot
+    group: virkelig
+    name: Virkelig ydelse mod Carnot
+    latex: 'K_{P,\text{virkelig}} < K_{P,\text{Carnot}} = \dfrac{T_h}{T_h - T_c}'
+    summary: >-
+      En rigtig varmepumpe har tab (friktion, varmeledning over endelige temperaturforskelle), så den
+      når kun en del af Carnot-værdien. Ved −10 °C ude og 35 °C i gulvvarmen er Carnot-værdien 6,8,
+      mens en rigtig varmepumpe ligger omkring 3–4.
+    symbols:
+      - { sym: 'K_{P,\text{virkelig}}', name: Ydelsesfaktor for en rigtig varmepumpe, unit: '' }
+      - { sym: 'K_{P,\text{Carnot}}', name: Største mulige ydelsesfaktor, unit: '' }
+    use_when:
+      - '"Hvorfor er den målte ydelsesfaktor lavere end den teoretiske?"'
+      - Sammenligning af en målt værdi med den ideelle.
+    steps:
+      - Regn Carnot-værdien med temperaturerne i kelvin.
+      - Den rigtige værdi skal ligge under. Forholdet mellem dem er "hvor god" varmepumpen er.
+    table: machines

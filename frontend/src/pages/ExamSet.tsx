@@ -1,15 +1,15 @@
-import { KeyboardEvent, MouseEvent as ReactMouseEvent, MutableRefObject, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { KeyboardEvent, MouseEvent as ReactMouseEvent, MutableRefObject, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Block, Box, Draft, ExamQuestion, ExamSet, ExamWork, Topic, examsetsApi, topicsApi } from "../api";
-import { FolderIcon, LockIcon, OpenExamButton, setInitials, useExamOpener } from "../components/ExamOpen";
+import { FolderIcon, LockIcon, OpenExamButton, useExamOpener } from "../components/ExamOpen";
 import { Ask, Confirm, FileMenu, FileView } from "../components/FileMenu";
-import { TopicMenu } from "../components/TopicMenu";
 import { Loading, MainToolbar } from "../components/Layout";
 import { ViewSwitch, rememberView } from "../components/ViewSwitch";
 import {
   MoreIcon, PageApi, PageEditor, hasTools, newId, normalize, pageText, plainText, solverBlock, textBlock,
 } from "../components/PageEditor";
-import { FreeState, InsertTarget, Tool, ToolStrip, ToolWindow, initialFree } from "../components/ToolWindows";
+import { FORMULA_MIME, FreeState, InsertTarget, Tool, ToolStrip, ToolWindow, initialFree } from "../components/ToolWindows";
+import { FormulaBlock, FormulaPins, formulaDraftBlocks, isPin, pinnedRows } from "../components/FormulaPins";
 import { useApi } from "../useApi";
 import { ExerciseIcon, FormulaFocus } from "./Topic";
 
@@ -147,13 +147,43 @@ function usePref<T extends string>(key: string, initial: T | null): [T | null, (
   return [v, set];
 }
 
+/**
+ * The work as you left it, per set, while the app runs: going to Formler or Værktøjer and back brings
+ * back the same tabs, the same page and any unsaved changes (still marked as not saved).
+ * Across a restart only the view (open tabs, active tab) is kept, in localStorage; content needs "Gem".
+ */
+const workMemory = new Map<string, Work>();
+const viewKey = (setId: string) => `physix.view.tabs.${setId}`;
+function readView(setId: string): { tabs: Key[]; active: Key | null } | null {
+  try {
+    const raw = localStorage.getItem(viewKey(setId));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   const setId = initialSet.id;
   const hasPdf = initialSet.pages > 0;
   const [title, setTitle] = useState(initialSet.title);
   const [questions, setQuestions] = useState<ExamQuestion[]>(initialSet.questions);
   const [initial] = useState(() => workOf(initialSet.work, hasPdf));
-  const [work, setWork] = useState<Work>(initial.work);
+  const [work, setWork] = useState<Work>(() => {
+    const mem = workMemory.get(setId);
+    if (mem) return mem;
+    const view = readView(setId);
+    if (!view) return initial.work;
+    // keep only tabs that still exist (a page may have been deleted since)
+    const exists = (k: Key) => k === "pdf" ? hasPdf : k.startsWith("q:") ? initialSet.questions.some((q) => `q:${q.n}` === k)
+      : k.startsWith("d:") ? initial.work.drafts.some((d) => `d:${d.id}` === k) : k.startsWith("f:");
+    const tabs = view.tabs.filter(exists);
+    return { ...initial.work, tabs, active: view.active && tabs.includes(view.active) ? view.active : tabs[0] ?? initial.work.active };
+  });
+  useEffect(() => {
+    workMemory.set(setId, work);
+    try { localStorage.setItem(viewKey(setId), JSON.stringify({ tabs: work.tabs, active: work.active })); } catch { /* view kept for this visit */ }
+  }, [setId, work]);
   const [savedJson, setSavedJson] = useState(() => (initial.migrated ? "" : JSON.stringify(initial.work)));
   const [saveState, setSaveState] = useState<{ kind: "idle" | "saving" | "saved" | "error"; at?: number; msg?: string }>(
     initialSet.work.saved_at ? { kind: "saved", at: initialSet.work.saved_at } : { kind: "idle" },
@@ -170,6 +200,14 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   const [free, setFree] = useState<FreeState>(initialFree);
   const [searchFocus, setSearchFocus] = useState(0);
   const pageApi = useRef<PageApi | null>(null);
+  // split view (as in VS Code): a second pane on the right with its own tab; tools act on the pane you were last in
+  const pageApi2 = useRef<PageApi | null>(null);
+  // kept per set, so leaving for Formler/Værktøjer (or restarting) brings the same split back
+  const [splitPref, setSplitPref] = usePref<"open">(`physix.split.${setId}`, null);
+  const splitOpen = splitPref === "open";
+  const setSplitOpen = (on: boolean) => setSplitPref(on ? "open" : null);
+  const [splitKey, setSplitKey] = usePref<Key>(`physix.splitkey.${setId}`, null);
+  const [rightFocus, setRightFocus] = useState(false);
   const byN = useMemo(() => new Map(questions.map((q) => [q.n, q])), [questions]);
 
   const { tabs, active } = work;
@@ -211,12 +249,13 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   }, [setId, work, dirty]);
   const [fileMenu, setFileMenu] = useState<FileView | null>(null);
   const [leaveAsk, setLeaveAsk] = useState<Ask | null>(null);
+  const navigate = useNavigate();
   /** Run `go` (which leaves this set), asking first to save unsaved work. */
   const guardLeave = (go: () => void) => {
     if (!dirty) { go(); return; }
     setLeaveAsk({
       title: `Gem ændringerne i «${title}»?`, text: "Du har ændringer, der ikke er gemt. Gemmer du ikke, går de tabt.",
-      ok: "Gem", run: () => { save().then(go).catch(() => {}); }, extra: { label: "Gem ikke", run: go },
+      ok: "Gem", run: () => { save().then(go).catch(() => {}); }, extra: { label: "Gem ikke", run: () => { workMemory.delete(setId); go(); } },
     });
   };
 
@@ -304,6 +343,40 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   // ---- pages
   const pageOf = (k: Key): Block[] => work.pages[k] ?? [];
   const setPage = useCallback((k: Key, blocks: Block[]) => setWork((w) => ({ ...w, pages: { ...w.pages, [k]: blocks } })), []);
+  /** Pin a formula ("topic/formula") at the top of a page, after the ones already there (not twice). */
+  const pinFormula = (k: Key, fkey: string) => {
+    const [topic, formula] = fkey.split("/");
+    setWork((w) => {
+      const blocks = w.pages[k] ?? [];
+      if (blocks.some((b) => isPin(b) && b.topic === topic && b.formula === formula)) return w;
+      const pin: FormulaBlock = { id: newId(), kind: "formula", topic, formula, values: {} };
+      return { ...w, pages: { ...w.pages, [k]: [...blocks.filter(isPin), pin, ...blocks.filter((b) => !isPin(b))] } };
+    });
+  };
+  // "Tilføj som kladde" on a formula page outside the set arrives as ?kladde=topic/formula (once the names are loaded)
+  const loc = useLocation();
+  const draftAsked = useRef(false);
+  useEffect(() => {
+    const fkey = new URLSearchParams(loc.search).get("kladde");
+    if (!fkey || !formulas || draftAsked.current) return;
+    draftAsked.current = true;
+    formulaDraft(fkey);
+    navigate(loc.pathname, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formulas, loc.search]);
+  /** "Tilføj som kladde": a new draft named after the formula, with the formula pinned at the top. */
+  const formulaDraft = (fkey: string) => {
+    const [topicId, formulaId] = fkey.split("/");
+    const topic = formulas?.topics.find((t) => t.id === topicId);
+    const formula = topic?.formulas.find((f) => f.id === formulaId);
+    const d: Draft = { id: newId("k"), title: formula?.name ?? "Kladde", text: "", question: null };
+    // the whole formula page: the formula filled with the example's numbers, and the explanation as text
+    const blocks: Block[] = topic && formula
+      ? (({ pin, text }) => [pin, textBlock(text)])(formulaDraftBlocks(topic, formula, newId))
+      : [{ id: newId(), kind: "formula", topic: topicId, formula: formulaId, values: {} } as FormulaBlock, textBlock()];
+    setWork((w) => ({ ...w, drafts: [...w.drafts, d], pages: { ...w.pages, [`d:${d.id}`]: blocks } }));
+    openTab(`d:${d.id}`);
+  };
 
   // ---- questions
   const nextN = () => Math.max(0, ...questions.map((q) => q.n)) + 1;
@@ -388,17 +461,26 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   };
 
   const answered = questions.filter((q) => work.answers[String(q.n)]).length;
-  const activeQ = active?.startsWith("q:") ? byN.get(Number(active.slice(2))) : undefined;
-  const activeDraft = active?.startsWith("d:") ? work.drafts.find((d) => d.id === active.slice(2)) : undefined;
-  const activeFormula = active?.startsWith("f:") ? findFormula(active) : null;
   const allTopics = formulas?.topics ?? [];
   const topicsOf = (n: number) => (work.topics[String(n)] ?? []).flatMap((id) => allTopics.filter((t) => t.id === id));
-  const pageTopics = activeQ ? topicsOf(activeQ.n) : activeDraft?.question ? topicsOf(activeDraft.question) : [];
-  const pageKey = activeQ ? `q:${activeQ.n}` : activeDraft ? `d:${activeDraft.id}` : null;
+  const topicsFor = (k: Key | null) => {
+    if (k?.startsWith("q:")) return topicsOf(Number(k.slice(2)));
+    const d = k?.startsWith("d:") ? work.drafts.find((x) => x.id === k.slice(2)) : undefined;
+    return d?.question ? topicsOf(d.question) : [];
+  };
+  const isPage = (k: Key | null) => !!k && ((k.startsWith("q:") && byN.has(Number(k.slice(2))))
+    || (k.startsWith("d:") && work.drafts.some((d) => d.id === k.slice(2))));
+  // the pane the tools work on: the right one when the split is open and you were last there
+  const onRight = splitOpen && rightFocus;
+  const focusKey = onRight ? splitKey : active;
+  const focusApi = onRight ? pageApi2 : pageApi;
+  const pageTopics = topicsFor(focusKey);
+  const pageKey = isPage(focusKey) ? focusKey : null;
   const target: InsertTarget = pageKey ? {
     label: label(pageKey),
-    insertText: (md) => pageApi.current?.insertText(md),
-    insertBlock: (b) => pageApi.current?.insertBlock(b),
+    insertText: (md) => focusApi.current?.insertText(md),
+    insertBlock: (b) => focusApi.current?.insertBlock(b),
+    insertFormula: (fkey) => pinFormula(pageKey, fkey),
   } : null;
   const solverPages = [
     ...questions.filter((q) => pageOf(`q:${q.n}`).some((b) => b.kind === "solver")).map((q) => ({ key: `q:${q.n}`, label: `Opgave ${q.n}` })),
@@ -469,6 +551,12 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
       } else if (e.altKey && !mod && e.code === "KeyW" && active) {
         e.preventDefault();
         closeTab(active);
+      } else if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "w") {
+        e.preventDefault();
+        closePane();
+      } else if (mod && !e.altKey && e.key === "\\") {
+        e.preventDefault();
+        toggleSplit();
       } else if (hasPdf && !typing && !mod && !e.altKey && e.key.toLowerCase() === "k" && active === "pdf") {
         e.preventDefault();
         setSnip((s) => ({ on: !s.on, target: null }));
@@ -480,27 +568,133 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
 
   const pageProps = {
     setId, allTopics, formulas: !!formulas, apiRef: pageApi,
-    onFormula: () => openTool("formulas"), onOpenInPanel: openInPanel,
+    onFormula: () => openTool("formulas"), onOpenInPanel: openInPanel, onOpenTab: openTab,
+  };
+
+  const renderPane = (k: Key | null, side: "left" | "right") => {
+    const props = { ...pageProps, apiRef: side === "left" ? pageApi : pageApi2 };
+    const q = k?.startsWith("q:") ? byN.get(Number(k.slice(2))) : undefined;
+    const d = k?.startsWith("d:") ? work.drafts.find((x) => x.id === k.slice(2)) : undefined;
+    const f = k?.startsWith("f:") ? findFormula(k) : null;
+    if (k === "pdf") return (
+              <PdfView setId={setId} pages={initialSet.pages} questions={questions} snip={snip} jump={pdfJump}
+                onSnipMode={(on) => setSnip({ on, target: on ? snip.target : null })} nextN={nextN()}
+                onCut={async (page, box, n, qTitle) => {
+                  if (snip.target) await recut(snip.target.n, page, box);
+                  else await addQuestion({ n, title: qTitle, page, box });
+                  setSnip({ on: false, target: null });
+                }}
+                onOpenQuestion={(n) => openTab(`q:${n}`)} />
+    );
+    if (q) return (
+              <QuestionPage key={`${side}:${q.n}`} {...props} q={q} hasPdf={hasPdf}
+                prev={questions[questions.indexOf(q) - 1]} next={questions[questions.indexOf(q) + 1]}
+                index={questions.indexOf(q)} total={questions.length}
+                blocks={pageOf(`q:${q.n}`)} onBlocks={(b) => setPage(`q:${q.n}`, b)}
+                answer={work.answers[String(q.n)] ?? ""}
+                topics={topicsFor(k)}
+                onTopics={(ids) => patch({ topics: { ...work.topics, [String(q.n)]: ids } })}
+                onQuestion={(q) => setQuestions((qs) => qs.map((x) => (x.n === q.n ? q : x)))}
+                onAnswer={(a) => patch({ answers: { ...work.answers, [String(q.n)]: a } })}
+                onShowInPdf={() => { if (q.page) setPdfJump({ page: q.page, t: Date.now() }); openTab("pdf"); }}
+                onRecut={() => { openTab("pdf"); if (q.page) setPdfJump({ page: q.page, t: Date.now() }); setSnip({ on: true, target: { n: q.n } }); }}
+                onEdit={(c) => editQuestion(q.n, c)}
+                onDelete={() => deleteQuestion(q.n)}
+                onGo={(n) => openTab(`q:${n}`)} />
+    );
+    if (d) return (
+              <DraftPage key={`${side}:${d.id}`} {...props} draft={d} questions={questions}
+                topics={topicsFor(k)} blocks={pageOf(`d:${d.id}`)} onBlocks={(b) => setPage(`d:${d.id}`, b)}
+                onChange={(d) => setWork((w) => ({ ...w, drafts: w.drafts.map((y) => (y.id === d.id ? d : y)) }))}
+                onDelete={() => deleteDraft(d.id)} />
+    );
+    if (f?.formula) return (
+              <FormulaFocus key={`${side}:${k}`} topicId={f.topic.id} formula={f.formula}
+                table={f.formula.table ? f.topic.tables?.[f.formula.table] : undefined}
+                actions={<button type="button" className="btn" onClick={() => formulaDraft(k!.slice(2))}>Tilføj som kladde</button>} />
+    );
+    return side === "left"
+      ? <EmptyEditor hasPdf={hasPdf} onPdf={() => openTab("pdf")} onNew={() => void newQuestion()} />
+      : <div className="center-card-wrap"><div className="editor-empty"><p>Vælg en fane ovenfor for at vise den her.</p></div></div>;
+  };
+
+  // the two panes never show the same tab: when the left opens the right's tab, the right takes the left's old one
+  const prevActive = useRef(active);
+  useEffect(() => {
+    if (splitOpen && active && active === splitKey) setSplitKey(prevActive.current !== active ? prevActive.current : null);
+    prevActive.current = active;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+  // a tab closed (or a page deleted) while the right pane shows it
+  useEffect(() => {
+    if (splitKey && splitKey !== "pdf" && !shownTabs.includes(splitKey)) setSplitKey(shownTabs.find((t) => t !== active) ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownTabs.join()]);
+
+  // drag a tab over the editor: the half it would land in lights up; drop on the right half splits (as in VS Code)
+  const [dropSide, setDropSide] = useState<"left" | "right" | null>(null);
+  const dropTab = (k: Key, side: "left" | "right") => {
+    if (side === "left") { openTab(k); return; }
+    if (k === active) {
+      const other = (splitOpen ? splitKey : null) ?? shownTabs.find((t) => t !== k) ?? null;
+      if (!other) return; // the only tab: nothing would be left on the left
+      openTab(other);
+    }
+    setSplitKey(k);
+    setSplitOpen(true);
+    setRightFocus(true);
+  };
+  const editorDrag = {
+    onDragOver: (e: React.DragEvent<HTMLElement>) => {
+      if (!e.dataTransfer.types.includes(TAB_MIME) || (e.target as HTMLElement).closest(".tabs")) { setDropSide(null); return; }
+      e.preventDefault();
+      const r = e.currentTarget.getBoundingClientRect();
+      const right = e.clientX > r.left + r.width / 2;
+      setDropSide(right ? "right" : splitOpen ? "left" : null);
+    },
+    onDragLeave: (e: React.DragEvent<HTMLElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropSide(null);
+    },
+    onDrop: (e: React.DragEvent<HTMLElement>) => {
+      const k = e.dataTransfer.getData(TAB_MIME);
+      const side = dropSide;
+      setDropSide(null);
+      if (!k || !side || (e.target as HTMLElement).closest(".tabs")) return;
+      e.preventDefault();
+      dropTab(k, side);
+    },
+  };
+
+  // tabs the right pane can show: the open tabs, and the PDF even when its tab is closed
+  const splitTabs = [...shownTabs, ...(hasPdf && !shownTabs.includes("pdf") ? ["pdf" as Key] : [])];
+  /** Ctrl+W: with a split, close the pane you are in (closing the left one moves the right one over); else close the tab. */
+  const closePane = () => {
+    if (!splitOpen) { if (active) closeTab(active); return; }
+    if (!rightFocus && splitKey) openTab(splitKey);
+    setSplitOpen(false);
+    setRightFocus(false);
+  };
+  const toggleSplit = () => {
+    if (splitOpen) { setSplitOpen(false); setRightFocus(false); return; }
+    const other = active !== "pdf" && hasPdf ? "pdf" : splitTabs.find((t) => t !== active) ?? null;
+    setSplitKey(other);
+    setSplitOpen(true);
+    setRightFocus(true);
   };
 
   return (
     <div className="examws">
       <MainToolbar>
+        <Link to="/" className="tb-btn tb-icon" aria-label="Forside" title="Forside"
+          onClick={(e) => { e.preventDefault(); guardLeave(() => navigate("/")); }}><HomeIcon /></Link>
         <button type="button" className="tb-btn tb-file" aria-haspopup="dialog" onClick={() => setFileMenu("info")}
           title="Fil: ny, åbn, gem, omdøb, luk (Alt+F)">Fil</button>
         <ViewSwitch />
-        <span className="tb-sep" aria-hidden />
-        <span className="tb-title tb-set"><span className="project-icon project-icon--xs project-icon--set" aria-hidden>{setInitials(title)}</span><strong>{title}</strong></span>
-        <span className="tb-sep" aria-hidden />
-        <TopicMenu guard={guardLeave} />
-        <span className="tb-sep" aria-hidden />
-        <button type="button" className="tb-btn" onClick={() => void newQuestion()}><PlusIcon />Ny side</button>
         <span className="toolbar-spacer" />
-        <SaveStatus state={saveState} dirty={dirty} onRetry={() => { setSaveState({ kind: "idle" }); save().catch(() => {}); }} />
+        <SaveStatus state={saveState} onRetry={() => { setSaveState({ kind: "idle" }); save().catch(() => {}); }} />
         <button type="button" className="tb-btn" onClick={() => { save().catch(() => {}); }} disabled={!dirty || saveState.kind === "saving"}
           title="Gem dit arbejde (Ctrl+S)"><SaveIcon />Gem</button>
         <span className="tb-sep" aria-hidden />
-        <button type="button" className="tb-btn" onClick={openSearch}><SearchIcon />Søg overalt</button>
         <button type="button" className={`tb-btn tb-icon${tool ? " is-on" : ""}`} aria-pressed={!!tool} onClick={toggleTools}
           aria-label="Vis/skjul værktøjer (Alt+2)" title="Vis/skjul værktøjer (Alt+2)"><PanelIcon side="right" /></button>
       </MainToolbar>
@@ -527,12 +721,16 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
               onRenameQuestion={(n, t) => editQuestion(n, { title: t }).catch((e: Error) => setNotice(e.message))}
               onDeleteQuestion={(n) => deleteQuestion(n).catch((e: Error) => setNotice(e.message))}
               onRenameDraft={(id, t) => setWork((w) => ({ ...w, drafts: w.drafts.map((d) => (d.id === id ? { ...d, title: t } : d)) }))}
-              onDeleteDraft={deleteDraft} />
-            <StatusLegend />
+              onDeleteDraft={deleteDraft}
+              onDropFormula={(k, fkey) => { if (k) { pinFormula(k, fkey); openTab(k); } else formulaDraft(fkey); }} />
           </nav>
         ) : null}
 
-        <main className="editor" aria-label={active ? label(active) : "Editor"}>
+        <main className={`editor editor-split${splitOpen ? " editor-split--two" : ""}`} aria-label={active ? label(active) : "Editor"}
+          {...editorDrag} onDragEnd={() => setDropSide(null)}>
+          {dropSide ? <div className={`split-drop split-drop--${dropSide}`} aria-hidden /> : null}
+          <div className={`editor-pane${splitOpen && !rightFocus ? " editor-pane--focus" : ""}`}
+            onMouseDownCapture={() => setRightFocus(false)} onFocusCapture={() => setRightFocus(false)}>
           <TabBar tabs={shownTabs} active={active} label={label} isDirty={isDirtyTab} preview={preview}
             onMove={moveTab} onActivate={openTab} onClose={closeTab}
             lead={navOpen ? null : (
@@ -545,47 +743,22 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
               {notice}<button type="button" className="link-btn" onClick={() => setNotice(null)}>Luk</button>
             </p>
           ) : null}
-          {active === "pdf" ? (
-            <PdfView setId={setId} pages={initialSet.pages} questions={questions} snip={snip} jump={pdfJump}
-              onSnipMode={(on) => setSnip({ on, target: on ? snip.target : null })} nextN={nextN()}
-              onCut={async (page, box, n, qTitle) => {
-                if (snip.target) await recut(snip.target.n, page, box);
-                else await addQuestion({ n, title: qTitle, page, box });
-                setSnip({ on: false, target: null });
-              }}
-              onOpenQuestion={(n) => openTab(`q:${n}`)} />
-          ) : activeQ ? (
-            <QuestionPage key={activeQ.n} {...pageProps} q={activeQ} hasPdf={hasPdf}
-              prev={questions[questions.indexOf(activeQ) - 1]} next={questions[questions.indexOf(activeQ) + 1]}
-              index={questions.indexOf(activeQ)} total={questions.length}
-              blocks={pageOf(`q:${activeQ.n}`)} onBlocks={(b) => setPage(`q:${activeQ.n}`, b)}
-              answer={work.answers[String(activeQ.n)] ?? ""}
-              topics={pageTopics}
-              onTopics={(ids) => patch({ topics: { ...work.topics, [String(activeQ.n)]: ids } })}
-              onQuestion={(q) => setQuestions((qs) => qs.map((x) => (x.n === q.n ? q : x)))}
-              onAnswer={(a) => patch({ answers: { ...work.answers, [String(activeQ.n)]: a } })}
-              onShowInPdf={() => { if (activeQ.page) setPdfJump({ page: activeQ.page, t: Date.now() }); openTab("pdf"); }}
-              onRecut={() => { openTab("pdf"); if (activeQ.page) setPdfJump({ page: activeQ.page, t: Date.now() }); setSnip({ on: true, target: { n: activeQ.n } }); }}
-              onEdit={(c) => editQuestion(activeQ.n, c)}
-              onDelete={() => deleteQuestion(activeQ.n)}
-              onGo={(n) => openTab(`q:${n}`)} />
-          ) : activeDraft ? (
-            <DraftPage key={activeDraft.id} {...pageProps} draft={activeDraft} questions={questions}
-              topics={pageTopics} blocks={pageOf(`d:${activeDraft.id}`)} onBlocks={(b) => setPage(`d:${activeDraft.id}`, b)}
-              onChange={(d) => setWork((w) => ({ ...w, drafts: w.drafts.map((y) => (y.id === d.id ? d : y)) }))}
-              onDelete={() => deleteDraft(activeDraft.id)} />
-          ) : activeFormula?.formula ? (
-            <FormulaFocus key={active!} topicId={activeFormula.topic.id} formula={activeFormula.formula}
-              table={activeFormula.formula.table ? activeFormula.topic.tables?.[activeFormula.formula.table] : undefined} />
-          ) : (
-            <EmptyEditor hasPdf={hasPdf} onPdf={() => openTab("pdf")} onNew={() => void newQuestion()} />
-          )}
+          {renderPane(active, "left")}
+          </div>
+          {splitOpen ? (
+            <div className={`editor-pane${rightFocus ? " editor-pane--focus" : ""}`} aria-label="Højre side"
+              onMouseDownCapture={() => setRightFocus(true)} onFocusCapture={() => setRightFocus(true)}>
+              <SplitTabs tabs={splitTabs} current={splitKey} taken={active} label={label}
+                onPick={setSplitKey} onClose={() => { setSplitOpen(false); setRightFocus(false); }} />
+              {renderPane(splitKey, "right")}
+            </div>
+          ) : null}
         </main>
 
         {tool ? (
           <ToolWindow tool={tool} onClose={() => openTool(null)} topics={allTopics} pageTopics={pageTopics} target={target}
             free={free} setFree={setFree} solverPages={solverPages} onOpenPage={openTab} onOpenFormula={openTab}
-            searchFocus={searchFocus} />
+            searchFocus={searchFocus} prefill={pinnedRows(focusKey ? pageOf(focusKey) : [], allTopics)} />
         ) : null}
         <ToolStrip open={tool} onToggle={toggleTool} />
       </div>
@@ -597,6 +770,7 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
           questions: questions.length, answered, drafts: work.drafts.length,
           dirty, saving: saveState.kind === "saving", savedAt: saveState.at,
           save, rename: (t) => examsetsApi.rename(setId, t).then((x) => setTitle(x.title)),
+          discard: () => { workMemory.delete(setId); },
         }} />
       ) : null}
 
@@ -610,8 +784,8 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   );
 }
 
-function SaveStatus({ state, dirty, onRetry }: {
-  state: { kind: "idle" | "saving" | "saved" | "error"; at?: number; msg?: string }; dirty: boolean; onRetry: () => void;
+function SaveStatus({ state, onRetry }: {
+  state: { kind: "idle" | "saving" | "saved" | "error"; at?: number; msg?: string }; onRetry: () => void;
 }) {
   if (state.kind === "error")
     return (
@@ -619,12 +793,7 @@ function SaveStatus({ state, dirty, onRetry }: {
         Kunne ikke gemme – <button type="button" className="link-btn" onClick={onRetry}>prøv igen</button>
       </span>
     );
-  if (state.kind === "saving") return <span className="save-status" aria-live="polite">Gemmer …</span>;
-  if (dirty) return <span className="save-status save-status--dirty" aria-live="polite">Ikke gemt</span>;
-  if (state.at) {
-    const t = new Date(state.at * 1000);
-    return <span className="save-status" aria-live="polite">Gemt {t.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" })}</span>;
-  }
+  // only a failed save is shown; "Gem" in the bar shows whether there is something to save
   return null;
 }
 
@@ -632,15 +801,6 @@ function SaveStatus({ state, dirty, onRetry }: {
 
 function LocalFooter() {
   return <div className="tw-footer"><LockIcon />Gemmes kun på denne computer</div>;
-}
-
-function StatusLegend() {
-  return (
-    <div className="tree-legend" aria-label="Forklaring">
-      <span><span className="q-status q-status--new" />ikke besvaret</span>
-      <span><span className="q-status q-status--done" />besvaret</span>
-    </div>
-  );
 }
 
 /** Ring = not answered; filled = answered, with the chosen letter. */
@@ -671,8 +831,22 @@ function SetTree(props: {
   hasPdf: boolean; pdfLabel: string; pdfPages: number; isDirty: (k: Key) => boolean;
   onRecut: (n: number) => void; onRenameQuestion: (n: number, title: string) => void; onDeleteQuestion: (n: number) => void;
   onRenameDraft: (id: string, title: string) => void; onDeleteDraft: (id: string) => void;
+  onDropFormula: (page: Key | null, fkey: string) => void; // a dragged formula: onto a page, or (null) a new draft
 }) {
   const { questions, work, sel, setSel, onOpen, onNewQuestion, onSnip, onNewDraft, hasPdf, pdfLabel, pdfPages, isDirty } = props;
+  const [dropOn, setDropOn] = useState<Key | null>(null);
+  const isFormulaDrag = (e: React.DragEvent) => e.dataTransfer.types.includes(FORMULA_MIME);
+  const formulaDrop = (k: Key | null) => ({
+    onDragOver: (e: React.DragEvent) => { if (!isFormulaDrag(e)) return; e.preventDefault(); e.stopPropagation(); setDropOn(k ?? "new"); },
+    onDragLeave: (e: React.DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropOn(null); },
+    onDrop: (e: React.DragEvent) => {
+      if (!isFormulaDrag(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDropOn(null);
+      props.onDropFormula(k, e.dataTransfer.getData(FORMULA_MIME));
+    },
+  });
   const ref = useRef<HTMLDivElement>(null);
   const [collapsed, toggle] = useCollapsed();
   const [menu, setMenu] = useState<{ k: Key; x: number; y: number } | null>(null);
@@ -767,7 +941,8 @@ function SetTree(props: {
 
   const row = (k: Key, icon: ReactNode, name: ReactNode, extra?: ReactNode) => (
     <div key={k} id={domId(k)} role="option" aria-selected={k === sel} data-key={k}
-      className={`tree-row tree-row--q${k === sel ? " tree-row--selected" : ""}${menu?.k === k ? " tree-row--menu" : ""}`}
+      className={`tree-row tree-row--q${k === sel ? " tree-row--selected" : ""}${menu?.k === k ? " tree-row--menu" : ""}${dropOn === k ? " tree-row--drop" : ""}`}
+      {...(k === "pdf" ? {} : formulaDrop(k))}
       onClick={() => onOpen(k)}
       onContextMenu={(e) => { e.preventDefault(); openMenu(k, e.currentTarget, { x: e.clientX, y: e.clientY }); }}>
       {icon}
@@ -794,7 +969,8 @@ function SetTree(props: {
   );
   const group = (g: TreeGroup, label: string, count: number | null, buttons: ReactNode, rows: ReactNode, summary?: string) => (
     <div className={`tree-group${collapsed.has(g) ? " is-collapsed" : ""}`} role="group" aria-label={label}>
-      <div className="tree-group-label">
+      <div className={`tree-group-label${g === "d" && dropOn === "new" ? " tree-row--drop" : ""}`}
+        {...(g === "d" ? formulaDrop(null) : {})} title={g === "d" ? "Slip en formel her for at lave en kladde med den" : undefined}>
         <button type="button" className="tree-group-toggle" aria-expanded={!collapsed.has(g)} onClick={() => toggle(g)}>
           <svg className="tree-chevron" viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {label}{count !== null ? <span className="tree-group-count">{count}</span> : null}
@@ -855,12 +1031,11 @@ function SetTree(props: {
 function TabBar(props: {
   tabs: Key[]; active: Key | null; label: (k: Key) => string; isDirty: (k: Key) => boolean;
   onActivate: (k: Key) => void; onClose: (k: Key) => void;
-  onRenumber: (n: number, to: number) => Promise<void>; lead?: ReactNode;
+  onRenumber: (n: number, to: number) => Promise<void>; lead?: ReactNode; trail?: ReactNode;
   preview: Key | null; onMove: (k: Key, before: Key | null) => void;
 }) {
-  const { tabs, active, label, isDirty, onActivate, onClose, onRenumber, lead, preview, onMove } = props;
+  const { tabs, active, label, isDirty, onActivate, onClose, onRenumber, lead, trail, preview, onMove } = props;
   const [dragOver, setDragOver] = useState<Key | "end" | null>(null);
-  const TAB_MIME = "application/x-physix-tab";
   const isTabDrag = (e: React.DragEvent) => e.dataTransfer.types.includes(TAB_MIME);
   const ref = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<Key | null>(null);
@@ -913,7 +1088,11 @@ function TabBar(props: {
               title={k === preview ? `${label(k)} – midlertidig: dobbeltklik eller træk fanen for at beholde den` : label(k)}
               className={`tab tab--closable${on ? " tab--active" : ""}${dirty ? " tab--dirty" : ""}${k === preview ? " tab--preview" : ""}${dragOver === k ? " tab--drop" : ""}`}
               draggable={editing !== k}
-              onDragStart={(e) => { e.dataTransfer.setData(TAB_MIME, k); e.dataTransfer.effectAllowed = "move"; }}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(TAB_MIME, k);
+                if (k.startsWith("f:")) e.dataTransfer.setData(FORMULA_MIME, k.slice(2)); // drop on a page in the list
+                e.dataTransfer.effectAllowed = "copyMove";
+              }}
               onDragEnd={(e) => {
                 setDragOver(null);
                 // dragging the temporary tab keeps it, also when it is let go outside the tab bar
@@ -962,13 +1141,87 @@ function TabBar(props: {
         })}
       </div>
       {renameError ? <span className="tab-error" role="alert">{renameError}</span> : null}
+      {trail}
     </div>
   );
 }
 
+/** The right pane's tabs: the same open tabs, but it shows its own. The left pane's tab is greyed out. ←/→ move;
+ * drag a tab to the left half of the editor to open it there. */
+function SplitTabs({ tabs, current, taken, label, onPick, onClose }: {
+  tabs: Key[]; current: Key | null; taken: Key | null; label: (k: Key) => string;
+  onPick: (k: Key) => void; onClose: () => void;
+}) {
+  const free = tabs.filter((k) => k !== taken);
+  const onKey = (e: KeyboardEvent) => {
+    const i = current ? free.indexOf(current) : -1;
+    if (e.key === "ArrowRight" && free.length) onPick(free[(i + 1) % free.length]);
+    else if (e.key === "ArrowLeft" && free.length) onPick(free[(i - 1 + free.length) % free.length]);
+    else return;
+    e.preventDefault();
+  };
+  return (
+    <div className="tabs tabs--exam">
+      <div className="tab-strip" role="tablist" aria-label="Faner i højre side" onKeyDown={onKey}>
+        {tabs.map((k) => {
+          const on = k === current;
+          const off = k === taken;
+          return (
+            <div key={k} role="tab" aria-selected={on} aria-disabled={off} tabIndex={on ? 0 : -1}
+              title={off ? `${label(k)} – vises til venstre` : label(k)}
+              className={`tab${on ? " tab--active" : ""}${off ? " tab--taken" : ""}`}
+              draggable={!off}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(TAB_MIME, k);
+                if (k.startsWith("f:")) e.dataTransfer.setData(FORMULA_MIME, k.slice(2)); // drop on a page in the list
+                e.dataTransfer.effectAllowed = "copyMove";
+              }}
+              onClick={() => { if (!off) onPick(k); }}>
+              {k === "pdf" ? <PdfIcon /> : k.startsWith("f:") ? <span className="node-icon" aria-hidden>f</span> : <DocIcon draft={k.startsWith("d:")} />}
+              <span className="tab-label">{label(k)}</span>
+            </div>
+          );
+        })}
+      </div>
+      <button type="button" className="icon-btn tab-lead" aria-label="Luk højre side (Ctrl+\\)" title="Luk højre side (Ctrl+\\)"
+        onClick={onClose}><CloseIcon /></button>
+    </div>
+  );
+}
+
+/** Dragging a tab carries its key under this type (tab bar, right pane, editor drop zones). */
+const TAB_MIME = "application/x-physix-tab";
+
 // ------------------------------------------------------------------------------- the PDF and the scissors
 
 type Drag = { page: number; x0: number; y0: number; x1: number; y1: number };
+
+/**
+ * Where you were in each set's PDF: the page at the top, how far into it, and the zoom. The PDF tab is
+ * unmounted when you switch tab, so this brings you back to the same place (also after a restart).
+ * `jumpT` remembers the last "Vis i PDF" jump already done, so coming back does not jump again.
+ */
+type PdfSpot = { page: number; frac: number; zoom: number; jumpT?: number };
+const pdfSpots = new Map<string, PdfSpot>();
+const spotKey = (setId: string) => `physix.pdf.${setId}`;
+function readSpot(setId: string): PdfSpot | undefined {
+  const mem = pdfSpots.get(setId);
+  if (mem) return mem;
+  try {
+    const raw = localStorage.getItem(spotKey(setId));
+    return raw ? (JSON.parse(raw) as PdfSpot) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+let spotTimer: number | undefined;
+function writeSpot(setId: string, spot: PdfSpot) {
+  pdfSpots.set(setId, spot);
+  window.clearTimeout(spotTimer);
+  spotTimer = window.setTimeout(() => {
+    try { localStorage.setItem(spotKey(setId), JSON.stringify(spot)); } catch { /* kept for this visit only */ }
+  }, 300);
+}
 
 function PdfView(props: {
   setId: string; pages: number; questions: ExamQuestion[]; snip: { on: boolean; target: SnipTarget };
@@ -977,15 +1230,76 @@ function PdfView(props: {
   onOpenQuestion: (n: number) => void;
 }) {
   const { setId, pages, questions, snip, jump, nextN, onSnipMode, onCut, onOpenQuestion } = props;
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState(() => readSpot(setId)?.zoom ?? 100);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [pending, setPending] = useState<Drag | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  useEffect(() => {
-    if (jump) pageRefs.current[jump.page - 1]?.scrollIntoView({ block: "start" });
+  const pageTop = (el: HTMLElement) => {
+    const box = scroller.current!;
+    return el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+  };
+  /** Scroll so that `frac` of page `page` is at the top. */
+  const scrollToSpot = (page: number, frac: number) => {
+    const el = pageRefs.current[page - 1];
+    if (el && scroller.current) scroller.current.scrollTop = pageTop(el) + frac * el.offsetHeight;
+  };
+  // back on the PDF: the place you left it, unless a new "Vis i PDF" jump is waiting
+  useLayoutEffect(() => {
+    const spot = readSpot(setId);
+    if (jump && jump.t !== spot?.jumpT) {
+      pageRefs.current[jump.page - 1]?.scrollIntoView({ block: "start" });
+      writeSpot(setId, { page: jump.page, frac: 0, zoom, jumpT: jump.t });
+    } else if (spot) {
+      scrollToSpot(spot.page, spot.frac);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump]);
+  // zooming keeps the same place in view
+  const firstZoom = useRef(true);
+  useLayoutEffect(() => {
+    if (firstZoom.current) { firstZoom.current = false; return; }
+    const spot = readSpot(setId);
+    if (spot) { scrollToSpot(spot.page, spot.frac); writeSpot(setId, { ...spot, zoom }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoom]);
+  // Ctrl + / Ctrl − / Ctrl 0 and Ctrl + wheel zoom the PDF (not the whole window)
+  const zoomBy = (d: number) => setZoom((z) => Math.min(200, Math.max(50, z + d)));
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") zoomBy(10);
+      else if (e.key === "-" || e.code === "NumpadSubtract") zoomBy(-10);
+      else if (e.key === "0" || e.code === "Numpad0") setZoom(100);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 10 : -10);
+    };
+    box.addEventListener("wheel", onWheel, { passive: false });
+    return () => box.removeEventListener("wheel", onWheel);
+  }, []);
+  const onScroll = () => {
+    const box = scroller.current;
+    if (!box) return;
+    const els = pageRefs.current.slice(0, pages);
+    let i = els.findIndex((el) => el && pageTop(el) + el.offsetHeight > box.scrollTop + 1);
+    if (i < 0) i = Math.max(0, els.length - 1);
+    const el = els[i];
+    if (!el) return;
+    const frac = Math.max(0, (box.scrollTop - pageTop(el)) / (el.offsetHeight || 1));
+    writeSpot(setId, { page: i + 1, frac, zoom, jumpT: readSpot(setId)?.jumpT });
+  };
   useEffect(() => {
     if (!snip.on) { setDrag(null); setPending(null); }
   }, [snip.on]);
@@ -1011,12 +1325,12 @@ function PdfView(props: {
         </button>
         {snip.on ? <span className="muted small">Træk en ramme om opgaven</span> : null}
         <span className="spacer" />
-        <button type="button" className="icon-btn" aria-label="Zoom ud" onClick={() => setZoom((z) => Math.max(50, z - 10))}>−</button>
+        <button type="button" className="icon-btn" aria-label="Zoom ud (Ctrl −)" title="Zoom ud (Ctrl −)" onClick={() => zoomBy(-10)}>−</button>
         <span className="mono small" aria-live="polite">{zoom} %</span>
-        <button type="button" className="icon-btn" aria-label="Zoom ind" onClick={() => setZoom((z) => Math.min(200, z + 10))}>+</button>
+        <button type="button" className="icon-btn" aria-label="Zoom ind (Ctrl +)" title="Zoom ind (Ctrl +)" onClick={() => zoomBy(10)}>+</button>
         <span className="muted small">{pages} sider</span>
       </div>
-      <div className={`pdf-pages${snip.on ? " pdf-pages--snip" : ""}`} ref={scroller}>
+      <div className={`pdf-pages${snip.on ? " pdf-pages--snip" : ""}`} ref={scroller} onScroll={onScroll}>
         {Array.from({ length: pages }, (_, i) => i + 1).map((p) => {
           const frames = questions.filter((q) => q.page === p && q.box);
           const live = drag?.page === p ? drag : pending?.page === p ? pending : null;
@@ -1128,7 +1442,7 @@ function CutPopover({ drag, recutN, nextN, onSave, onCancel }: {
 
 type PageCommon = {
   setId: string; allTopics: Topic[]; formulas: boolean; apiRef: MutableRefObject<PageApi | null>;
-  onFormula: () => void; onOpenInPanel: (b: Block) => void;
+  onFormula: () => void; onOpenInPanel: (b: Block) => void; onOpenTab: (k: Key) => void;
   blocks: Block[]; onBlocks: (b: Block[]) => void; topics: Topic[];
 };
 
@@ -1189,9 +1503,11 @@ function QuestionPage(props: PageCommon & {
   onShowInPdf: () => void; onRecut: () => void; onEdit: (c: { n?: number; title?: string }) => Promise<void>;
   onDelete: () => Promise<void>; onGo: (n: number) => void;
 }) {
-  const { setId, q, prev, next, answer, hasPdf, allTopics, topics, blocks, onBlocks } = props;
+  const { setId, q, answer, hasPdf, allTopics, topics, blocks, onBlocks } = props;
   const [imgError, setImgError] = useState<string | null>(null);
   const [title, setTitle] = useState(q.title);
+  const [num, setNum] = useState(String(q.n));
+  useEffect(() => setNum(String(q.n)), [q.n]);
   const [editError, setEditError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -1215,6 +1531,17 @@ function QuestionPage(props: PageCommon & {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const commitNum = () => {
+    const to = Number(num.trim());
+    if (to === q.n) return setEditError(null);
+    if (!Number.isInteger(to) || to < 1 || to > 999) {
+      setEditError("Skriv et helt tal mellem 1 og 999.");
+      setNum(String(q.n));
+      return;
+    }
+    setEditError(null);
+    props.onEdit({ n: to }).catch((e: Error) => { setEditError(e.message); setNum(String(q.n)); });
+  };
   const commitTitle = () => {
     if (title.trim() !== q.title) props.onEdit({ title }).catch((e: Error) => setEditError(e.message));
   };
@@ -1229,12 +1556,23 @@ function QuestionPage(props: PageCommon & {
       <div className="page-scroll">
         <article className="page" aria-label={`Opgave ${q.n}`}>
           <header className="page-head">
+            <label className="page-kicker">Nr.
+              <input className="page-num" aria-label="Opgavenummer" inputMode="numeric" value={num}
+                onChange={(e) => setNum(e.target.value)} onBlur={commitNum}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                  if (e.key === "Escape") { setNum(String(q.n)); setEditError(null); }
+                }} />
+            </label>
             <input className="page-title" aria-label="Titel" placeholder={`Opgave ${q.n}`} value={title}
               onChange={(e) => setTitle(e.target.value)} onBlur={commitTitle}
               onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
             <PageMenu items={menu} />
           </header>
           <TopicChips all={allTopics} picked={topics} onChange={props.onTopics} />
+          <FormulaPins pins={blocks.filter(isPin)} topics={allTopics} onOpen={props.onOpenTab}
+            onChange={(pins) => onBlocks([...pins, ...blocks.filter((b) => !isPin(b))])} />
           {editError ? <p className="cut-pop-error" role="alert">{editError}</p> : null}
           {confirmDelete ? (
             <div className="page-confirm" role="alert">
@@ -1256,7 +1594,8 @@ function QuestionPage(props: PageCommon & {
             </figure>
           ) : null}
 
-          <PageEditor blocks={blocks} onChange={onBlocks} pageLabel={`Opgave ${q.n}`}
+          <PageEditor blocks={blocks.filter((b) => !isPin(b))} onChange={(b) => onBlocks([...blocks.filter(isPin), ...b])}
+            prefill={pinnedRows(blocks, allTopics)} pageLabel={`Opgave ${q.n}`}
             topics={topics.length ? topics : allTopics} resolveImage={resolveImage} onImage={uploadImage}
             apiRef={props.apiRef} onFormula={props.onFormula} onOpenInPanel={props.onOpenInPanel}
             placeholder="Skriv spørgsmålet her … Tryk / for at indsætte et værktøj" />
@@ -1267,15 +1606,6 @@ function QuestionPage(props: PageCommon & {
 
       <div className="answer-bar">
         <AnswerLine n={q.n} answer={answer} onAnswer={props.onAnswer} />
-        <span className="spacer" />
-        <nav className="answer-bar-nav" aria-label="Opgaver">
-          <button type="button" className="btn" disabled={!prev} onClick={() => prev && props.onGo(prev.n)}>
-            ‹ {prev ? `Opgave ${prev.n}` : "Første opgave"}
-          </button>
-          <button type="button" className="btn btn--primary" disabled={!next} onClick={() => next && props.onGo(next.n)}>
-            {next ? `Opgave ${next.n}` : "Sidste opgave"} ›
-          </button>
-        </nav>
       </div>
     </div>
   );
@@ -1345,14 +1675,15 @@ function DraftPage(props: PageCommon & {
       <div className="page-scroll">
         <article className="page" aria-label={draft.title || "Kladde"}>
           <header className="page-head">
-            <span className="page-kicker">Kladde</span>
-            <label className="sr-only" htmlFor={`title-${draft.id}`}>Titel</label>
-            <input id={`title-${draft.id}`} className="page-title" value={draft.title} placeholder="Uden titel"
-              onChange={(e) => onChange({ ...draft, title: e.target.value })} />
+            <input className="page-title" aria-label="Titel" placeholder="Kladde" value={draft.title}
+              onChange={(e) => onChange({ ...draft, title: e.target.value })}
+              onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
             <QuestionPicker questions={questions} label="Knyt til opgave" current={draft.question ?? null}
               onPick={(n) => onChange({ ...draft, question: n })} />
             <PageMenu items={[{ label: "Slet kladde …", onClick: () => setConfirm(true), danger: true }]} />
           </header>
+          <FormulaPins pins={blocks.filter(isPin)} topics={allTopics} onOpen={props.onOpenTab}
+            onChange={(pins) => onBlocks([...pins, ...blocks.filter((b) => !isPin(b))])} />
           {confirm ? (
             <div className="page-confirm" role="alert">
               <span className="small">Slet kladden „{draft.title || "Kladde"}“ og alt på den?</span>
@@ -1360,7 +1691,8 @@ function DraftPage(props: PageCommon & {
               <button type="button" className="btn btn--small btn--danger" onClick={props.onDelete}>Slet kladde</button>
             </div>
           ) : null}
-          <PageEditor blocks={blocks} onChange={onBlocks} pageLabel={draft.title || "kladden"}
+          <PageEditor blocks={blocks.filter((b) => !isPin(b))} onChange={(b) => onBlocks([...blocks.filter(isPin), ...b])}
+            prefill={pinnedRows(blocks, allTopics)} pageLabel={draft.title || "kladden"}
             topics={topics.length ? topics : allTopics} resolveImage={resolveImage} onImage={uploadImage}
             apiRef={props.apiRef} onFormula={props.onFormula} onOpenInPanel={props.onOpenInPanel}
             placeholder="Skriv noter og udregninger … Tryk / for at indsætte et værktøj" />
@@ -1512,12 +1844,12 @@ function Svg({ children }: { children: ReactNode }) {
   );
 }
 
-function SearchIcon() {
-  return <Svg><circle cx="7" cy="7" r="4" /><path d="M10 10l3 3" /></Svg>;
-}
-
 function SaveIcon() {
   return <Svg><path d="M3 3h8l2 2v8H3z" /><path d="M5.5 3v3h4V3M5.5 13V9.5h5V13" /></Svg>;
+}
+
+function HomeIcon() {
+  return <Svg><path d="M2.5 7.5L8 3l5.5 4.5V13h-11z" /><path d="M6.5 13V9.5h3V13" /></Svg>;
 }
 
 /** A panel toggle: a window with its left or right part marked. */

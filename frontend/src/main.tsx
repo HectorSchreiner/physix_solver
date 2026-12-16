@@ -28,7 +28,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <Route path="/emne/:id/opgave/:exercise" element={<TopicPage />} />
           <Route path="/saet/:id" element={<ExamSetPage />} />
           <Route path="/vaerktoejer" element={<ToolsPage />} />
-          <Route path="/vaerktoejer/:tool" element={<ToolsPage />} />
+          <Route path="/vaerktoejer/:topic" element={<ToolsPage />} />
+          <Route path="/vaerktoejer/:topic/:tool" element={<ToolsPage />} />
           <Route path="/category/:id" element={<CategoryPage />} />
           <Route path="/solvers" element={<SolversPage />} />
           <Route path="/solver/:id" element={<SolverPage />} />

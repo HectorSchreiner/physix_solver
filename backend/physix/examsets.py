@@ -90,12 +90,13 @@ def _empty_work(now: float) -> dict:
             "opened": [], "tabs": [], "active": None, "opened_at": now, "saved_at": None}
 
 
-BLOCK_KINDS = {"text", "solver", "convert"}
+BLOCK_KINDS = {"text", "solver", "convert", "formula"}
 MAX_BLOCKS = 200
 
 
 def _blocks(v) -> list[dict]:
-    """A page's blocks, cleaned: text (markdown), solver (a task-solver session) or convert (a unit conversion)."""
+    """A page's blocks, cleaned: text (markdown), solver (a task-solver session), convert (a unit conversion)
+    or formula (a pinned formula with values)."""
     if not isinstance(v, list):
         return []
     out: list[dict] = []
@@ -107,6 +108,11 @@ def _blocks(v) -> list[dict]:
             block["text"] = str(b.get("text", ""))
         elif b["kind"] == "solver":
             block["session"] = b.get("session") if isinstance(b.get("session"), dict) else {"rows": [], "target": ""}
+        elif b["kind"] == "formula":  # a formula pinned at the top, with the values typed for its symbols
+            vals = b.get("values") if isinstance(b.get("values"), dict) else {}
+            block["topic"] = str(b.get("topic", ""))[:40]
+            block["formula"] = str(b.get("formula", ""))[:80]
+            block["values"] = {str(k)[:40]: str(v)[:80] for k, v in list(vals.items())[:30]}
         else:
             c = b.get("conv") if isinstance(b.get("conv"), dict) else {}
             block["conv"] = {k: str(c.get(k, ""))[:80] for k in ("q", "from", "to")}

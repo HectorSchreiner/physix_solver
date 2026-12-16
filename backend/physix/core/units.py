@@ -42,7 +42,7 @@ _REPLACEMENTS = [
     ("·", "*"), ("⋅", "*"), ("×", "*"), ("−", "-"), ("–", "-"),
     ("²", "^2"), ("³", "^3"), ("⁴", "^4"), ("⁻¹", "^-1"), ("⁻²", "^-2"),
     ("℃", "degC"), ("°C", "degC"), ("° C", "degC"), ("℉", "degF"), ("°F", "degF"), ("°", "deg"),
-    ("Ω", "ohm"), ("µ", "u"), ("μ", "u"),
+    ("Ωm", "ohm*m"), ("Ω", "ohm"), ("µ", "u"), ("μ", "u"),
 ]
 
 
@@ -50,6 +50,10 @@ def _normalize(text: str) -> str:
     s = str(text).strip()
     for a, b in _REPLACEMENTS:
         s = s.replace(a, b)
+    # astronomy: AU is the astronomical unit here, not pint's absorbance unit; Danish time and angle words
+    for word, unit in (("AU", "au"), ("døgn", "day"), ("dage", "day"), ("dag", "day"), ("år", "year"),
+                       ("timer", "hour"), ("time", "hour"), ("grader", "deg"), ("grad", "deg")):
+        s = re.sub(rf"(?<![A-Za-zæøåÆØÅ]){word}(?![A-Za-zæøåÆØÅ])", unit, s)
     s = re.sub(r"(\d),(\d)", r"\1.\2", s)                          # Danish decimal comma
     s = re.sub(r"(\d)\s*\*\s*10\s*\^\s*([+-]?\d+)", r"\1e\2", s)   # 1.07*10^24 -> 1.07e24
     # forgiving unit spelling, as students write it

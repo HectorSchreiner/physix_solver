@@ -2,6 +2,7 @@ import { KeyboardEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useS
 import { useNavigate } from "react-router-dom";
 import { ExamSetSummary, examsetsApi } from "../api";
 import { LockIcon, setInitials, useExamOpener } from "./ExamOpen";
+import { lastPlace } from "./ViewSwitch";
 
 /*
  * The File menu, as in Word: a full-window view with a rail (Start, Ny, Åbn | Info, Gem, Omdøb, Luk)
@@ -16,6 +17,8 @@ export type CurrentSet = {
   questions: number; answered: number; drafts: number;
   dirty: boolean; saving: boolean; savedAt?: number;
   save: () => Promise<void>; rename: (title: string) => Promise<void>;
+  /** forget the unsaved changes kept in memory ("Gem ikke") */
+  discard: () => void;
 };
 
 // ------------------------------------------------------------------------------------------- helpers
@@ -241,9 +244,10 @@ export function ExamStart({ onShowAll }: { onShowAll: () => void }) {
 
 // -------------------------------------------------------------------------------------- the File menu
 
-/** The start page ("/"): the File menu's Start as a page of its own, as Word opens. */
+/** The start page ("/"): the File menu's Start, as Word opens. Tilbage / Esc goes into the app. */
 export function StartPage() {
-  return <FileMenu view="start" page onClose={() => {}} />;
+  const nav = useNavigate();
+  return <FileMenu view="start" page onClose={() => nav(lastPlace())} />;
 }
 
 export function FileMenu({ view: initialView, current, onClose, page = false }: {
@@ -280,7 +284,7 @@ export function FileMenu({ view: initialView, current, onClose, page = false }: 
       title: `Gem ændringerne i «${current.title}»?`,
       text: "Du har ændringer, der ikke er gemt. Gemmer du ikke, går de tabt.",
       ok: "Gem", run: () => { current.save().then(go).catch(() => {}); },
-      extra: { label: "Gem ikke", run: go },
+      extra: { label: "Gem ikke", run: () => { current.discard(); go(); } },
     });
   }, [current]);
 
@@ -317,14 +321,12 @@ export function FileMenu({ view: initialView, current, onClose, page = false }: 
   }
 
   return (
-    <div className={`fm${page ? " fm--page" : ""}`} ref={root} role={page ? undefined : "dialog"} aria-modal={page ? undefined : true}
-      aria-label="Fil" onKeyDown={(e) => { if (e.key === "Escape" && !ask && !page) { e.preventDefault(); onClose(); } }}>
+    <div className="fm" ref={root} role="dialog" aria-modal aria-label="Fil"
+      onKeyDown={(e) => { if (e.key === "Escape" && !ask) { e.preventDefault(); onClose(); } }}>
       <nav className="fm-rail" aria-label="Fil" onKeyDown={onRailKey}>
-        {page ? <div className="fm-rail-top" /> : (
-          <button type="button" className="fm-rail-back" onClick={onClose}>
-            <BackIcon />Tilbage<kbd>Esc</kbd>
-          </button>
-        )}
+        <button type="button" className="fm-rail-back" onClick={onClose}>
+          <BackIcon />Tilbage<kbd>Esc</kbd>
+        </button>
         {items.map((it) => it.id === "sep" ? <div key="sep" className="fm-rail-sep" /> : (
           <button key={it.id} type="button" className="fm-rail-item" disabled={it.disabled}
             aria-current={view === it.id ? "page" : undefined} onClick={it.run}>

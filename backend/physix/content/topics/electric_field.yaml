@@ -1,0 +1,473 @@
+# Emne 6: Elektriske ladninger og felter – Coulombs lov, superposition, felter fra punktladninger,
+# en uendelig linje og en uendelig plan, og ladede partikler i et konstant felt.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Fortegn: ladninger har fortegn. Coulomb-kraften F_e er positiv ved frastødning og negativ ved
+# tiltrækning. Felt og kraft i et felt (E, F = qE) er komponenter langs en valgt retning: negativ
+# betyder modsat retning. Afbøjningen y mellem plader er en størrelse (bruger |q|).
+
+id: electric_field
+order: 6
+title: Elektriske ladninger og felter
+summary: >-
+  Coulombs lov mellem punktladninger, det elektriske felt fra punktladninger, en ladet linje og en
+  ladet plan, og hvordan ladede partikler accelereres og afbøjes i et konstant felt.
+
+quantities:
+  - {id: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', const: '8.99e9'}
+  - {id: eps0, sym: '\varepsilon_0', label: Vakuumpermittiviteten, unit: 'C²/(N·m²)', const: '8.854e-12'}
+  - {id: e_ch, sym: 'e', label: Elementarladningen, unit: C, const: '1.602e-19'}
+  - id: q1
+    sym: 'q_1'
+    label: Den første ladning
+    unit: C
+    common: [{label: proton (+e), value: '1.602e-19 C'}, {label: elektron (−e), value: '-1.602e-19 C'}]
+    range: [-1, 1]
+  - id: q2
+    sym: 'q_2'
+    label: Den anden ladning
+    unit: C
+    common: [{label: proton (+e), value: '1.602e-19 C'}, {label: elektron (−e), value: '-1.602e-19 C'}]
+    range: [-1, 1]
+  - {id: r, sym: 'r', label: Afstand mellem ladningerne, unit: m, range: [1.0e-18, 1.0e+6]}
+  - {id: F_e, sym: 'F', label: 'Coulomb-kraft (positiv: frastødning, negativ: tiltrækning)', unit: N}
+  - {id: Q_ch, sym: 'Q', label: Ladningen der skaber feltet, unit: C, range: [-1, 1]}
+  - {id: r_P, sym: 'r', label: Afstand fra ladningen til punktet, unit: m, range: [1.0e-18, 1.0e+6]}
+  - {id: E_field, sym: 'E', label: 'Elektrisk felt (negativ: modsat retning)', unit: N/C, range: [-1.0e+12, 1.0e+12]}
+  - id: q_t
+    sym: 'q'
+    label: Ladningen der påvirkes af feltet
+    unit: C
+    common: [{label: elektron (−e), value: '-1.602e-19 C'}, {label: proton (+e), value: '1.602e-19 C'}, {label: 'alfapartikel (+2e)', value: '3.204e-19 C'}]
+    range: [-1, 1]
+  - {id: F_E, sym: 'F', label: 'Kraft fra feltet (negativ: modsat feltet)', unit: N}
+  - {id: lambda_ch, sym: '\lambda', label: Ladning pr. længde (linjeladningstæthed), unit: C/m, material: true, range: [-1, 1]}
+  - {id: sigma_ch, sym: '\sigma', label: Ladning pr. areal på én enkelt ladet plan, unit: 'C/m²', material: true, range: [-1, 1]}
+  - {id: sigma_pl, sym: '\sigma', label: Ladning pr. areal på hver af to modsat ladede plader, unit: 'C/m²', material: true, range: [-1, 1]}
+  - {id: q_N, sym: 'q', label: 'Ladning på et legeme (til antal elektroner)', unit: C, range: [-1, 1]}
+  - {id: z, sym: 'z', label: Afstand fra linjen, unit: m, range: [1.0e-12, 1.0e+6]}
+  - id: m
+    sym: 'm'
+    label: Partiklens masse
+    unit: kg
+    common: [{label: elektron, value: '9.109e-31 kg'}, {label: proton, value: '1.673e-27 kg'}, {label: alfapartikel, value: '6.645e-27 kg'}]
+    range: [1.0e-31, 1.0e+3]
+  - {id: a, sym: 'a', label: 'Acceleration (negativ: modsat feltet)', unit: 'm/s²'}
+  - {id: v0, sym: 'v_0', label: Fart ind mellem pladerne (vinkelret på feltet), unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: L_p, sym: 'L', label: Pladernes længde (i bevægelsesretningen), unit: m, range: [1.0e-6, 100]}
+  - {id: t, sym: 't', label: Tid mellem pladerne, unit: s, magnitude: true}
+  - {id: y_defl, sym: 'y', label: Afbøjning på tværs af bevægelsen, unit: m, magnitude: true}
+  - {id: N_e, sym: 'N', label: Antal elementarladninger (elektroner), unit: '', range: [-1.0e+25, 1.0e+25]}
+
+rules:
+  - if_given: [q1, q2]
+    text: >-
+      Coulomb-kraften har fortegn: positiv er frastødning (ens ladninger), negativ er tiltrækning.
+      Svarmulighederne giver som regel kun størrelsen.
+  - if_given: [sigma_ch]
+    unless_given: [sigma_pl]
+    text: >-
+      Én ladet plan giver $E = \sigma/(2\varepsilon_0)$. Mellem to modsat ladede plader (en
+      pladekondensator) lægges de to felter sammen: $E = \sigma/\varepsilon_0$.
+  - if_given: [r]
+    unless_given: [q1, q2]
+    text: >-
+      $r$ er afstanden mellem to ladninger i Coulombs lov. Til feltet i et punkt bruges afstanden
+      fra ladningen til punktet – vælg den i stedet.
+
+groups:
+  - id: coulomb
+    title: Ladning og Coulombs lov
+  - id: felt
+    title: Det elektriske felt
+  - id: fordelinger
+    title: Linje og plan
+  - id: bevaegelse
+    title: Ladninger i et konstant felt
+
+tables:
+  constants:
+    title: Konstanter
+    columns: [Størrelse, Værdi]
+    rows:
+      - ['Coulombs konstant k = 1/(4πε₀)', '8,99·10⁹ N·m²/C²']
+      - ['Vakuumpermittiviteten ε₀', '8,854·10⁻¹² C²/(N·m²)']
+      - ['Elementarladningen e', '1,602·10⁻¹⁹ C']
+      - ['Enheder', '1 N/C = 1 V/m; 1 µC = 10⁻⁶ C; 1 nC = 10⁻⁹ C']
+  particles:
+    title: Partikler
+    columns: [Partikel, Ladning, Masse]
+    rows:
+      - [Elektron, '−e = −1,602·10⁻¹⁹ C', '9,109·10⁻³¹ kg']
+      - [Proton, '+e = +1,602·10⁻¹⁹ C', '1,673·10⁻²⁷ kg']
+      - [Neutron, '0', '1,675·10⁻²⁷ kg']
+      - [Alfapartikel (He-kerne), '+2e = 3,204·10⁻¹⁹ C', '6,645·10⁻²⁷ kg']
+
+formulas:
+  # ------------------------------------------------------------------ Coulomb
+  - id: coulomb
+    group: coulomb
+    name: Coulombs lov
+    latex: 'F = k\dfrac{q_1q_2}{r^2} = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q_1q_2}{r^2}'
+    calc:
+      equation: 'F = k*q_1*q_2/r**2'
+      vars:
+        - {name: F, q: F_e, sym: 'F', label: Kraft mellem ladningerne, unit: N}
+        - {name: k, q: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', default: '8.99e9'}
+        - {name: q_1, q: q1, sym: 'q_1', label: Den første ladning, unit: C, default: '2.0 µC'}
+        - {name: q_2, q: q2, sym: 'q_2', label: Den anden ladning, unit: C, default: '-3.0 µC'}
+        - {name: r, q: r, sym: 'r', label: Afstand mellem ladningerne, unit: m, default: '5.0 cm'}
+    summary: >-
+      To punktladninger påvirker hinanden med en kraft, der vokser med begge ladninger og falder med
+      kvadratet på afstanden. Ens ladninger frastøder, modsatte tiltrækker. Kraften er lige stor på begge.
+    symbols:
+      - { sym: 'F', name: 'Kraft (positiv: frastødning, negativ: tiltrækning)', unit: N }
+      - { sym: 'k', name: 'Coulombs konstant, 8,99·10⁹', unit: 'N·m²/C²' }
+      - { sym: 'q_1,\ q_2', name: Ladningerne med fortegn, unit: C }
+      - { sym: 'r', name: Afstand mellem ladningerne, unit: m }
+    use_when:
+      - To punktladninger (eller små ladede kugler) og kraften mellem dem.
+      - 'Som vektor: $\vec F_{12} = k\dfrac{q_1q_2}{r_{12}^2}\hat r_{12}$ langs linjen mellem dem.'
+    steps:
+      - Omregn µC til C ($10^{-6}$) og cm til m.
+      - Sæt ladningerne ind med fortegn – fortegnet fortæller, om de frastøder eller tiltrækker.
+      - Dobbelt afstand giver en fjerdedel af kraften.
+    example:
+      text: To punktladninger på {q_1} og {q_2} sidder {r} fra hinanden. Hvor stor er kraften mellem dem?
+      find: F
+      unit: N
+      inputs:
+        q_1: {value: '+2,0 µC'}
+        q_2: {value: '-3,0 µC'}
+        r: {value: '5,0 cm'}
+    table: constants
+
+  - id: superposition_force
+    group: coulomb
+    name: Superposition af kræfter
+    latex: '\vec F = \dfrac{Q}{4\pi\varepsilon_0}\sum_i \dfrac{q_i}{r_i^2}\,\hat r_i'
+    summary: >-
+      Påvirkes en ladning af flere andre, er den samlede kraft vektorsummen af kræfterne fra hver
+      enkelt – regnet én ad gangen med Coulombs lov.
+    symbols:
+      - { sym: '\vec F', name: Samlet kraft på ladningen Q, unit: N }
+      - { sym: 'Q', name: Ladningen der påvirkes, unit: C }
+      - { sym: 'q_i', name: De andre ladninger, unit: C }
+      - { sym: 'r_i', name: Afstand fra hver ladning til Q, unit: m }
+      - { sym: '\hat r_i', name: Enhedsvektor fra ladning i mod Q, unit: '' }
+    use_when:
+      - Tre eller flere ladninger, fx i hjørnerne af en trekant eller et kvadrat.
+    steps:
+      - Regn størrelsen af hver kraft med Coulombs lov (uden fortegn).
+      - Tegn retningen – væk fra ens ladning, mod modsat ladning.
+      - Del hver kraft op i x- og y-komponenter, og læg komponenterne sammen.
+      - 'Samlet størrelse: $F = \sqrt{F_x^2 + F_y^2}$. Udnyt symmetri – komponenter ophæver ofte hinanden.'
+    table: constants
+
+  - id: charge_quantization
+    group: coulomb
+    name: Ladning er kvantiseret
+    latex: 'q = N\,e'
+    calc:
+      equation: 'q = N*e'
+      vars:
+        - {name: N, q: N_e, sym: 'N', label: Antal elementarladninger, unit: ''}
+        - {name: q, q: q_N, sym: 'q', label: Ladning, unit: C, default: '1.0 nC'}
+        - {name: e, q: e_ch, sym: 'e', label: Elementarladningen, unit: C, default: '1.602e-19'}
+    summary: >-
+      Al ladning er et helt antal elementarladninger. Et legeme bliver positivt ved at miste
+      elektroner og negativt ved at få flere.
+    symbols:
+      - { sym: 'q', name: Ladning, unit: C }
+      - { sym: 'N', name: Antal elementarladninger (elektroner flyttet), unit: '' }
+      - { sym: 'e', name: 'Elementarladningen, 1,602·10⁻¹⁹', unit: C }
+    use_when:
+      - '"Hvor mange elektroner er fjernet/tilført?"'
+    steps:
+      - Divider ladningen med $e$. Positiv ladning betyder elektroner fjernet.
+    example:
+      text: En kugle har ladningen {q}. Hvor mange elektroner er fjernet fra den?
+      find: N
+      inputs:
+        q: {value: '1,0 nC'}
+
+  # ------------------------------------------------------------------ Felt
+  - id: point_field
+    group: felt
+    name: Felt fra en punktladning
+    latex: 'E = k\dfrac{Q}{r^2} = \dfrac{1}{4\pi\varepsilon_0}\dfrac{Q}{r^2}'
+    calc:
+      equation: 'E = k*Q/r**2'
+      vars:
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt, unit: N/C}
+        - {name: k, q: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', default: '8.99e9'}
+        - {name: Q, q: Q_ch, sym: 'Q', label: Ladningen der skaber feltet, unit: C, default: '2.0 nC'}
+        - {name: r, q: r_P, sym: 'r', label: Afstand fra ladningen, unit: m, default: '10 cm'}
+    summary: >-
+      Feltet er kraften pr. coulomb på en lille prøveladning. Fra en punktladning peger det radialt
+      udad, hvis $Q > 0$, og indad, hvis $Q < 0$.
+    symbols:
+      - { sym: 'E', name: 'Elektrisk felt (radialt; negativ: peger ind mod ladningen)', unit: N/C }
+      - { sym: 'Q', name: Ladningen der skaber feltet, unit: C }
+      - { sym: 'r', name: Afstand fra ladningen til punktet, unit: m }
+    use_when:
+      - Feltet i et punkt i en given afstand fra en punktladning (eller uden for en ladet kugle).
+    steps:
+      - Ladning i C, afstand i m. Enheden N/C er det samme som V/m.
+      - Feltet afhænger ikke af den ladning, der måske sidder i punktet.
+    example:
+      text: Hvor stort er det elektriske felt {r} fra en punktladning på {Q}?
+      find: E
+      unit: N/C
+      inputs:
+        Q: {value: '2,0 nC'}
+        r: {value: '10 cm'}
+    table: constants
+
+  - id: superposition_field
+    group: felt
+    name: Felt fra flere punktladninger
+    latex: '\vec E(P) = \dfrac{1}{4\pi\varepsilon_0}\sum_i \dfrac{q_i}{r_i^2}\,\hat r_i'
+    summary: >-
+      Feltet i et punkt er vektorsummen af felterne fra hver ladning. Det er det samme princip som for
+      kræfterne – blot uden en ladning i punktet.
+    symbols:
+      - { sym: '\vec E(P)', name: Samlet felt i punktet P, unit: N/C }
+      - { sym: 'q_i', name: Ladningerne, unit: C }
+      - { sym: 'r_i', name: Afstand fra hver ladning til P, unit: m }
+      - { sym: '\hat r_i', name: Enhedsvektor fra ladning i mod P, unit: '' }
+    use_when:
+      - Feltet midt mellem to ladninger, i et hjørne af en trekant, på aksen af en dipol.
+      - '"Hvor er feltet nul?" – der hvor felterne fra hver ladning er lige store og modsatrettede.'
+    steps:
+      - Regn størrelsen $kq_i/r_i^2$ for hver ladning.
+      - Retning væk fra positive, mod negative ladninger.
+      - Læg x- og y-komponenter sammen hver for sig.
+
+  - id: force_in_field
+    group: felt
+    name: Kraft på en ladning i et felt
+    latex: '\vec F = q\vec E'
+    calc:
+      equation: 'F = q*E'
+      vars:
+        - {name: F, q: F_E, sym: 'F', label: Kraft fra feltet, unit: N}
+        - {name: q, q: q_t, sym: 'q', label: Ladningen, unit: C, default: '-1.602e-19 C'}
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt, unit: N/C, default: '1000 N/C'}
+    summary: >-
+      En ladning i et elektrisk felt påvirkes af en kraft langs feltet. En negativ ladning (fx en
+      elektron) skubbes modsat feltets retning.
+    symbols:
+      - { sym: 'F', name: 'Kraft (negativ: modsat feltet)', unit: N }
+      - { sym: 'q', name: Ladningen med fortegn, unit: C }
+      - { sym: 'E', name: Elektrisk felt, unit: N/C }
+    use_when:
+      - En partikel i et kendt felt – mellem plader, nær en ladning.
+    steps:
+      - Elektron $q = -e$, proton $q = +e$.
+      - Fortegnet giver retningen i forhold til feltet.
+    example:
+      text: Hvor stor er kraften på {q} i et elektrisk felt på {E}?
+      find: F
+      unit: N
+      inputs:
+        E: {value: '1000 N/C'}
+        q:
+          choices:
+            - {label: en elektron, value: '-1.602e-19 C', hint: 'q = −e'}
+            - {label: en proton, value: '1.602e-19 C', hint: 'q = +e'}
+            - {label: en alfapartikel, value: '3.204e-19 C', hint: 'q = +2e'}
+    table: particles
+
+  # ------------------------------------------------------------------ Linje og plan
+  - id: line_field
+    group: fordelinger
+    name: Felt fra en uendelig lang ladet linje
+    latex: 'E = \dfrac{1}{4\pi\varepsilon_0}\dfrac{2\lambda}{z} = \dfrac{\lambda}{2\pi\varepsilon_0 z}'
+    calc:
+      equation: 'E = 2*k*lam/z'
+      vars:
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt, unit: N/C}
+        - {name: k, q: k_e, sym: 'k', label: Coulombs konstant, unit: 'N·m²/C²', default: '8.99e9'}
+        - {name: lam, q: lambda_ch, sym: '\lambda', label: Ladning pr. længde, unit: C/m, default: '5.0 nC/m'}
+        - {name: z, q: z, sym: 'z', label: Afstand fra linjen, unit: m, default: '2.0 cm'}
+    summary: >-
+      En lang, jævnt ladet tråd giver et felt, der peger vinkelret væk fra (eller ind mod) tråden og
+      kun falder som $1/z$ – langsommere end fra en punktladning.
+    symbols:
+      - { sym: 'E', name: Elektrisk felt, unit: N/C }
+      - { sym: '\lambda', name: Ladning pr. længde, unit: C/m }
+      - { sym: 'z', name: Vinkelret afstand fra linjen, unit: m }
+    use_when:
+      - En lang ladet tråd, stang eller cylinder – punktet er tæt på i forhold til længden.
+    steps:
+      - '$\lambda$ er den samlede ladning delt med længden: $\lambda = Q/L$.'
+      - Dobbelt afstand giver halvt felt.
+    example:
+      text: En lang tråd har ladningen {lam}. Hvor stort er feltet {z} fra tråden?
+      find: E
+      unit: N/C
+      inputs:
+        lam: {value: '5,0 nC/m'}
+        z: {value: '2,0 cm'}
+
+  - id: plane_field
+    group: fordelinger
+    name: Felt fra en uendelig ladet plan
+    latex: 'E = \dfrac{\sigma}{2\varepsilon_0}'
+    calc:
+      equation: 'E = sigma/(2*epsilon_0)'
+      vars:
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt, unit: N/C}
+        - {name: sigma, q: sigma_ch, sym: '\sigma', label: Ladning pr. areal, unit: 'C/m²', default: '3.0 µC/m²'}
+        - {name: epsilon_0, q: eps0, sym: '\varepsilon_0', label: Vakuumpermittiviteten, unit: 'C²/(N·m²)', default: '8.854e-12'}
+    summary: >-
+      En stor, jævnt ladet plade giver et felt, der er det samme overalt – det afhænger ikke af
+      afstanden. Et konstant felt giver en konstant kraft og dermed en jævnt accelereret bevægelse.
+    symbols:
+      - { sym: 'E', name: Elektrisk felt (vinkelret på planen), unit: N/C }
+      - { sym: '\sigma', name: Ladning pr. areal, unit: 'C/m²' }
+      - { sym: '\varepsilon_0', name: 'Vakuumpermittiviteten, 8,854·10⁻¹²', unit: 'C²/(N·m²)' }
+    use_when:
+      - En stor ladet plade, og punktet er tæt på i forhold til pladens størrelse.
+    steps:
+      - '$\sigma$ er ladningen delt med arealet: $\sigma = Q/A$.'
+      - Feltet peger væk fra en positiv plade på begge sider.
+    example:
+      text: En stor plade har ladningen {sigma}. Hvor stort er feltet ved pladen?
+      find: E
+      unit: N/C
+      inputs:
+        sigma: {value: '3,0 µC/m²'}
+    table: constants
+
+  - id: two_plates_field
+    group: fordelinger
+    name: Felt mellem to modsat ladede plader
+    latex: 'E = \dfrac{\sigma}{\varepsilon_0}'
+    calc:
+      equation: 'E = sigma/epsilon_0'
+      vars:
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt mellem pladerne, unit: N/C}
+        - {name: sigma, q: sigma_pl, sym: '\sigma', label: Ladning pr. areal på hver plade, unit: 'C/m²', default: '3.0 µC/m²'}
+        - {name: epsilon_0, q: eps0, sym: '\varepsilon_0', label: Vakuumpermittiviteten, unit: 'C²/(N·m²)', default: '8.854e-12'}
+    summary: >-
+      To store parallelle plader med modsat ladning: mellem dem lægges de to felter sammen, udenfor
+      ophæver de hinanden. Feltet mellem pladerne er konstant.
+    symbols:
+      - { sym: 'E', name: Felt mellem pladerne (fra + mod −), unit: N/C }
+      - { sym: '\sigma', name: Ladning pr. areal på hver plade, unit: 'C/m²' }
+      - { sym: '\varepsilon_0', name: Vakuumpermittiviteten, unit: 'C²/(N·m²)' }
+    use_when:
+      - En pladekondensator eller afbøjningsplader i et katodestrålerør.
+    steps:
+      - Det dobbelte af feltet fra én plade. Udenfor pladerne er feltet nul.
+    example:
+      text: To modsat ladede plader har hver {sigma}. Hvor stort er feltet mellem dem?
+      find: E
+      unit: N/C
+      inputs:
+        sigma: {value: '3,0 µC/m²'}
+
+  # ------------------------------------------------------------------ Bevægelse
+  - id: acceleration_in_field
+    group: bevaegelse
+    name: Acceleration i et konstant felt
+    latex: 'a = \dfrac{qE}{m}'
+    calc:
+      equation: 'a = q*E/m'
+      vars:
+        - {name: a, q: a, sym: 'a', label: Acceleration, unit: 'm/s²'}
+        - {name: q, q: q_t, sym: 'q', label: Partiklens ladning, unit: C, default: '1.602e-19 C'}
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt, unit: N/C, default: '5000 N/C'}
+        - {name: m, q: m, sym: 'm', label: Partiklens masse, unit: kg, default: '1.673e-27 kg'}
+    summary: >-
+      Newtons 2. lov med den elektriske kraft. Feltet er konstant, så accelerationen er konstant – ligesom
+      tyngden ved et kast, men tyngden selv er helt ubetydelig for elektroner og protoner.
+    symbols:
+      - { sym: 'a', name: 'Acceleration (negativ: modsat feltet)', unit: 'm/s²' }
+      - { sym: 'q', name: Partiklens ladning, unit: C }
+      - { sym: 'E', name: Elektrisk felt, unit: N/C }
+      - { sym: 'm', name: Partiklens masse, unit: kg }
+    use_when:
+      - En elektron eller proton mellem ladede plader.
+      - 'Bevægelsen er som et skråt kast: brug $v = v_0 + at$ og $x = v_0t + \tfrac12at^2$.'
+    steps:
+      - Elektronens masse $9{,}109\cdot10^{-31}$ kg, protonens $1{,}673\cdot10^{-27}$ kg.
+      - En elektron accelereres modsat feltet.
+    example:
+      text: 'En proton (ladning {q}, masse {m}) er i et konstant felt på {E}. Hvor stor er accelerationen?'
+      find: a
+      unit: 'm/s²'
+      inputs:
+        q: {value: '1,602e-19 C'}
+        m: {value: '1,673e-27 kg'}
+        E: {value: '5000 N/C'}
+    table: particles
+
+  - id: deflection
+    group: bevaegelse
+    name: Afbøjning mellem plader
+    latex: 'y = \dfrac{|q|E}{2m}\left(\dfrac{L}{v_0}\right)^2'
+    calc:
+      equation: 'y = Abs(q)*E/(2*m)*(L/v_0)**2'
+      vars:
+        - {name: y, q: y_defl, sym: 'y', label: Afbøjning, unit: m}
+        - {name: q, q: q_t, sym: 'q', label: Partiklens ladning, unit: C, default: '-1.602e-19 C'}
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt mellem pladerne, unit: N/C, default: '5000 N/C'}
+        - {name: m, q: m, sym: 'm', label: Partiklens masse, unit: kg, default: '9.109e-31 kg'}
+        - {name: L, q: L_p, sym: 'L', label: Pladernes længde, unit: m, default: '4.0 cm'}
+        - {name: v_0, q: v0, sym: 'v_0', label: Fart ind mellem pladerne, unit: m/s, default: '2.0e7 m/s'}
+    summary: >-
+      En partikel skydes vinkelret ind i feltet mellem to plader. Langs pladerne er farten konstant,
+      på tværs accelereres den jævnt – banen er en parabel.
+    symbols:
+      - { sym: 'y', name: Afbøjning på tværs ved pladernes ende, unit: m }
+      - { sym: 'q', name: Partiklens ladning (kun størrelsen bruges), unit: C }
+      - { sym: 'E', name: Felt mellem pladerne, unit: N/C }
+      - { sym: 'm', name: Partiklens masse, unit: kg }
+      - { sym: 'L,\ v_0', name: Pladernes længde og farten ind, unit: 'm, m/s' }
+    use_when:
+      - Katodestrålerør, massespektrometer, en elektronstråle mellem afbøjningsplader.
+    steps:
+      - 'Tiden mellem pladerne er $t = L/v_0$.'
+      - 'På tværs: $y = \tfrac12at^2$ med $a = |q|E/m$.'
+      - En elektron afbøjes mod den positive plade.
+    example:
+      text: 'En elektron kommer ind mellem to plader med farten {v_0}. Pladerne er {L} lange, og feltet er {E}. Hvor meget afbøjes den?'
+      find: y
+      unit: mm
+      inputs:
+        v_0: {value: '2,0e7 m/s'}
+        L: {value: '4,0 cm'}
+        E: {value: '5000 N/C'}
+    table: particles
+
+  - id: time_between_plates
+    group: bevaegelse
+    name: Tid mellem pladerne
+    latex: 't = \dfrac{L}{v_0}'
+    calc:
+      equation: 't = L/v_0'
+      vars:
+        - {name: t, q: t, sym: 't', label: Tid mellem pladerne, unit: s}
+        - {name: L, q: L_p, sym: 'L', label: Pladernes længde, unit: m, default: '4.0 cm'}
+        - {name: v_0, q: v0, sym: 'v_0', label: Fart ind mellem pladerne, unit: m/s, default: '2.0e7 m/s'}
+    summary: >-
+      Feltet virker kun på tværs, så farten langs pladerne er uændret. Tiden mellem pladerne er
+      længden delt med den fart.
+    symbols:
+      - { sym: 't', name: Tid mellem pladerne, unit: s }
+      - { sym: 'L', name: Pladernes længde, unit: m }
+      - { sym: 'v_0', name: Fart langs pladerne, unit: m/s }
+    use_when:
+      - Første skridt i en afbøjningsopgave.
+    steps:
+      - Brug tiden i $y = \tfrac12at^2$ og $v_y = at$.
+    example:
+      text: Hvor lang tid er en elektron med farten {v_0} om at passere plader, der er {L} lange?
+      find: t
+      unit: ns
+      inputs:
+        v_0: {value: '2,0e7 m/s'}
+        L: {value: '4,0 cm'}

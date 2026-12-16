@@ -1,14 +1,12 @@
-import { KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { KeyboardEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { DataTable, Exercise, Topic, TopicFormula, topicsApi } from "../api";
 import { InteractiveExample } from "../components/InteractiveExample";
 import { Loading } from "../components/Layout";
 import { InlineMd, Tex } from "../components/Math";
-import { NewPaperButton, OpenExamButton, RecentSets } from "../components/ExamOpen";
-import { TaskSolver } from "../components/TaskSolver";
 import { useApi } from "../useApi";
 import { initials } from "../components/TopicMenu";
-import { rememberView } from "../components/ViewSwitch";
+import { lastSetPath, rememberView } from "../components/ViewSwitch";
 
 type Selection = { kind: "formula"; item: TopicFormula } | { kind: "exercise"; item: Exercise; n: number };
 
@@ -41,7 +39,8 @@ export function TopicPage() {
           <div className="focus-wrap">
             <FormulaFocus key={sel.item.id} topicId={topic.id} formula={sel.item}
               crumb={`${topic.title} › ${topic.groups.find((g) => g.id === sel.item.group)?.title ?? ""}`}
-              table={sel.item.table ? topic.tables?.[sel.item.table] : undefined} />
+              table={sel.item.table ? topic.tables?.[sel.item.table] : undefined}
+              actions={<AddDraftButton fkey={`${topic.id}/${sel.item.id}`} />} />
             <FormulaRail topic={topic} formula={sel.item} table={sel.item.table ? topic.tables?.[sel.item.table] : undefined} />
           </div>
         ) : (
@@ -61,43 +60,28 @@ export function TopicPage() {
   );
 }
 
-/** Left tool window with two tabs: the formula/exercise tree and the task solver. */
+/** "Tilføj som kladde": a draft with this formula pinned, in the exam set you were last in. */
+function AddDraftButton({ fkey }: { fkey: string }) {
+  const nav = useNavigate();
+  const set = lastSetPath();
+  return (
+    <button type="button" className="btn" disabled={!set}
+      title={set ? "Lav en kladde med formlen i det eksamenssæt, du sidst havde åbent" : "Åbn et eksamenssæt først (Opgaver)"}
+      onClick={() => set && nav(`${set}?kladde=${encodeURIComponent(fkey)}`)}>
+      Tilføj som kladde
+    </button>
+  );
+}
+
+/** Left tool window: the topic's formulas (and exam exercises). The task solver lives in the exam set. */
 function TopicToolWindow({ topic, sel }: { topic: Topic; sel: Selection }) {
-  const [tab, setTab] = useState<"tree" | "solver" | "exams">("tree");
   return (
     <aside className="toolwindow" aria-label={topic.title}>
       <div className="toolwindow-header">
         <span className="project-icon project-icon--xs" aria-hidden>{initials(topic.title)}</span>
         <span className="toolwindow-title">{topic.title}</span>
       </div>
-      <div className="tw-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "tree"} className={`tw-tab${tab === "tree" ? " tw-tab--on" : ""}`}
-          onClick={() => setTab("tree")}>
-          Formler
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "solver"} className={`tw-tab${tab === "solver" ? " tw-tab--on" : ""}`}
-          onClick={() => setTab("solver")}>
-          Opgave-solver
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "exams"} className={`tw-tab${tab === "exams" ? " tw-tab--on" : ""}`}
-          onClick={() => setTab("exams")}>
-          Eksamenssæt
-        </button>
-      </div>
-      {/* both stay mounted so the solver keeps its numbers while you look at formulas */}
-      <div className="tw-pane" hidden={tab !== "tree"}><TopicTree topic={topic} sel={sel} /></div>
-      <div className="tw-pane" hidden={tab !== "solver"}><TaskSolver topic={topic} /></div>
-      {tab === "exams" ? (
-        <div className="tw-pane">
-          <div className="tw-empty">
-            <p>Lav en eksamen på papir (én side pr. spørgsmål), eller åbn et eksamenssæt i PDF.</p>
-            <NewPaperButton />
-            <OpenExamButton />
-            <p className="muted small">Eller træk en PDF ind i vinduet. Filen gemmes kun på denne computer.</p>
-          </div>
-          <RecentSets compact />
-        </div>
-      ) : null}
+      <div className="tw-pane"><TopicTree topic={topic} sel={sel} /></div>
     </aside>
   );
 }
@@ -310,17 +294,11 @@ function ExerciseFocus({ topicId, exercise: e, n }: { topicId: string; exercise:
 }
 
 /** Right side: one formula in focus, with how to use it. */
-export function FormulaFocus({ topicId, formula: f, table, crumb }: {
+export function FormulaFocus({ topicId, formula: f, table, crumb, actions }: {
   topicId: string; formula: TopicFormula; table?: DataTable; crumb?: string;
+  actions?: ReactNode; // extra buttons next to the title (the exam set adds "Tilføj som kladde")
 }) {
   const [examsOpen, setExamsOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const copyLatex = () => {
-    navigator.clipboard?.writeText(f.latex).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    }).catch(() => setCopied(false));
-  };
   const examples = f.exam_examples ?? [];
   return (
     <article className="focus">
@@ -329,7 +307,7 @@ export function FormulaFocus({ topicId, formula: f, table, crumb }: {
         <div className="focus-title-row">
           <h1>{f.name}</h1>
           <div className="focus-actions">
-            <button type="button" className="btn" onClick={copyLatex}>{copied ? "Kopieret" : "Kopiér LaTeX"}</button>
+            {actions}
             <button type="button" className="btn" aria-expanded={examsOpen} aria-controls={`exams-${f.id}`}
               onClick={() => setExamsOpen((v) => !v)}>
               Se eksamensudregninger

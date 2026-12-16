@@ -60,6 +60,7 @@ a:hover { text-decoration: underline; }
   align-items: center;
   gap: 16px;
   padding: 0 12px;
+  position: relative;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
 }
@@ -859,7 +860,8 @@ kbd {
 .pdfview { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pdf-toolbar {
   flex: none; display: flex; align-items: center; gap: 10px;
-  height: 36px; padding: 0 12px; border-bottom: 1px solid var(--divider); background: var(--editor);
+  height: 36px; padding: 0 12px; border-top: 1px solid var(--divider); background: var(--editor);
+  order: 2; /* at the bottom of the PDF, under the pages */
 }
 .btn--on, .btn--on:hover { background: var(--select); border-color: var(--accent); }
 .pdf-pages { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
@@ -1367,6 +1369,7 @@ kbd {
   .fm-row-prog, .fm-row-when { display: none; }
 }
 .tb-title { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 0 6px; }
+.tb-set strong { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fm-tile-art--pdf .icon { width: 34px; height: 34px; }
 .fm-rail-back, .fm-rail-item { white-space: nowrap; }
 .fm-tile-art { height: 120px; }
@@ -1478,7 +1481,6 @@ kbd {
 .topic-menu-count { margin-left: auto; flex: none; font-size: 12px; color: var(--text-soft); white-space: nowrap; }
 .topic-menu-pop .search-empty { margin: 6px 8px; }
 
-.fm--page { position: relative; inset: auto; z-index: auto; flex: 1; min-height: 0; }
 .fm-rail-top { height: 8px; }
 .fm-rail-item[aria-current="page"]:focus-visible { outline: none; }
 
@@ -1487,7 +1489,13 @@ kbd {
    and a switch between the three views in the main toolbar. */
 
 /* view switch: Opgaver · Formler · Værktøjer */
-.view-switch { display: flex; gap: 2px; padding: 2px; margin-left: 4px; border-radius: 6px; background: var(--editor); }
+/* centred in the toolbar, so it stays put whatever the page puts left and right of it */
+.view-switch {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1;
+  display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: var(--editor);
+}
+/* too narrow to centre without covering buttons: back in the row */
+@media (max-width: 1180px) { .view-switch { position: static; transform: none; } }
 .view-switch-item {
   display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 4px;
   color: var(--text-soft); font-size: 13px; white-space: nowrap;
@@ -1513,11 +1521,10 @@ kbd {
 
 /* the answer bar: always at the bottom of a question page */
 .answer-bar {
-  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 40px;
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; padding: 10px 40px;
   background: var(--panel); border-top: 1px solid var(--border);
 }
 .answer-bar .answer-line { padding-top: 0; border-top: 0; }
-.answer-bar-nav { display: flex; gap: 6px; }
 .answer-bar .letter { width: 28px; height: 28px; }
 
 /* formula page */
@@ -1548,3 +1555,36 @@ kbd {
 .tool-card { margin-top: 20px; padding: 16px; border-radius: 6px; background: var(--panel); max-width: 560px; }
 .tool-table { margin-top: 12px; }
 .tool-table h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-soft); }
+
+/* split view: two panes side by side, each with its own tab bar */
+.editor-split { flex-direction: row !important; }
+.editor-pane { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.editor-pane + .editor-pane { border-left: 1px solid var(--border); }
+.editor-split--two .editor-pane:not(.editor-pane--focus) .tab--active { box-shadow: inset 0 -2px 0 var(--muted); }
+.tab--taken { opacity: 0.45; cursor: default; }
+.tabs--exam .tab-strip { flex: 0 1 auto; min-width: 0; }
+.editor-split { position: relative; }
+.split-drop { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 5; pointer-events: none;
+  background: rgba(53, 116, 240, 0.14); box-shadow: inset 0 0 0 2px var(--accent); }
+.split-drop--right { right: 0; }
+.split-drop--left { left: 0; }
+
+/* formulas pinned at the top of an exam page */
+.pins { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 18px; }
+.pin { padding: 10px 14px 12px; border-radius: 6px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--divider); }
+.pin-head { display: flex; align-items: center; gap: 10px; }
+.pin-name { border: 0; background: none; padding: 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.pin-name:hover { color: var(--accent); }
+.pin-x { margin-left: auto; width: 24px; height: 24px; font-size: 16px; }
+.pin-tex { margin: 6px 0 8px; }
+.pin-vars { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.pin-var { display: inline-flex; align-items: center; gap: 6px; }
+.pin-sym { min-width: 18px; text-align: right; }
+.pin-var input { min-width: 7ch; height: 26px; padding: 0 6px; border: 1px solid #4e5157; border-radius: 4px; background: var(--editor);
+  color: var(--num); font: 13px var(--mono); }
+.pin-var input:focus { outline: none; border-color: var(--accent); }
+.pin-var--unknown input::placeholder { color: var(--text); }
+.pin-unit { color: var(--text-soft); font-size: 12px; }
+.pin-result { margin: 8px 0 0; color: var(--text); }
+.pin-error { margin: 8px 0 0; color: var(--error, #e06c75); font-size: 13px; }
+.pin-hint { margin: 8px 0 0; }

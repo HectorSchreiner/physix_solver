@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { Block, ConvState, SolverSession, Topic } from "../api";
+import { Block, ConvState, SolverRow, SolverSession, Topic } from "../api";
 import { ConvertIcon, ConverterForm, DEFAULT_CONV } from "./Converter";
 import { TaskSolver } from "./TaskSolver";
 
@@ -69,7 +69,7 @@ type Menu = { id: string; slashAt: number; query: string; hi: number } | null;
  * One page as an empty writing field: text blocks (markdown with $math$) with tools in between.
  * Type "/" at the start of a line (or after a space) for a menu of tools to insert.
  */
-export function PageEditor({ blocks, onChange, pageLabel, topics, resolveImage, onImage, apiRef, onFormula, onOpenInPanel, placeholder }: {
+export function PageEditor({ blocks, onChange, pageLabel, topics, resolveImage, onImage, apiRef, onFormula, onOpenInPanel, placeholder, prefill }: {
   blocks: Block[];
   onChange: (blocks: Block[]) => void;
   pageLabel: string; // "Opgave 7": tools say they are saved there
@@ -80,6 +80,7 @@ export function PageEditor({ blocks, onChange, pageLabel, topics, resolveImage, 
   onFormula: () => void; // "Formel" in the menu: open the formula tool window
   onOpenInPanel: (b: Block) => void;
   placeholder: string;
+  prefill?: SolverRow[]; // values typed in the page's pinned formulas: a new solver starts with them
 }) {
   const cursor = useRef<Cursor | null>(null);
   const [menu, setMenu] = useState<Menu>(null);
@@ -91,7 +92,7 @@ export function PageEditor({ blocks, onChange, pageLabel, topics, resolveImage, 
   const latest = useRef(blocks);
   latest.current = blocks;
 
-  // the empty line after a tool at the end of the page: it becomes a real block (same id) once you type
+  // the empty line at the end of the page: it becomes a real block (same id) once you type
   const tailId = useRef(newId());
   if (blocks.some((b) => b.id === tailId.current)) tailId.current = newId();
 
@@ -141,11 +142,11 @@ export function PageEditor({ blocks, onChange, pageLabel, topics, resolveImage, 
   }, [onChange]);
 
   const insertTool = useCallback((kind: ToolKind) => {
-    if (kind === "solver") insertBlock(solverBlock());
+    if (kind === "solver") insertBlock(solverBlock({ rows: prefill ?? [], target: "" }));
     else if (kind === "convert") insertBlock(convertBlock());
     else if (kind === "formula") onFormula();
     else fileRef.current?.click();
-  }, [insertBlock, onFormula]);
+  }, [insertBlock, onFormula, prefill]);
 
   useEffect(() => {
     apiRef.current = { insertText, insertBlock, insertTool, canInsert: true };
@@ -185,7 +186,9 @@ export function PageEditor({ blocks, onChange, pageLabel, topics, resolveImage, 
   };
 
   const edit = (id: string, on: boolean) => setEditing((cur) => (on ? id : cur === id ? null : cur));
-  const shown = blocks.length && blocks[blocks.length - 1].kind === "text"
+  // always an empty line at the end to keep writing in: after a tool, and after text that has content
+  const last = blocks[blocks.length - 1];
+  const shown = last?.kind === "text" && !last.text.trim()
     ? blocks : [...blocks, { id: tailId.current, kind: "text" as const, text: "" }];
   const firstText = shown.find((b) => b.kind === "text");
 
@@ -209,10 +212,10 @@ export function PageEditor({ blocks, onChange, pageLabel, topics, resolveImage, 
             ) : b.kind === "solver" ? (
               <TaskSolver key={`${b.id}-${topics.map((t) => t.id).join("+")}`} topic={topics} session={b.session}
                 onSession={(s) => onChange(latest.current.map((x) => (x.id === b.id ? { ...x, session: s } as Block : x)))} />
-            ) : (
+            ) : b.kind === "convert" ? (
               <ConverterForm idPrefix={b.id} value={b.conv}
                 onChange={(conv) => onChange(latest.current.map((x) => (x.id === b.id ? { ...x, conv } as Block : x)))} />
-            )}
+            ) : null}
           </EmbedBlock>
         ),
       )}

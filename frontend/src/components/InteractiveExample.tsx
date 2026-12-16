@@ -56,7 +56,10 @@ export function InteractiveExample({ topicId, formulaId, example }: { topicId: s
     <div className="example">
       <p className="example-problem">
         {parts.map((part, i) => {
-          if (i % 2 === 0) return <span key={i}>{part}</span>;
+          if (i % 2 === 0) {
+            // plain text between the inputs may hold $…$ math (e.g. "$C_V$ = {C_V}")
+            return <span key={i}>{part.split(/\$([^$]+)\$/).map((t, j) => (j % 2 ? <Tex key={j} tex={t} /> : t))}</span>;
+          }
           const inp = example.inputs[part];
           return inp.choices ? (
             <ChoicePicker key={i} value={values[part]} choices={inp.choices} onChange={(v) => set(part, v)} />

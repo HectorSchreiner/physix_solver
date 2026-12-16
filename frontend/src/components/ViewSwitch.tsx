@@ -7,6 +7,7 @@ import { Link, useLocation } from "react-router-dom";
  */
 const LAST_SET = "physix.view.set";
 const LAST_FORMULA = "physix.view.formula";
+const LAST_TOOL = "physix.view.tool";
 
 const read = (key: string) => {
   try {
@@ -17,12 +18,22 @@ const read = (key: string) => {
 };
 
 /** Called by the exam set and topic pages so the switch can bring you back to them. */
-export function rememberView(kind: "set" | "formula", path: string) {
+export function rememberView(kind: "set" | "formula" | "tool", path: string) {
   try {
-    localStorage.setItem(kind === "set" ? LAST_SET : LAST_FORMULA, path);
+    localStorage.setItem(kind === "set" ? LAST_SET : kind === "tool" ? LAST_TOOL : LAST_FORMULA, path);
   } catch {
     /* storage unavailable: the switch falls back to the front page / first topic */
   }
+}
+
+/** The exam set you were last in ("/saet/<id>"), if any: "Tilføj som kladde" on a formula page goes there. */
+export function lastSetPath(): string | null {
+  return read(LAST_SET);
+}
+
+/** Where "Tilbage" on the start page goes: the last formula you looked at (the app behind the start page). */
+export function lastPlace(): string {
+  return read(LAST_FORMULA) ?? "/emne/heat";
 }
 
 type View = "opgaver" | "formler" | "vaerktoejer";
@@ -37,10 +48,18 @@ function currentView(pathname: string): View | null {
 export function ViewSwitch() {
   const { pathname } = useLocation();
   const view = currentView(pathname);
+  // Formler and Værktøjer follow the topic you are on
+  const topic = pathname.match(/^\/(?:emne|vaerktoejer)\/([^/]+)/)?.[1];
+  const lastFormula = read(LAST_FORMULA);
+  const formulaTo = topic && view === "vaerktoejer" && !lastFormula?.startsWith(`/emne/${topic}/`) && lastFormula !== `/emne/${topic}`
+    ? `/emne/${topic}` : lastFormula ?? "/emne/heat";
+  // Værktøjer: the last tool, unless you are on another topic's formulas (then that topic's tools)
+  const lastTool = read(LAST_TOOL);
+  const toolTo = topic && !lastTool?.startsWith(`/vaerktoejer/${topic}`) ? `/vaerktoejer/${topic}` : lastTool ?? "/vaerktoejer";
   const items: { id: View; label: string; to: string; icon: JSX.Element }[] = [
     { id: "opgaver", label: "Opgaver", to: read(LAST_SET) ?? "/", icon: <TaskIcon /> },
-    { id: "formler", label: "Formler", to: read(LAST_FORMULA) ?? "/emne/heat", icon: <span className="node-icon" aria-hidden>f</span> },
-    { id: "vaerktoejer", label: "Værktøjer", to: "/vaerktoejer", icon: <ToolsIcon /> },
+    { id: "formler", label: "Formler", to: formulaTo, icon: <span className="node-icon" aria-hidden>f</span> },
+    { id: "vaerktoejer", label: "Værktøjer", to: toolTo, icon: <ToolsIcon /> },
   ];
   return (
     <nav className="view-switch" aria-label="Visning">

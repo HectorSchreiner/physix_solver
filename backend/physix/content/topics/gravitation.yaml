@@ -1,0 +1,703 @@
+# Emne 5: Gravitation – Newtons gravitationslov, potentiel energi, undvigelseshastighed,
+# satellitbaner og Keplers love.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Alle afstande r er fra CENTRUM. Formlerne bruger r; hjælpeformlen r = R + h giver r fra
+# planetens radius og højden over overfladen. Nær overfladen gælder stadig g = 9,82 m/s².
+
+id: gravitation
+order: 5
+title: Gravitation
+summary: >-
+  Newtons gravitationslov, tyngdeacceleration i højden, potentiel energi langt fra Jorden,
+  undvigelseshastighed, satellitbaner og Keplers love for planeternes bevægelse.
+
+quantities:
+  - {id: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', const: '6.674e-11'}
+  - {id: c_light, sym: 'c', label: Lysets hastighed, unit: m/s, const: '2.998e8'}
+  - id: M
+    sym: 'M'
+    label: Masse af planeten eller stjernen
+    unit: kg
+    common: [{label: Jorden, value: '5.97e24 kg'}, {label: Månen, value: '7.35e22 kg'}, {label: Solen, value: '1.99e30 kg'}, {label: Mars, value: '6.42e23 kg'}]
+    range: [1.0e+10, 1.0e+42]
+  - {id: m, sym: 'm', label: 'Masse af legemet (satellit, raket)', unit: kg, range: [1.0e-30, 1.0e+30]}
+  - id: r
+    sym: 'r'
+    label: Afstand fra centrum
+    unit: m
+    common: [{label: Jordens overflade, value: '6371 km'}, {label: geostationær bane, value: '42200 km'}, {label: Jorden–Månen, value: '3.84e8 m'}, {label: Jorden–Solen (1 AU), value: '1 AU'}]
+    range: [1.0e-3, 1.0e+16]
+  - id: R_pl
+    sym: 'R'
+    label: Planetens radius
+    unit: m
+    common: [{label: Jorden, value: '6371 km'}, {label: Månen, value: '1737 km'}, {label: Mars, value: '3390 km'}, {label: Solen, value: '6.96e8 m'}]
+    range: [1, 1.0e+12]
+  - {id: h, sym: 'h', label: Højde over overfladen, unit: m, range: [0, 1.0e+13]}
+  - {id: F_g, sym: 'F_g', label: Gravitationskraft, unit: N, magnitude: true}
+  - {id: g_r, sym: 'g', label: Tyngdeacceleration i afstanden r, unit: 'm/s²', magnitude: true, range: [0, 1.0e+13]}
+  - {id: U_g, sym: 'U', label: Potentiel energi (nul i uendelig afstand), unit: J}
+  - {id: v_1, sym: 'v_1', label: Fart i startpunktet, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: v_2, sym: 'v_2', label: Fart i slutpunktet, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: r_1, sym: 'r_1', label: Afstand fra centrum i startpunktet, unit: m, range: [1.0e-3, 1.0e+16]}
+  - {id: r_2, sym: 'r_2', label: Afstand fra centrum i slutpunktet, unit: m, range: [1.0e-3, 1.0e+16]}
+  - {id: v_esc_0, sym: 'v_\text{esc}', label: Undvigelseshastighed fra overfladen, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: v_esc, sym: 'v_\text{esc}', label: Undvigelseshastighed i afstanden r, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: R_S, sym: 'R_S', label: Schwarzschild-radius, unit: m, magnitude: true}
+  - {id: v_orb, sym: 'v', label: Fart i cirkulær bane, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - id: T_orb
+    sym: 'T'
+    label: Omløbstid
+    unit: s
+    common: [{label: '1 døgn (geostationær)', value: '24 h'}, {label: 1 år, value: '1 år'}]
+    magnitude: true
+    range: [1, 1.0e+13]
+  - {id: E_orb, sym: 'E', label: Mekanisk energi i cirkulær bane (K + U), unit: J}
+  - {id: r_orb1, sym: 'r_1', label: Radius af den første cirkelbane, unit: m, range: [1.0e-3, 1.0e+16]}
+  - {id: r_orb2, sym: 'r_2', label: Radius af den nye cirkelbane, unit: m, range: [1.0e-3, 1.0e+16]}
+  - {id: W_lift, sym: 'W', label: Energi der skal tilføres for at skifte bane, unit: J}
+  - {id: a_semi, sym: 'a', label: Halve storakse (middelafstand) for en ellipsebane, unit: m, range: [1.0e-3, 1.0e+16]}
+  - {id: r_p, sym: 'r_p', label: Mindste afstand (perihelium/perigæum), unit: m, range: [1.0e-3, 1.0e+16]}
+  - {id: r_a, sym: 'r_a', label: Største afstand (aphelium/apogæum), unit: m, range: [1.0e-3, 1.0e+16]}
+  - {id: v_p, sym: 'v_p', label: Fart ved mindste afstand, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: v_a, sym: 'v_a', label: Fart ved største afstand, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: ecc, sym: 'e', label: Excentricitet (0 = cirkel), unit: '', range: [0, 10]}
+  - {id: alpha_c, sym: '\alpha', label: Banens parameter (α i keglesnitsligningen), unit: m, range: [1.0e-3, 1.0e+16]}
+  - {id: theta, sym: '\theta', label: Vinkel fra perihelium (skriv ° for grader), unit: rad, range: [-6.3, 6.3]}
+  - {id: r_theta, sym: 'r', label: Afstand fra centrum i vinklen θ, unit: m, range: [1.0e-3, 1.0e+16]}
+
+rules:
+  - if_given: [R_pl]
+    unless_given: [r, h, T_orb, v_orb]
+    text: >-
+      Formlerne bruger afstanden fra **centrum**, $r$. På overfladen er $r = R$; i højden $h$ er
+      $r = R + h$. Tilføj $h$ (skriv 0 m på overfladen) eller $r$.
+  - if_given: [h]
+    unless_given: [R_pl, r]
+    text: >-
+      $h$ er højden over overfladen, men formlerne skal bruge $r = R + h$ fra centrum. Tilføj
+      planetens radius $R$. Langt fra overfladen kan $mgh$ ikke bruges – brug $U = -GMm/r$.
+  - if_given: [r_p, r_a]
+    text: >-
+      For en ellipsebane gælder cirkelformlerne ($v = \sqrt{GM/r}$, $g$ i afstanden $r$) ikke langs
+      banen – de værdier hører til en cirkel med radius $a$. Brug $r_pv_p = r_av_a$ for farterne.
+  - if_given: [T_orb, a_semi, r]
+    text: >-
+      Keplers 3. lov bruger halve storakse $a$ for en ellipse og radius $r$ for en cirkel – det er
+      det samme tal for en cirkelbane. Giv kun den ene.
+
+groups:
+  - id: newton
+    title: Newtons gravitationslov
+  - id: energi
+    title: Potentiel energi og energibevarelse
+  - id: undvigelse
+    title: Undvigelseshastighed og sorte huller
+  - id: baner
+    title: Cirkulære baner og satellitter
+  - id: kepler
+    title: Keplers love og ellipsebaner
+  - id: hjaelp
+    title: Hjælpeformler
+
+tables:
+  bodies:
+    title: Solsystemet
+    columns: [Legeme, 'Masse (kg)', 'Radius (km)', 'g på overfladen (m/s²)', 'Afstand til centrallegemet']
+    rows:
+      - [Solen, '1,99·10³⁰', '696 000', '274', '–']
+      - [Jorden, '5,97·10²⁴', '6 371', '9,82', '1,496·10¹¹ m (1 AU) fra Solen']
+      - [Månen, '7,35·10²²', '1 737', '1,62', '3,84·10⁸ m fra Jorden']
+      - [Mars, '6,42·10²³', '3 390', '3,71', '2,28·10¹¹ m fra Solen']
+      - [Jupiter, '1,90·10²⁷', '69 911', '24,8', '7,78·10¹¹ m fra Solen']
+  constants:
+    title: Konstanter og omregninger
+    columns: [Størrelse, Værdi]
+    rows:
+      - ['Gravitationskonstanten G', '6,674·10⁻¹¹ N·m²/kg²']
+      - ['Lysets hastighed c', '2,998·10⁸ m/s']
+      - ['1 AU (Jorden–Solen)', '1,496·10¹¹ m']
+      - ['1 døgn', '86 400 s']
+      - ['1 år', '3,156·10⁷ s']
+      - ['Geostationær bane', 'r ≈ 42 200 km fra centrum, h ≈ 35 800 km']
+
+formulas:
+  # ------------------------------------------------------------------ Newton
+  - id: newton_gravity
+    group: newton
+    name: Newtons gravitationslov
+    latex: 'F_g = G\dfrac{Mm}{r^2}'
+    calc:
+      equation: 'F = G*M*m/r**2'
+      vars:
+        - {name: F, q: F_g, sym: 'F_g', label: Gravitationskraft, unit: N}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Masse af det ene legeme, unit: kg, default: '5.97e24 kg'}
+        - {name: m, q: m, sym: 'm', label: Masse af det andet legeme, unit: kg, default: '7.35e22 kg'}
+        - {name: r, q: r, sym: 'r', label: Afstand mellem centrene, unit: m, default: '3.84e8 m'}
+    summary: >-
+      To masser tiltrækker hinanden med en kraft, der vokser med begge masser og falder med
+      kvadratet på afstanden. Kraften virker langs linjen mellem centrene og er lige stor på begge.
+    symbols:
+      - { sym: 'F_g', name: Gravitationskraft (størrelse), unit: N }
+      - { sym: 'G', name: 'Gravitationskonstanten, 6,674·10⁻¹¹', unit: 'N·m²/kg²' }
+      - { sym: 'M,\ m', name: De to masser, unit: kg }
+      - { sym: 'r', name: Afstand fra centrum til centrum, unit: m }
+    use_when:
+      - Kraften mellem to himmellegemer, eller mellem en planet og en satellit.
+      - 'Som vektor: $\vec F_{12} = G\dfrac{m_1m_2}{r^2}\hat r_{12}$ – flere kræfter lægges sammen som vektorer.'
+    steps:
+      - $r$ er fra **centrum** til centrum – ikke fra overfladen.
+      - Dobbelt afstand giver en fjerdedel af kraften.
+      - Flere legemer? Regn hver kraft for sig, og læg dem sammen som vektorer.
+    example:
+      text: Hvor stor er tiltrækningen mellem Jorden ({M}) og Månen ({m}), når afstanden mellem centrene er {r}?
+      find: F
+      unit: N
+      inputs:
+        M: {value: '5,97e24 kg'}
+        m: {value: '7,35e22 kg'}
+        r: {value: '3,84e8 m'}
+    table: bodies
+
+  - id: gravity_acceleration
+    group: newton
+    name: Tyngdeacceleration i afstanden r
+    latex: 'g = G\dfrac{M}{r^2}'
+    calc:
+      equation: 'g = G*M/r**2'
+      vars:
+        - {name: g, q: g_r, sym: 'g', label: Tyngdeacceleration, unit: 'm/s²'}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Planetens masse, unit: kg, default: '5.97e24 kg'}
+        - {name: r, q: r, sym: 'r', label: Afstand fra centrum, unit: m, default: '6771 km'}
+    summary: >-
+      Tyngdeaccelerationen er kraften pr. kg. På Jordens overflade giver formlen 9,816 m/s² – i kurset
+      bruges 9,82 m/s². Højere oppe er den mindre.
+    symbols:
+      - { sym: 'g', name: Tyngdeacceleration, unit: 'm/s²' }
+      - { sym: 'M', name: Planetens masse, unit: kg }
+      - { sym: 'r', name: 'Afstand fra centrum (på overfladen r = R)', unit: m }
+    use_when:
+      - '"Hvad er tyngdeaccelerationen i højden h?" – brug $r = R + h$.'
+      - Bestem en planets masse ud fra $g$ og radius.
+    steps:
+      - 'På overfladen: $r = R$. I højden $h$: $r = R + h$.'
+      - 'Kun forholdet tæller ved sammenligning: $g(r)/g(R) = (R/r)^2$.'
+    example:
+      text: 'Den internationale rumstation kredser {r} fra centrum af Jorden ({M}). Hvad er tyngdeaccelerationen der?'
+      find: g
+      unit: 'm/s²'
+      inputs:
+        M: {value: '5,97e24 kg'}
+        r: {value: '6771 km'}
+    table: bodies
+
+  # ------------------------------------------------------------------ Energi
+  - id: potential_energy
+    group: energi
+    name: Potentiel energi i tyngdefeltet
+    latex: 'U = -\dfrac{GMm}{r}'
+    calc:
+      equation: 'U = -G*M*m/r'
+      vars:
+        - {name: U, q: U_g, sym: 'U', label: Potentiel energi, unit: J}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Planetens masse, unit: kg, default: '5.97e24 kg'}
+        - {name: m, q: m, sym: 'm', label: Legemets masse, unit: kg, default: '1000 kg'}
+        - {name: r, q: r, sym: 'r', label: Afstand fra centrum, unit: m, default: '6771 km'}
+    summary: >-
+      Den potentielle energi er nul uendeligt langt væk og negativ tættere på. Den vokser (bliver
+      mindre negativ), jo længere ude man er – det kræver arbejde at komme længere væk.
+    symbols:
+      - { sym: 'U', name: Potentiel energi (nul i uendelig afstand), unit: J }
+      - { sym: 'M', name: Planetens masse, unit: kg }
+      - { sym: 'm', name: Legemets masse, unit: kg }
+      - { sym: 'r', name: Afstand fra centrum, unit: m }
+    use_when:
+      - Langt fra overfladen (raketter, satellitter), hvor $mgh$ ikke gælder.
+    steps:
+      - $U$ er negativ. Det er **ændringen** $\Delta U = U_2 - U_1$, der betyder noget.
+      - 'Nær overfladen giver $\Delta U \approx mg\,\Delta h$ det samme.'
+    example:
+      text: 'En satellit på {m} kredser {r} fra Jordens centrum ({M}). Hvad er dens potentielle energi?'
+      find: U
+      unit: J
+      inputs:
+        m: {value: '1000 kg'}
+        r: {value: '6771 km'}
+        M: {value: '5,97e24 kg'}
+
+  - id: energy_conservation
+    group: energi
+    name: Energibevarelse i tyngdefeltet
+    latex: '\tfrac12mv_1^2 - \dfrac{GMm}{r_1} = \tfrac12mv_2^2 - \dfrac{GMm}{r_2}'
+    calc:
+      equation: 'v_1**2/2 - G*M/r_1 = v_2**2/2 - G*M/r_2'
+      vars:
+        - {name: r_2, q: r_2, sym: 'r_2', label: Afstand fra centrum i slutpunktet, unit: m}
+        - {name: v_1, q: v_1, sym: 'v_1', label: Fart i startpunktet, unit: m/s, default: '5.0 km/s'}
+        - {name: r_1, q: r_1, sym: 'r_1', label: Afstand fra centrum i startpunktet, unit: m, default: '6371 km'}
+        - {name: v_2, q: v_2, sym: 'v_2', label: Fart i slutpunktet, unit: m/s, default: '0 m/s'}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Planetens masse, unit: kg, default: '5.97e24 kg'}
+    summary: >-
+      Uden luftmodstand og motor er kinetisk plus potentiel energi konstant. Legemets egen masse $m$
+      går ud, så kun farter og afstande indgår.
+    symbols:
+      - { sym: 'v_1,\ v_2', name: Fart i start- og slutpunktet, unit: m/s }
+      - { sym: 'r_1,\ r_2', name: Afstand fra centrum i start- og slutpunktet, unit: m }
+      - { sym: 'M', name: Planetens masse, unit: kg }
+      - { sym: 'm', name: Legemets masse (går ud), unit: kg }
+    use_when:
+      - '"Hvor højt kommer raketten?" (sæt $v_2 = 0$) eller "hvor hurtigt rammer meteoren?".'
+      - Bevægelse langt fra overfladen, hvor $g$ ikke er konstant.
+    steps:
+      - Afstandene fra centrum; højden over overfladen er $h = r_2 - R$.
+      - Skud lodret op med fart $v_1$ fra overfladen, højeste punkt ved $v_2 = 0$.
+      - 'Kommer man ikke tilbage ($r_2 \to \infty$), er farten mindst undvigelseshastigheden.'
+    example:
+      text: 'En raket skydes lodret op fra Jordens overflade ({r_1} fra centrum) med {v_1} og slukker motoren. Hvor langt fra centrum når den, før den vender ({v_2})?'
+      find: r_2
+      unit: km
+      inputs:
+        r_1: {value: '6371 km'}
+        v_1: {value: '5,0 km/s'}
+        v_2: {value: '0 m/s'}
+
+  # ------------------------------------------------------------------ Undvigelse
+  - id: escape_velocity
+    group: undvigelse
+    name: Undvigelseshastighed
+    latex: 'v_\text{esc} = \sqrt{\dfrac{2GM}{r}}'
+    calc:
+      equation: 'v_esc = sqrt(2*G*M/r)'
+      vars:
+        - {name: v_esc, q: v_esc, sym: 'v_\text{esc}', label: Undvigelseshastighed, unit: m/s}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Planetens masse, unit: kg, default: '7.35e22 kg'}
+        - {name: r, q: r, sym: 'r', label: 'Afstand fra centrum (overfladen: r = R)', unit: m, default: '1737 km'}
+    summary: >-
+      Den mindste fart, der skal til for at slippe helt væk fra planeten. Grænsen er, at den samlede
+      energi er nul: $\tfrac12mv^2 = GMm/r$. Den afhænger ikke af legemets masse.
+    symbols:
+      - { sym: 'v_\text{esc}', name: Undvigelseshastighed, unit: m/s }
+      - { sym: 'M', name: Planetens masse, unit: kg }
+      - { sym: 'r', name: 'Afstand fra centrum (fra overfladen: r = R)', unit: m }
+    use_when:
+      - '"Hvilken fart skal raketten mindst have for aldrig at komme tilbage?"'
+      - 'Fra en bane: undvigelseshastigheden er $\sqrt2$ gange banefarten.'
+    steps:
+      - Brug $r = R$ fra overfladen.
+      - 'Jorden: 11,2 km/s. Månen: 2,4 km/s.'
+    example:
+      text: Hvor stor er undvigelseshastigheden fra Månens overflade? Månen har massen {M} og radius {r}.
+      find: v_esc
+      unit: km/s
+      inputs:
+        M: {value: '7,35e22 kg'}
+        r: {value: '1737 km'}
+    table: bodies
+
+  - id: escape_velocity_surface
+    group: undvigelse
+    name: Undvigelseshastighed fra overfladen
+    latex: 'v_\text{esc} = \sqrt{\dfrac{2GM}{R}}'
+    calc:
+      equation: 'v_esc = sqrt(2*G*M/R)'
+      vars:
+        - {name: v_esc, q: v_esc_0, sym: 'v_\text{esc}', label: Undvigelseshastighed fra overfladen, unit: m/s}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Planetens masse, unit: kg, default: '5.97e24 kg'}
+        - {name: R, q: R_pl, sym: 'R', label: Planetens radius, unit: m, default: '6371 km'}
+    summary: >-
+      Den samme formel med planetens radius: den fart, et legeme skal skydes op med fra overfladen
+      for aldrig at komme tilbage (uden luftmodstand).
+    symbols:
+      - { sym: 'v_\text{esc}', name: Undvigelseshastighed fra overfladen, unit: m/s }
+      - { sym: 'M', name: Planetens masse, unit: kg }
+      - { sym: 'R', name: Planetens radius, unit: m }
+    use_when:
+      - '"Hvor hurtigt skal en raket skydes op fra Jorden for at slippe væk?"'
+    steps:
+      - 'Jorden: 11,2 km/s. Fra en bane i højden $h$ bruges $r = R + h$ i stedet.'
+    example:
+      text: Hvor stor er undvigelseshastigheden fra Jordens overflade? Jorden har massen {M} og radius {R}.
+      find: v_esc
+      unit: km/s
+      inputs:
+        M: {value: '5,97e24 kg'}
+        R: {value: '6371 km'}
+    table: bodies
+
+  - id: schwarzschild
+    group: undvigelse
+    name: Schwarzschild-radius (sort hul)
+    latex: 'R_S = \dfrac{2GM}{c^2}'
+    calc:
+      equation: 'R_S = 2*G*M/c**2'
+      vars:
+        - {name: R_S, q: R_S, sym: 'R_S', label: Schwarzschild-radius, unit: m}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Massen, unit: kg, default: '1.99e30 kg'}
+        - {name: c, sym: 'c', label: Lysets hastighed, unit: m/s, default: '2.998e8'}
+    summary: >-
+      Trykkes en masse sammen inden for denne radius, er undvigelseshastigheden større end lysets
+      hastighed, og end ikke lys kan slippe ud – et sort hul.
+    symbols:
+      - { sym: 'R_S', name: Schwarzschild-radius, unit: m }
+      - { sym: 'M', name: Massen, unit: kg }
+      - { sym: 'c', name: 'Lysets hastighed, 2,998·10⁸', unit: m/s }
+    use_when:
+      - '"Hvor lille skal Solen trykkes sammen for at blive et sort hul?"'
+    steps:
+      - Sæt $v_\text{esc} = c$ i formlen for undvigelseshastigheden, og isolér $r$.
+    example:
+      text: Hvor lille skulle Solen ({M}) trykkes sammen for at blive et sort hul?
+      find: R_S
+      unit: km
+      inputs:
+        M: {value: '1,99e30 kg'}
+
+  # ------------------------------------------------------------------ Cirkulære baner
+  - id: orbit_speed
+    group: baner
+    name: Fart i cirkulær bane
+    latex: 'v = \sqrt{\dfrac{GM}{r}}'
+    calc:
+      equation: 'v = sqrt(G*M/r)'
+      vars:
+        - {name: v, q: v_orb, sym: 'v', label: Banefart, unit: m/s}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Planetens masse, unit: kg, default: '5.97e24 kg'}
+        - {name: r, q: r, sym: 'r', label: Banens radius (fra centrum), unit: m, default: '6771 km'}
+    summary: >-
+      I en cirkelbane er tyngdekraften netop den centripetalkraft, der holder satellitten i banen:
+      $GMm/r^2 = mv^2/r$. Jo længere ude, jo langsommere.
+    symbols:
+      - { sym: 'v', name: Fart i banen, unit: m/s }
+      - { sym: 'M', name: Planetens masse, unit: kg }
+      - { sym: 'r', name: Banens radius fra centrum, unit: m }
+    use_when:
+      - Satellit eller måne i (næsten) cirkulær bane.
+    steps:
+      - Banens radius er fra centrum – læg planetens radius til højden.
+      - Satellittens egen masse går ud.
+    example:
+      text: 'Hvor hurtigt bevæger rumstationen sig, når den kredser {r} fra centrum af Jorden ({M})?'
+      find: v
+      unit: km/s
+      inputs:
+        r: {value: '6771 km'}
+        M: {value: '5,97e24 kg'}
+
+  - id: orbit_period
+    group: baner
+    name: Omløbstid i cirkulær bane
+    latex: 'T = 2\pi\sqrt{\dfrac{r^3}{GM}}'
+    calc:
+      equation: 'T = 2*pi*sqrt(r**3/(G*M))'
+      vars:
+        - {name: r, q: r, sym: 'r', label: Banens radius (fra centrum), unit: m}
+        - {name: T, q: T_orb, sym: 'T', label: Omløbstid, unit: s, default: '24 h'}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Planetens masse, unit: kg, default: '5.97e24 kg'}
+    summary: >-
+      Tiden for én omgang er omkredsen delt med farten, $T = 2\pi r/v$. Med banefarten indsat
+      vokser omløbstiden med $r^{3/2}$.
+    symbols:
+      - { sym: 'T', name: Omløbstid, unit: s }
+      - { sym: 'r', name: Banens radius fra centrum, unit: m }
+      - { sym: 'M', name: Planetens masse, unit: kg }
+    use_when:
+      - 'Geostationær satellit: $T$ = 1 døgn – find $r$.'
+      - Bestem en planets masse ud fra en månes bane.
+    steps:
+      - Omløbstiden i sekunder (24 h = 86 400 s).
+      - 'Højden over overfladen er $h = r - R$.'
+    example:
+      text: 'En geostationær satellit skal gå én gang rundt om Jorden ({M}) på {T}. Hvor langt fra Jordens centrum skal den kredse?'
+      find: r
+      unit: km
+      inputs:
+        T: {value: '24 h'}
+        M: {value: '5,97e24 kg'}
+
+  - id: orbit_energy
+    group: baner
+    name: Energi i cirkulær bane
+    latex: 'E = K + U = -\dfrac{GMm}{2r}'
+    calc:
+      equation: 'E = -G*M*m/(2*r)'
+      vars:
+        - {name: E, q: E_orb, sym: 'E', label: Mekanisk energi, unit: J}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Planetens masse, unit: kg, default: '5.97e24 kg'}
+        - {name: m, q: m, sym: 'm', label: Satellittens masse, unit: kg, default: '1000 kg'}
+        - {name: r, q: r, sym: 'r', label: Banens radius (fra centrum), unit: m, default: '6771 km'}
+    summary: >-
+      I en cirkelbane er den kinetiske energi præcis halvdelen af den potentielle med modsat fortegn,
+      så den samlede energi er negativ: satellitten er bundet til planeten.
+    symbols:
+      - { sym: 'E', name: Mekanisk energi (K + U), unit: J }
+      - { sym: 'K', name: 'Kinetisk energi, halvdelen af −U', unit: J }
+      - { sym: 'U', name: 'Potentiel energi', unit: J }
+      - { sym: 'M', name: Planetens masse, unit: kg }
+      - { sym: 'm', name: Satellittens masse, unit: kg }
+      - { sym: 'r', name: Banens radius fra centrum, unit: m }
+    use_when:
+      - Energien af en satellit i bane, eller hvor meget energi et baneskift kræver.
+    steps:
+      - $E < 0$ betyder bundet. Større bane → mindre negativ $E$.
+      - Arbejdet for at skifte bane er forskellen $E_2 - E_1$.
+    example:
+      text: 'En satellit på {m} kredser {r} fra centrum af Jorden ({M}). Hvad er dens samlede mekaniske energi?'
+      find: E
+      unit: J
+      inputs:
+        m: {value: '1000 kg'}
+        r: {value: '6771 km'}
+        M: {value: '5,97e24 kg'}
+
+  - id: orbit_change
+    group: baner
+    name: Energi til at skifte bane
+    latex: 'W = E_2 - E_1 = \dfrac{GMm}{2}\left(\dfrac{1}{r_1} - \dfrac{1}{r_2}\right)'
+    calc:
+      equation: 'W = G*M*m/2*(1/r_1 - 1/r_2)'
+      vars:
+        - {name: W, q: W_lift, sym: 'W', label: Energi der skal tilføres, unit: J}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+        - {name: M, q: M, sym: 'M', label: Planetens masse, unit: kg, default: '5.97e24 kg'}
+        - {name: m, q: m, sym: 'm', label: Satellittens masse, unit: kg, default: '1000 kg'}
+        - {name: r_1, q: r_orb1, sym: 'r_1', label: Radius af den første bane, unit: m, default: '6771 km'}
+        - {name: r_2, q: r_orb2, sym: 'r_2', label: Radius af den nye bane, unit: m, default: '42200 km'}
+    summary: >-
+      At flytte en satellit fra en cirkelbane til en anden kræver forskellen i mekanisk energi.
+      Op i en større bane koster energi – selvom satellitten bliver langsommere.
+    symbols:
+      - { sym: 'W', name: Energi der skal tilføres, unit: J }
+      - { sym: 'M', name: Planetens masse, unit: kg }
+      - { sym: 'm', name: Satellittens masse, unit: kg }
+      - { sym: 'r_1,\ r_2', name: Radius af den gamle og den nye bane, unit: m }
+    use_when:
+      - '"Hvor meget energi skal der til at løfte satellitten til geostationær bane?"'
+    steps:
+      - Begge radier fra centrum.
+      - 'Fra overfladen (i hvile) op i en bane: brug $E_1 = -GMm/R$ (ingen kinetisk energi) – ikke denne formel.'
+    example:
+      text: 'En satellit på {m} flyttes fra en bane {r_1} fra Jordens centrum til en geostationær bane {r_2} fra centrum. Hvor meget energi kræver det? Jorden har massen {M}.'
+      find: W
+      unit: GJ
+      inputs:
+        m: {value: '1000 kg'}
+        r_1: {value: '6771 km'}
+        r_2: {value: '42200 km'}
+        M: {value: '5,97e24 kg'}
+
+  # ------------------------------------------------------------------ Kepler
+  - id: kepler_third
+    group: kepler
+    name: Keplers 3. lov
+    latex: 'T^2 = \dfrac{4\pi^2}{GM}\,a^3'
+    calc:
+      equation: 'T**2 = 4*pi**2/(G*M)*a**3'
+      vars:
+        - {name: M, q: M, sym: 'M', label: Centrallegemets masse, unit: kg}
+        - {name: T, q: T_orb, sym: 'T', label: Omløbstid, unit: s, default: '1.769 døgn'}
+        - {name: a, q: a_semi, sym: 'a', label: Halve storakse (middelafstand), unit: m, default: '4.22e8 m'}
+        - {name: G, q: G, sym: 'G', label: Gravitationskonstanten, unit: 'N·m²/kg²', default: '6.674e-11'}
+    summary: >-
+      Omløbstiden i anden er proportional med halve storakse i tredje – for alle planeter om samme
+      stjerne, og for ellipser såvel som cirkler. Kun centrallegemets masse indgår.
+    symbols:
+      - { sym: 'T', name: Omløbstid, unit: s }
+      - { sym: 'a', name: 'Halve storakse (cirkel: radius)', unit: m }
+      - { sym: 'M', name: 'Centrallegemets masse (solen, planeten)', unit: kg }
+    use_when:
+      - Bestem en stjernes eller planets masse ud fra en månes omløbstid og afstand.
+      - 'Sammenlign to planeter om samme sol: $T_1^2/a_1^3 = T_2^2/a_2^3$.'
+    steps:
+      - Tid i sekunder, afstand i meter.
+      - 'Ellipse: $a = (r_p + r_a)/2$.'
+    example:
+      text: Jupiters måne Io kredser om Jupiter på {T} i middelafstanden {a}. Hvad er Jupiters masse?
+      find: M
+      unit: kg
+      inputs:
+        T: {value: '1,769 døgn'}
+        a: {value: '4,22e8 m'}
+    table: bodies
+
+  - id: ellipse_axis
+    group: kepler
+    name: Halve storakse for en ellipsebane
+    latex: 'a = \dfrac{r_p + r_a}{2}'
+    calc:
+      equation: 'a = (r_p + r_a)/2'
+      vars:
+        - {name: a, q: a_semi, sym: 'a', label: Halve storakse, unit: m}
+        - {name: r_p, q: r_p, sym: 'r_p', label: Mindste afstand, unit: m, default: '0.586 AU'}
+        - {name: r_a, q: r_a, sym: 'r_a', label: Største afstand, unit: m, default: '35.1 AU'}
+    summary: >-
+      Halve storakse er middelværdien af den mindste og den største afstand til centrallegemet.
+      Den bruges i Keplers 3. lov.
+    symbols:
+      - { sym: 'a', name: Halve storakse, unit: m }
+      - { sym: 'r_p', name: Mindste afstand (perihelium), unit: m }
+      - { sym: 'r_a', name: Største afstand (aphelium), unit: m }
+    use_when:
+      - Opgaven giver mindste og største afstand for en komet eller planet og spørger om omløbstiden.
+    steps:
+      - Læg de to afstande sammen, og del med 2. Begge fra centrum af solen.
+    example:
+      text: Halleys komet kommer {r_p} fra Solen og fjerner sig {r_a} fra den. Hvad er banens halve storakse?
+      find: a
+      unit: AU
+      inputs:
+        r_p: {value: '0,586 AU'}
+        r_a: {value: '35,1 AU'}
+
+  - id: angular_momentum_ellipse
+    group: kepler
+    name: Fart ved perihelium og aphelium
+    latex: 'r_p\,v_p = r_a\,v_a'
+    calc:
+      equation: 'r_p*v_p = r_a*v_a'
+      vars:
+        - {name: v_a, q: v_a, sym: 'v_a', label: Fart ved største afstand, unit: m/s}
+        - {name: r_p, q: r_p, sym: 'r_p', label: Mindste afstand, unit: m, default: '0.586 AU'}
+        - {name: v_p, q: v_p, sym: 'v_p', label: Fart ved mindste afstand, unit: m/s, default: '54.6 km/s'}
+        - {name: r_a, q: r_a, sym: 'r_a', label: Største afstand, unit: m, default: '35.1 AU'}
+    summary: >-
+      Impulsmomentet er bevaret, fordi tyngdekraften peger mod centrum. I banens yderpunkter står
+      farten vinkelret på afstanden, så $rv$ er den samme. Tæt på går det hurtigt (Keplers 2. lov).
+    symbols:
+      - { sym: 'r_p,\ v_p', name: Afstand og fart ved perihelium (tættest på), unit: 'm, m/s' }
+      - { sym: 'r_a,\ v_a', name: Afstand og fart ved aphelium (længst væk), unit: 'm, m/s' }
+    use_when:
+      - Komet eller satellit i ellipsebane, hvor farten kendes i det ene yderpunkt.
+    steps:
+      - Gælder kun i yderpunkterne, hvor farten er vinkelret på afstanden.
+      - Afstandene må stå i samme vilkårlige enhed (fx AU), da kun forholdet indgår.
+    example:
+      text: 'Halleys komet har farten {v_p}, når den er {r_p} fra Solen. Hvor hurtigt bevæger den sig {r_a} fra Solen?'
+      find: v_a
+      unit: km/s
+      inputs:
+        v_p: {value: '54,6 km/s'}
+        r_p: {value: '0,586 AU'}
+        r_a: {value: '35,1 AU'}
+
+  - id: conic_section
+    group: kepler
+    name: Banens form (keglesnit)
+    latex: '\dfrac{\alpha}{r} = 1 + e\cos\theta'
+    calc:
+      equation: 'alpha/r = 1 + e*cos(theta)'
+      vars:
+        - {name: r, q: r_theta, sym: 'r', label: Afstand fra centrum i vinklen θ, unit: m}
+        - {name: alpha, q: alpha_c, sym: '\alpha', label: Banens parameter, unit: m, default: '1.5e11 m'}
+        - {name: e, q: ecc, sym: 'e', label: Excentricitet, unit: '', default: '0.50'}
+        - {name: theta, q: theta, sym: '\theta', label: Vinkel fra perihelium, unit: rad, default: '60°'}
+    summary: >-
+      Alle baner i et tyngdefelt er keglesnit med centrallegemet i et brændpunkt. Excentriciteten
+      afgør formen: $e = 0$ cirkel, $0 < e < 1$ ellipse, $e = 1$ parabel, $e > 1$ hyperbel.
+    symbols:
+      - { sym: 'r', name: Afstand fra centrum, unit: m }
+      - { sym: '\alpha', name: 'Banens parameter (r ved θ = 90°)', unit: m }
+      - { sym: 'e', name: Excentricitet, unit: '' }
+      - { sym: '\theta', name: Vinkel målt fra perihelium, unit: rad }
+    use_when:
+      - Opgaven giver banens form og spørger om afstanden i en bestemt retning, eller om banen er lukket.
+    steps:
+      - 'Perihelium ($\theta = 0$): $r_p = \alpha/(1 + e)$. Aphelium ($\theta = 180°$): $r_a = \alpha/(1 - e)$.'
+      - Bundet bane (ellipse) har $e < 1$ og $E < 0$.
+    example:
+      text: 'En komet har en bane med $\alpha$ = {alpha} og excentriciteten {e}. Hvor langt er den fra Solen, når den er {theta} fra perihelium?'
+      find: r
+      unit: m
+      inputs:
+        alpha: {value: '1,5e11 m'}
+        e: {value: '0,50'}
+        theta: {value: '60°'}
+
+  - id: tides
+    group: newton
+    name: Tidevand
+    latex: '\Delta g \approx \dfrac{2GM_\text{Måne}R}{d^3}'
+    summary: >-
+      Månens tiltrækning er størst på Jordens nærmeste side og mindst på den fjerneste. Forskellen
+      i forhold til Jordens centrum strækker havene ud i to buler – én mod Månen og én væk fra den –
+      så der er to højvander i døgnet.
+    symbols:
+      - { sym: '\Delta g', name: Forskel i Månens tyngdeacceleration mellem overfladen og Jordens centrum, unit: 'm/s²' }
+      - { sym: 'M_\text{Måne}', name: Månens masse, unit: kg }
+      - { sym: 'R', name: Jordens radius, unit: m }
+      - { sym: 'd', name: Afstand Jorden–Månen, unit: m }
+    use_when:
+      - Forklar hvorfor der er to højvander om dagen, eller hvorfor Solen giver mindre tidevand end Månen.
+    steps:
+      - Forskellen falder med afstanden i **tredje** – derfor betyder den nære Måne mere end den tunge, fjerne Sol.
+      - 'Spring- og niptid: Sol og Måne på linje giver størst tidevand.'
+    table: bodies
+
+  # ------------------------------------------------------------------ Hjælpeformler
+  - id: radius_from_height
+    group: hjaelp
+    name: Afstand fra centrum ud fra højden
+    latex: 'r = R + h'
+    calc:
+      equation: 'r = R + h'
+      vars:
+        - {name: r, q: r, sym: 'r', label: Afstand fra centrum, unit: m}
+        - {name: R, q: R_pl, sym: 'R', label: Planetens radius, unit: m, default: '6371 km'}
+        - {name: h, q: h, sym: 'h', label: Højde over overfladen, unit: m, default: '400 km'}
+    summary: >-
+      Opgaver giver ofte højden over overfladen, men gravitationsformlerne skal bruge afstanden fra
+      planetens centrum.
+    symbols:
+      - { sym: 'r', name: Afstand fra centrum, unit: m }
+      - { sym: 'R', name: Planetens radius, unit: m }
+      - { sym: 'h', name: Højde over overfladen, unit: m }
+    use_when:
+      - 'Opgaven siger "i højden …", "… over jordoverfladen" eller "på overfladen" ($h = 0$).'
+    steps:
+      - Læg planetens radius til højden. Jordens radius er 6371 km.
+    example:
+      text: 'En satellit kredser {h} over Jordens overflade. Jordens radius er {R}. Hvor langt er den fra centrum?'
+      find: r
+      unit: km
+      inputs:
+        h: {value: '400 km'}
+        R: {value: '6371 km'}
+    table: bodies
+
+  - id: orbit_circumference
+    group: hjaelp
+    name: Omløbstid ud fra fart og radius
+    latex: 'T = \dfrac{2\pi r}{v}'
+    calc:
+      equation: 'T = 2*pi*r/v'
+      vars:
+        - {name: T, q: T_orb, sym: 'T', label: Omløbstid, unit: s}
+        - {name: r, q: r, sym: 'r', label: Banens radius (fra centrum), unit: m, default: '3.84e8 m'}
+        - {name: v, q: v_orb, sym: 'v', label: Fart i banen, unit: m/s, default: '1.02 km/s'}
+    summary: >-
+      Én omgang er cirklens omkreds. Omløbstiden er omkredsen delt med farten.
+    symbols:
+      - { sym: 'T', name: Omløbstid, unit: s }
+      - { sym: 'r', name: Banens radius, unit: m }
+      - { sym: 'v', name: Fart i banen, unit: m/s }
+    use_when:
+      - Opgaven giver farten og radius, men ikke massen af centrallegemet.
+    steps:
+      - Omregn til døgn eller timer til sidst, hvis svaret ønskes sådan.
+    example:
+      text: 'Månen kredser {r} fra Jordens centrum med farten {v}. Hvor lang er omløbstiden?'
+      find: T
+      unit: døgn
+      inputs:
+        r: {value: '3,84e8 m'}
+        v: {value: '1,02 km/s'}

@@ -1,5 +1,5 @@
 import { KeyboardEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Block, ConvState, SolverSession, Topic } from "../api";
+import { Block, ConvState, SolverRow, SolverSession, Topic } from "../api";
 import { Field, matchAll } from "../fuzzy";
 import { ConverterForm, DEFAULT_CONV } from "./Converter";
 import { Tex } from "./Math";
@@ -30,11 +30,15 @@ export function ToolStrip({ open, onToggle }: { open: Tool | null; onToggle: (t:
   );
 }
 
+/** A dragged formula carries "topic/formula" under this type: drop it on a page in the list (or on Kladder). */
+export const FORMULA_MIME = "application/x-physix-formula";
+
 /** Where the open page can take things from the tools; null when no page is open. */
 export type InsertTarget = {
   label: string; // "Opgave 7"
   insertText: (md: string) => void;
   insertBlock: (b: Block) => void;
+  insertFormula?: (fkey: string) => void; // pin a formula ("topic/formula") at the top of the page
 } | null;
 
 export type FreeState = {
@@ -50,6 +54,7 @@ export function ToolWindow(props: {
   solverPages: { key: string; label: string; summary: string }[]; onOpenPage: (key: string) => void;
   onOpenFormula: (key: string) => void;
   searchFocus: number; // changes when "Søg overalt" asks for the search field
+  prefill: SolverRow[]; // values typed in the open page's pinned formulas
 }) {
   const { tool, onClose, target } = props;
   const label = TOOLS.find((t) => t.id === tool)!.label;
@@ -127,6 +132,8 @@ function FormulasTool({ topics, pageTopics, target, onOpenFormula }: {
     return scored.filter((r) => r.m.score >= best * 0.45).map((r) => ({ ...r.it, hits: r.m.hits.title }));
   }, [showing, q]);
 
+  // "Indsæt": pin the formula at the top of the page (with fields for its values); else as $LaTeX$ in the text
+  const insert = (it: Item) => (target?.insertFormula ? target.insertFormula(it.key.slice(2)) : target?.insertText(`$${it.f.latex}$`));
   useEffect(() => setHi(0), [q, all]);
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(".tool-row.is-hi")?.scrollIntoView({ block: "nearest" });
@@ -136,7 +143,7 @@ function FormulasTool({ topics, pageTopics, target, onOpenFormula }: {
     if (e.key === "ArrowDown") setHi((i) => Math.min(i + 1, items.length - 1));
     else if (e.key === "ArrowUp") setHi((i) => Math.max(i - 1, 0));
     else if (e.key === "Enter" && items[hi]) {
-      if (e.ctrlKey || e.metaKey) target?.insertText(`$${items[hi].f.latex}$`);
+      if (e.ctrlKey || e.metaKey) insert(items[hi]);
       else onOpenFormula(items[hi].key);
     } else if (e.key === "Escape" && q) setQ("");
     else return;
@@ -156,12 +163,17 @@ function FormulasTool({ topics, pageTopics, target, onOpenFormula }: {
     }
     rows.push(
       <div key={it.key} className={`tool-row${i === hi && searching ? " is-hi" : ""}`} onMouseMove={(e) => { if (searching && (e.movementX || e.movementY)) setHi(i); }}>
-        <button type="button" className="tool-row-open" onClick={() => onOpenFormula(it.key)} title="Åbn formlen i en fane">
+        <button type="button" className="tool-row-open" onClick={() => onOpenFormula(it.key)} title="Åbn formlen i en fane – eller træk den ind på en opgave"
+          draggable onDragStart={(e) => {
+            e.dataTransfer.setData(FORMULA_MIME, it.key.slice(2));
+            e.dataTransfer.setData("application/x-physix-tab", it.key); // also opens in a pane when dropped on the editor
+            e.dataTransfer.effectAllowed = "copyMove";
+          }}>
           <span className="tool-row-name">{mark(it.f.name, it.hits)}</span>
           {searching ? <span className="tool-row-where">{groupLabel}</span> : null}
           <Tex tex={it.f.latex} />
         </button>
-        <InsertBtn target={target} name={it.f.name} onClick={() => target?.insertText(`$${it.f.latex}$`)} />
+        <InsertBtn target={target} name={it.f.name} onClick={() => insert(it)} />
       </div>,
     );
   });
@@ -200,15 +212,23 @@ function mark(text: string, hits?: number[]): ReactNode {
 
 // ------------------------------------------------------------------------------- Opgave-solver
 
-function SolverTool({ topics, pageTopics, target, free, setFree, solverPages, onOpenPage }: {
+function SolverTool({ topics, pageTopics, target, free, setFree, solverPages, onOpenPage, prefill }: {
   topics: Topic[]; pageTopics: Topic[]; target: InsertTarget; free: FreeState; setFree: (f: FreeState) => void;
   solverPages: { key: string; label: string; summary: string }[]; onOpenPage: (key: string) => void;
+  prefill: SolverRow[];
 }) {
   const use = pageTopics.length ? pageTopics : topics;
   const session = useRef(free.solver.session);
   return (
     <>
       <p className="muted small tool-note">Fri regning – den hører ikke til en side.</p>
+      {prefill.length && target ? (
+        <button type="button" className="btn btn--small tool-prefill" onClick={() => {
+          // the page's formula values replace the same quantities here; the rest stays
+          const rows = [...session.current.rows.filter((r) => !prefill.some((p) => p.q === r.q)), ...prefill];
+          setFree({ ...free, solver: { key: free.solver.key + 1, session: { ...session.current, rows, results: undefined } } });
+        }}>Brug værdierne fra {target.label} ({prefill.length})</button>
+      ) : null}
       {use.length ? (
         <TaskSolver key={`free-${free.solver.key}-${use.map((t) => t.id).join("+")}`} topic={use} session={free.solver.session}
           onSession={(s) => { session.current = s; setFree({ ...free, solver: { ...free.solver, session: s } }); }} />
