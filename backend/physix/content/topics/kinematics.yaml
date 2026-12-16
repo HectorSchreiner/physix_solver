@@ -1,0 +1,600 @@
+# Emne 12 (forårspensum): Kinematik – bevægelse i 1-D og 2-D med konstant acceleration, kast og
+# cirkelbevægelse.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Fortegn: i 1-D har x, v og a fortegn langs den valgte akse. I kast er opad positivt og g = 9,82 m/s²
+# (DTU). Kastelængden R_range og radius r_c har hvert sit id (begge hedder R i formelsamlingen).
+
+id: kinematics
+order: 12
+title: Kinematik
+summary: >-
+  Bevægelse langs en linje og i planet med konstant acceleration, kast uden luftmodstand og
+  cirkelbevægelse med centripetal- og tangentialacceleration.
+
+quantities:
+  - {id: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', const: '9.82'}
+  - {id: dx, sym: '\Delta x', label: 'Forskydning (x − x₀, med fortegn)', unit: m}
+  - {id: v0, sym: 'v_0', label: Starthastighed (med fortegn i 1-D), unit: m/s, range: [-3.0e+8, 3.0e+8]}
+  - {id: v, sym: 'v', label: Sluthastighed (med fortegn i 1-D), unit: m/s, range: [-3.0e+8, 3.0e+8]}
+  - {id: a, sym: 'a', label: Acceleration (med fortegn), unit: 'm/s²'}
+  - {id: t, sym: 't', label: Tid, unit: s, magnitude: true}
+  - {id: vbar, sym: '\bar v', label: Middelhastighed, unit: m/s}
+  - {id: h_fall, sym: 'h', label: Faldhøjde, unit: m, magnitude: true}
+  - {id: t_fall, sym: 't', label: Faldtid, unit: s, magnitude: true}
+  - {id: v0p, sym: 'v_0', label: Kastets startfart, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: ang0, sym: '\alpha_0', label: 'Udgangsvinkel over vandret (skriv °)', unit: rad, range: [-1.58, 1.58]}
+  - {id: v0x, sym: 'v_{0x}', label: Vandret startfart, unit: m/s}
+  - {id: v0y, sym: 'v_{0y}', label: Lodret startfart (opad positiv), unit: m/s}
+  - {id: y0, sym: 'y_0', label: Starthøjde, unit: m}
+  - {id: x_p, sym: 'x', label: Vandret position, unit: m}
+  - {id: y_p, sym: 'y', label: Højde, unit: m}
+  - {id: t_f, sym: 't', label: Flyvetid (til y = 0), unit: s, magnitude: true}
+  - {id: h_max, sym: 'h', label: Største højde, unit: m}
+  - {id: R_range, sym: 'R', label: Kastelængde (start og slut i samme højde), unit: m, magnitude: true}
+  - {id: v_c, sym: 'v', label: Fart i cirkelbevægelsen, unit: m/s, magnitude: true}
+  - {id: r_c, sym: 'R', label: Banens radius, unit: m, range: [1.0e-9, 1.0e+12]}
+  - {id: a_c, sym: 'a_c', label: Centripetalacceleration, unit: 'm/s²', magnitude: true}
+  - {id: a_t, sym: 'a_t', label: Tangentialacceleration, unit: 'm/s²'}
+  - {id: a_tot, sym: 'a', label: Samlet acceleration i cirkelbevægelsen, unit: 'm/s²', magnitude: true}
+  - {id: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s}
+  - {id: alpha, sym: '\alpha', label: Vinkelacceleration, unit: 'rad/s²'}
+  - {id: T_rev, sym: 'T', label: Omløbstid, unit: s, magnitude: true}
+
+rules:
+  - if_given: [v0, a]
+    text: >-
+      Fortegn: vælg en positiv retning og hold fast i den. Bremser et legeme, har $a$ modsat fortegn af $v$.
+  - if_given: [R_range]
+    text: >-
+      $R = v_0^2\sin(2\alpha_0)/g$ gælder kun, når kastet starter og slutter i samme højde. Ellers brug
+      flyvetiden og $x = v_{0x}t$.
+  - if_given: [y0]
+    text: >-
+      Starter kastet i en højde, gælder kastelængden $R = v_0^2\sin(2\alpha_0)/g$ ikke. Brug flyvetiden og
+      den vandrette position $x = v_{0x}t$.
+  - if_given: [ang0]
+    text: Vinkler skrives med °, fx 30°. Et tal uden enhed læses som radianer.
+
+groups:
+  - id: linje
+    title: Bevægelse langs en linje
+  - id: kast
+    title: Kast
+  - id: cirkel
+    title: Cirkelbevægelse
+
+tables:
+  equations:
+    title: De fire bevægelsesligninger (konstant a)
+    columns: [Ligning, Mangler]
+    rows:
+      - ['v = v₀ + at', 'Δx']
+      - ['Δx = v₀t + ½at²', 'v']
+      - ['v² = v₀² + 2aΔx', 't']
+      - ['Δx = ½(v₀ + v)t', 'a']
+
+formulas:
+  # ------------------------------------------------------------------ Linje
+  - id: average_velocity
+    group: linje
+    name: Middelhastighed
+    latex: '\bar v = \dfrac{\Delta x}{\Delta t},\qquad v = \dfrac{dx}{dt}'
+    calc:
+      equation: 'vbar = dx/t'
+      vars:
+        - {name: vbar, q: vbar, sym: '\bar v', label: Middelhastighed, unit: m/s}
+        - {name: dx, q: dx, sym: '\Delta x', label: Forskydning, unit: m, default: '120 m'}
+        - {name: t, q: t, sym: '\Delta t', label: Tid, unit: s, default: '8.0 s'}
+    summary: >-
+      Hastighed er, hvor hurtigt positionen ændrer sig. Middelhastigheden over et tidsrum er
+      forskydningen delt med tiden – øjeblikshastigheden er den afledte $dx/dt$.
+    symbols:
+      - { sym: '\bar v', name: Middelhastighed, unit: m/s }
+      - { sym: '\Delta x', name: Forskydning (slut minus start), unit: m }
+      - { sym: '\Delta t', name: Tidsrum, unit: s }
+    use_when:
+      - '"Hvor hurtigt i gennemsnit?" – eller en graf af $x(t)$, hvor hældningen er hastigheden.'
+    steps:
+      - 'Forskydning er ikke tilbagelagt vej: frem og tilbage giver $\Delta x = 0$.'
+      - '$x(t)$-graf: hastigheden er hældningen. $v(t)$-graf: forskydningen er arealet under kurven.'
+    example:
+      text: En bil kører {dx} på {t}. Hvad er dens middelhastighed?
+      find: vbar
+      unit: km/h
+      inputs:
+        dx: {value: '120 m'}
+        t: {value: '8,0 s'}
+    table: equations
+
+  - id: displacement_average
+    group: linje
+    name: Forskydning ud fra start- og sluthastighed
+    latex: '\Delta x = \bar v\,t = \dfrac{v_0 + v}{2}\,t'
+    calc:
+      equation: 'dx = (v0 + v)/2*t'
+      vars:
+        - {name: dx, q: dx, sym: '\Delta x', label: Forskydning, unit: m}
+        - {name: v0, q: v0, sym: 'v_0', label: Starthastighed, unit: m/s, default: '25 m/s'}
+        - {name: v, q: v, sym: 'v', label: Sluthastighed, unit: m/s, default: '0 m/s'}
+        - {name: t, q: t, sym: 't', label: Tid, unit: s, default: '5.0 s'}
+    summary: >-
+      Ved konstant acceleration er middelhastigheden gennemsnittet af start- og sluthastigheden.
+      Formlen kræver ikke accelerationen.
+    symbols:
+      - { sym: '\Delta x', name: Forskydning, unit: m }
+      - { sym: 'v_0,\ v', name: Start- og sluthastighed, unit: m/s }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - Opgaven giver start- og sluthastighed og tid, men ikke accelerationen.
+    steps:
+      - Gælder kun ved konstant acceleration.
+    example:
+      text: En bil bremser jævnt fra {v0} til {v} på {t}. Hvor langt kører den under opbremsningen?
+      find: dx
+      unit: m
+      inputs:
+        v0: {value: '25 m/s'}
+        v: {value: '0 m/s'}
+        t: {value: '5,0 s'}
+    table: equations
+
+  - id: position_time
+    group: linje
+    name: Position ud fra starthastighed og acceleration
+    latex: 'x(t) = x_0 + v_0t + \tfrac12at^2'
+    calc:
+      equation: 'dx = v0*t + a*t**2/2'
+      vars:
+        - {name: dx, q: dx, sym: 'x - x_0', label: Forskydning, unit: m}
+        - {name: v0, q: v0, sym: 'v_0', label: Starthastighed, unit: m/s, default: '0 m/s'}
+        - {name: a, q: a, sym: 'a', label: Acceleration, unit: 'm/s²', default: '3.0 m/s²'}
+        - {name: t, q: t, sym: 't', label: Tid, unit: s, default: '4.0 s'}
+    summary: >-
+      Positionen ved konstant acceleration er en parabel i tiden. Uden acceleration er den en ret linje.
+    symbols:
+      - { sym: 'x,\ x_0', name: Position og startposition, unit: m }
+      - { sym: 'v_0', name: Starthastighed, unit: m/s }
+      - { sym: 'a', name: Acceleration, unit: 'm/s²' }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - Opgaven giver tid og acceleration og spørger om afstand – eller omvendt.
+    steps:
+      - 'Fortegn: med opad positivt er tyngdens acceleration $a = -g$.'
+      - Spørges der om tiden, er det en andengradsligning – vælg den positive rod.
+    example:
+      text: En bil starter fra {v0} og accelererer med {a}. Hvor langt er den nået efter {t}?
+      find: dx
+      unit: m
+      inputs:
+        v0: {value: '0 m/s'}
+        a: {value: '3,0 m/s²'}
+        t: {value: '4,0 s'}
+    table: equations
+
+  - id: velocity_time
+    group: linje
+    name: Hastighed ud fra acceleration
+    latex: 'v(t) = v_0 + at'
+    calc:
+      equation: 'v = v0 + a*t'
+      vars:
+        - {name: v, q: v, sym: 'v', label: Hastighed, unit: m/s}
+        - {name: v0, q: v0, sym: 'v_0', label: Starthastighed, unit: m/s, default: '30 m/s'}
+        - {name: a, q: a, sym: 'a', label: Acceleration, unit: 'm/s²', default: '-6.0 m/s²'}
+        - {name: t, q: t, sym: 't', label: Tid, unit: s, default: '2.0 s'}
+    summary: >-
+      Ved konstant acceleration ændres hastigheden lige meget hvert sekund.
+    symbols:
+      - { sym: 'v,\ v_0', name: Hastighed og starthastighed, unit: m/s }
+      - { sym: 'a', name: Acceleration, unit: 'm/s²' }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - '"Hvor lang tid tager det at bremse?" – sæt $v = 0$.'
+    steps:
+      - Bremsning har $a$ med modsat fortegn af $v_0$.
+    example:
+      text: En bil kører med {v0} og bremser med {a}. Hvad er hastigheden efter {t}?
+      find: v
+      unit: m/s
+      inputs:
+        v0: {value: '30 m/s'}
+        a: {value: '-6,0 m/s²'}
+        t: {value: '2,0 s'}
+    table: equations
+
+  - id: velocity_distance
+    group: linje
+    name: Hastighed ud fra forskydning (uden tid)
+    latex: 'v^2 = v_0^2 + 2a\,(x - x_0)'
+    calc:
+      equation: 'v**2 = v0**2 + 2*a*dx'
+      vars:
+        - {name: dx, q: dx, sym: 'x - x_0', label: Forskydning, unit: m}
+        - {name: v, q: v, sym: 'v', label: Sluthastighed, unit: m/s, default: '0 m/s'}
+        - {name: v0, q: v0, sym: 'v_0', label: Starthastighed, unit: m/s, default: '30 m/s'}
+        - {name: a, q: a, sym: 'a', label: Acceleration, unit: 'm/s²', default: '-6.0 m/s²'}
+    summary: >-
+      Den tidsløse ligning: nyttig, når tiden hverken er givet eller spurgt om – fx bremselængde.
+    symbols:
+      - { sym: 'v,\ v_0', name: Slut- og starthastighed, unit: m/s }
+      - { sym: 'a', name: Acceleration, unit: 'm/s²' }
+      - { sym: 'x - x_0', name: Forskydning, unit: m }
+    use_when:
+      - '"Hvor lang er bremselængden?" eller "hvor hurtigt rammer den jorden fra højden h?".'
+    steps:
+      - Dobbelt fart giver fire gange bremselængden.
+    example:
+      text: En bil kører med {v0} og bremser med {a}, til den holder stille ({v}). Hvor lang er bremselængden?
+      find: dx
+      unit: m
+      inputs:
+        v0: {value: '30 m/s'}
+        a: {value: '-6,0 m/s²'}
+        v: {value: '0 m/s'}
+    table: equations
+
+  - id: free_fall
+    group: linje
+    name: Frit fald fra hvile
+    latex: 'h = \tfrac12gt^2,\qquad v = gt = \sqrt{2gh}'
+    calc:
+      equation: 'h = g*t**2/2'
+      vars:
+        - {name: h, q: h_fall, sym: 'h', label: Faldhøjde, unit: m}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: t, q: t_fall, sym: 't', label: Faldtid, unit: s, default: '2.0 s'}
+    summary: >-
+      Et legeme, der slippes fra hvile, falder med den konstante acceleration $g$ (uden luftmodstand).
+    symbols:
+      - { sym: 'h', name: Faldhøjde, unit: m }
+      - { sym: 'g', name: 'Tyngdeaccelerationen, 9,82', unit: 'm/s²' }
+      - { sym: 't', name: Faldtid, unit: s }
+    use_when:
+      - En sten slippes fra en højde, en genstand falder ned fra et bord.
+    steps:
+      - 'Tiden fra højden: $t = \sqrt{2h/g}$.'
+    example:
+      text: En sten slippes og falder i {t}. Hvor langt falder den?
+      find: h
+      unit: m
+      inputs:
+        t: {value: '2,0 s'}
+
+  # ------------------------------------------------------------------ Kast
+  - id: launch_components
+    group: kast
+    name: Startfartens komposanter
+    latex: 'v_{0x} = v_0\cos\alpha_0,\qquad v_{0y} = v_0\sin\alpha_0'
+    calc:
+      equation: 'v0x = v0*cos(alpha0)'
+      vars:
+        - {name: v0x, q: v0x, sym: 'v_{0x}', label: Vandret startfart, unit: m/s}
+        - {name: v0, q: v0p, sym: 'v_0', label: Startfart, unit: m/s, default: '20 m/s'}
+        - {name: alpha0, q: ang0, sym: '\alpha_0', label: Udgangsvinkel, unit: rad, default: '30°'}
+    summary: >-
+      Et kast deles op i en vandret og en lodret bevægelse, der foregår uafhængigt af hinanden.
+    symbols:
+      - { sym: 'v_{0x},\ v_{0y}', name: Vandret og lodret startfart, unit: m/s }
+      - { sym: 'v_0', name: Startfart, unit: m/s }
+      - { sym: '\alpha_0', name: Udgangsvinkel over vandret, unit: rad }
+    use_when:
+      - Første skridt i ethvert skråt kast.
+    steps:
+      - Vandret er farten konstant; lodret virker $-g$.
+    example:
+      text: En bold sparkes med {v0} i vinklen {alpha0} over vandret. Hvad er den vandrette startfart?
+      find: v0x
+      unit: m/s
+      inputs:
+        v0: {value: '20 m/s'}
+        alpha0: {value: '30°'}
+
+  - id: launch_vertical
+    group: kast
+    name: Lodret startfart
+    latex: 'v_{0y} = v_0\sin\alpha_0'
+    calc:
+      equation: 'v0y = v0*sin(alpha0)'
+      vars:
+        - {name: v0y, q: v0y, sym: 'v_{0y}', label: Lodret startfart, unit: m/s}
+        - {name: v0, q: v0p, sym: 'v_0', label: Startfart, unit: m/s, default: '20 m/s'}
+        - {name: alpha0, q: ang0, sym: '\alpha_0', label: Udgangsvinkel, unit: rad, default: '30°'}
+    summary: Den lodrette del af startfarten – den afgør flyvetid og højde.
+    symbols:
+      - { sym: 'v_{0y}', name: Lodret startfart, unit: m/s }
+      - { sym: 'v_0', name: Startfart, unit: m/s }
+      - { sym: '\alpha_0', name: Udgangsvinkel over vandret, unit: rad }
+    use_when:
+      - Skråt kast – før flyvetid og største højde.
+    steps:
+      - Kastes der nedad, er vinklen negativ og $v_{0y} < 0$.
+    example:
+      text: En bold sparkes med {v0} i vinklen {alpha0}. Hvad er den lodrette startfart?
+      find: v0y
+      unit: m/s
+      inputs:
+        v0: {value: '20 m/s'}
+        alpha0: {value: '30°'}
+
+  - id: projectile_x
+    group: kast
+    name: Vandret position i et kast
+    latex: 'x(t) = x_0 + v_{0x}t'
+    calc:
+      equation: 'x = v0x*t'
+      vars:
+        - {name: x, q: x_p, sym: 'x - x_0', label: Vandret afstand, unit: m}
+        - {name: v0x, q: v0x, sym: 'v_{0x}', label: Vandret startfart, unit: m/s, default: '15 m/s'}
+        - {name: t, q: t_f, sym: 't', label: Tid, unit: s, default: '1.5 s'}
+    summary: Vandret er der ingen acceleration, så afstanden vokser jævnt med tiden.
+    symbols:
+      - { sym: 'x - x_0', name: Vandret afstand, unit: m }
+      - { sym: 'v_{0x}', name: Vandret fart (konstant), unit: m/s }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - '"Hvor langt væk lander den?" når du kender flyvetiden.'
+    steps:
+      - Find tiden fra den lodrette bevægelse først.
+    example:
+      text: Et vandret kast har farten {v0x} og varer {t}. Hvor langt væk lander genstanden?
+      find: x
+      unit: m
+      inputs:
+        v0x: {value: '15 m/s'}
+        t: {value: '1,5 s'}
+
+  - id: projectile_y
+    group: kast
+    name: Højde i et kast
+    latex: 'y(t) = y_0 + v_{0y}t - \tfrac12gt^2'
+    calc:
+      equation: 'y = y0 + v0y*t - g*t**2/2'
+      vars:
+        - {name: y, q: y_p, sym: 'y', label: Højde, unit: m}
+        - {name: y0, q: y0, sym: 'y_0', label: Starthøjde, unit: m, default: '2.0 m'}
+        - {name: v0y, q: v0y, sym: 'v_{0y}', label: Lodret startfart, unit: m/s, default: '10 m/s'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: t, q: t_f, sym: 't', label: Tid, unit: s, default: '1.0 s'}
+    summary: Lodret er bevægelsen jævnt accelereret med $-g$ – højden er en parabel i tiden.
+    symbols:
+      - { sym: 'y,\ y_0', name: Højde og starthøjde, unit: m }
+      - { sym: 'v_{0y}', name: Lodret startfart, unit: m/s }
+      - { sym: 'g', name: Tyngdeaccelerationen, unit: 'm/s²' }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - Højden til et bestemt tidspunkt, eller tiden til at nå en bestemt højde.
+    steps:
+      - Tiden til en given højde er en andengradsligning – den største rod er nedturen.
+    example:
+      text: 'En bold kastes fra {y0} med den lodrette startfart {v0y}. Hvor højt er den efter {t}?'
+      find: y
+      unit: m
+      inputs:
+        y0: {value: '2,0 m'}
+        v0y: {value: '10 m/s'}
+        t: {value: '1,0 s'}
+
+  - id: flight_time
+    group: kast
+    name: Flyvetid
+    latex: 't = \dfrac{v_{0y} + \sqrt{v_{0y}^2 + 2gy_0}}{g}'
+    calc:
+      equation: 't = (v0y + sqrt(v0y**2 + 2*g*y0))/g'
+      vars:
+        - {name: t, q: t_f, sym: 't', label: Flyvetid, unit: s}
+        - {name: v0y, q: v0y, sym: 'v_{0y}', label: Lodret startfart, unit: m/s, default: '10 m/s'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: y0, q: y0, sym: 'y_0', label: Starthøjde, unit: m, default: '2.0 m'}
+    summary: >-
+      Tiden fra kastet til genstanden rammer $y = 0$. Fra jorden ($y_0 = 0$) er det $2v_{0y}/g$.
+    symbols:
+      - { sym: 't', name: Flyvetid, unit: s }
+      - { sym: 'v_{0y}', name: Lodret startfart, unit: m/s }
+      - { sym: 'y_0', name: Starthøjde over landingsstedet, unit: m }
+    use_when:
+      - Kast fra en højde (en klippe, et tag) eller fra jorden.
+    steps:
+      - Vandret kast har $v_{0y} = 0$, så $t = \sqrt{2y_0/g}$.
+    example:
+      text: 'En bold kastes fra {y0} med den lodrette startfart {v0y}. Hvor længe er den i luften?'
+      find: t
+      unit: s
+      inputs:
+        y0: {value: '2,0 m'}
+        v0y: {value: '10 m/s'}
+
+  - id: max_height
+    group: kast
+    name: Største højde
+    latex: 'h = y_0 + \dfrac{v_{0y}^2}{2g} = y_0 + \dfrac{v_0^2\sin^2\alpha_0}{2g}'
+    calc:
+      equation: 'h = y0 + v0y**2/(2*g)'
+      vars:
+        - {name: h, q: h_max, sym: 'h', label: Største højde, unit: m}
+        - {name: y0, q: y0, sym: 'y_0', label: Starthøjde, unit: m, default: '0 m'}
+        - {name: v0y, q: v0y, sym: 'v_{0y}', label: Lodret startfart, unit: m/s, default: '10 m/s'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+    summary: I toppen er den lodrette fart nul; kun den vandrette er tilbage.
+    symbols:
+      - { sym: 'h', name: Største højde, unit: m }
+      - { sym: 'y_0', name: Starthøjde, unit: m }
+      - { sym: 'v_{0y}', name: Lodret startfart, unit: m/s }
+    use_when:
+      - '"Hvor højt kommer bolden?"'
+    steps:
+      - Tiden til toppen er $v_{0y}/g$.
+    example:
+      text: 'En bold sparkes fra jorden ({y0}) med den lodrette startfart {v0y}. Hvor højt kommer den?'
+      find: h
+      unit: m
+      inputs:
+        y0: {value: '0 m'}
+        v0y: {value: '10 m/s'}
+
+  - id: range
+    group: kast
+    name: Kastelængde
+    latex: 'R = \dfrac{2v_{0x}v_{0y}}{g} = \dfrac{v_0^2\sin(2\alpha_0)}{g}'
+    calc:
+      equation: 'R = v0**2*sin(2*alpha0)/g'
+      vars:
+        - {name: R, q: R_range, sym: 'R', label: Kastelængde, unit: m}
+        - {name: v0, q: v0p, sym: 'v_0', label: Startfart, unit: m/s, default: '20 m/s'}
+        - {name: alpha0, q: ang0, sym: '\alpha_0', label: Udgangsvinkel, unit: rad, default: '30°'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+    summary: >-
+      Den vandrette afstand, når kastet starter og slutter i samme højde. Den er størst ved 45°, og
+      vinklerne $\alpha_0$ og $90° - \alpha_0$ giver samme længde.
+    symbols:
+      - { sym: 'R', name: Kastelængde, unit: m }
+      - { sym: 'v_0', name: Startfart, unit: m/s }
+      - { sym: '\alpha_0', name: Udgangsvinkel, unit: rad }
+    use_when:
+      - Kast fra jorden til jorden (samme højde).
+    steps:
+      - Starter eller slutter kastet i en anden højde, så brug flyvetiden og $x = v_{0x}t$.
+    example:
+      text: En bold sparkes fra jorden med {v0} i vinklen {alpha0}. Hvor langt væk lander den?
+      find: R
+      unit: m
+      inputs:
+        v0: {value: '20 m/s'}
+        alpha0: {value: '30°'}
+
+  # ------------------------------------------------------------------ Cirkel
+  - id: centripetal_acceleration
+    group: cirkel
+    name: Centripetalacceleration
+    latex: 'a_c = \dfrac{v^2}{R} = \omega^2R'
+    calc:
+      equation: 'a_c = v**2/R'
+      vars:
+        - {name: a_c, q: a_c, sym: 'a_c', label: Centripetalacceleration, unit: 'm/s²'}
+        - {name: v, q: v_c, sym: 'v', label: Fart, unit: m/s, default: '15 m/s'}
+        - {name: R, q: r_c, sym: 'R', label: Banens radius, unit: m, default: '50 m'}
+    summary: >-
+      Et legeme i cirkelbevægelse accelererer ind mod centrum, også når farten er konstant – retningen
+      ændres hele tiden.
+    symbols:
+      - { sym: 'a_c', name: Centripetalacceleration (mod centrum), unit: 'm/s²' }
+      - { sym: 'v', name: Fart, unit: m/s }
+      - { sym: 'R', name: Banens radius, unit: m }
+    use_when:
+      - Bil i et sving, karrusel, satellit, et punkt på et hjul.
+    steps:
+      - Dobbelt fart giver fire gange accelerationen.
+    example:
+      text: En bil kører med {v} gennem et sving med radius {R}. Hvor stor er centripetalaccelerationen?
+      find: a_c
+      unit: 'm/s²'
+      inputs:
+        v: {value: '15 m/s'}
+        R: {value: '50 m'}
+
+  - id: total_acceleration
+    group: cirkel
+    name: Samlet acceleration i uensartet cirkelbevægelse
+    latex: 'a = \sqrt{a_c^2 + a_t^2},\qquad a_t = \dfrac{d|\vec v|}{dt}'
+    calc:
+      equation: 'a = sqrt(a_c**2 + a_t**2)'
+      vars:
+        - {name: a, q: a_tot, sym: 'a', label: Samlet acceleration, unit: 'm/s²'}
+        - {name: a_c, q: a_c, sym: 'a_c', label: Centripetalacceleration, unit: 'm/s²', default: '4.5 m/s²'}
+        - {name: a_t, q: a_t, sym: 'a_t', label: Tangentialacceleration, unit: 'm/s²', default: '2.0 m/s²'}
+    summary: >-
+      Ændres farten også, har accelerationen en del langs banen (tangentiel) og en del mod centrum.
+      De står vinkelret på hinanden.
+    symbols:
+      - { sym: 'a', name: Samlet acceleration, unit: 'm/s²' }
+      - { sym: 'a_c', name: Centripetalacceleration, unit: 'm/s²' }
+      - { sym: 'a_t', name: Tangentialacceleration, unit: 'm/s²' }
+    use_when:
+      - Bil der accelererer eller bremser i et sving.
+    steps:
+      - Pythagoras – komposanterne er vinkelrette.
+    example:
+      text: 'En bil i et sving har $a_c$ = {a_c} og bremser med $a_t$ = {a_t}. Hvor stor er den samlede acceleration?'
+      find: a
+      unit: 'm/s²'
+      inputs:
+        a_c: {value: '4,5 m/s²'}
+        a_t: {value: '2,0 m/s²'}
+
+  - id: angular_velocity
+    group: cirkel
+    name: Vinkelhastighed og fart
+    latex: 'v = \omega R,\qquad \omega = \dfrac{d\theta}{dt}'
+    calc:
+      equation: 'v = omega*R'
+      vars:
+        - {name: v, q: v_c, sym: 'v', label: Fart, unit: m/s}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '12 rad/s'}
+        - {name: R, q: r_c, sym: 'R', label: Radius, unit: m, default: '0.30 m'}
+    summary: Alle punkter på et roterende legeme har samme vinkelhastighed; farten vokser med afstanden til aksen.
+    symbols:
+      - { sym: 'v', name: Fart, unit: m/s }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+      - { sym: 'R', name: Afstand til aksen, unit: m }
+    use_when:
+      - Hjul, rotorblade, punkter på en roterende skive.
+    steps:
+      - 'Omdrejninger pr. minut til rad/s: gang med $2\pi/60$ (eller skriv "rpm").'
+    example:
+      text: Et hjul med radius {R} drejer med {omega}. Hvor hurtigt bevæger et punkt på kanten sig?
+      find: v
+      unit: m/s
+      inputs:
+        R: {value: '0,30 m'}
+        omega: {value: '12 rad/s'}
+
+  - id: period
+    group: cirkel
+    name: Omløbstid
+    latex: 'T = \dfrac{2\pi}{\omega} = \dfrac{2\pi R}{v}'
+    calc:
+      equation: 'T = 2*pi/omega'
+      vars:
+        - {name: T, q: T_rev, sym: 'T', label: Omløbstid, unit: s}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '12 rad/s'}
+    summary: Tiden for én omgang ($2\pi$ radianer).
+    symbols:
+      - { sym: 'T', name: Omløbstid, unit: s }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+    use_when:
+      - '"Hvor lang tid tager én omgang?" – eller frekvensen $f = 1/T$.'
+    steps:
+      - Fra farten og radius: $T = 2\pi R/v$.
+    example:
+      text: Et hjul drejer med {omega}. Hvor lang tid tager én omgang?
+      find: T
+      unit: s
+      inputs:
+        omega: {value: '12 rad/s'}
+
+  - id: tangential_acceleration
+    group: cirkel
+    name: Vinkelacceleration og tangentialacceleration
+    latex: 'a_t = \alpha R,\qquad \alpha = \dfrac{d\omega}{dt}'
+    calc:
+      equation: 'a_t = alpha*R'
+      vars:
+        - {name: a_t, q: a_t, sym: 'a_t', label: Tangentialacceleration, unit: 'm/s²'}
+        - {name: alpha, q: alpha, sym: '\alpha', label: Vinkelacceleration, unit: 'rad/s²', default: '4.0 rad/s²'}
+        - {name: R, q: r_c, sym: 'R', label: Radius, unit: m, default: '0.30 m'}
+    summary: Ændres vinkelhastigheden, får punkter på legemet en tangentiel acceleration langs banen.
+    symbols:
+      - { sym: 'a_t', name: Tangentialacceleration, unit: 'm/s²' }
+      - { sym: '\alpha', name: Vinkelacceleration, unit: 'rad/s²' }
+      - { sym: 'R', name: Afstand til aksen, unit: m }
+    use_when:
+      - Et hjul der speeder op eller bremser.
+    steps:
+      - Centripetalaccelerationen kommer oveni – se den samlede acceleration.
+    example:
+      text: Et hjul med radius {R} får vinkelaccelerationen {alpha}. Hvad er tangentialaccelerationen på kanten?
+      find: a_t
+      unit: 'm/s²'
+      inputs:
+        R: {value: '0,30 m'}
+        alpha: {value: '4,0 rad/s²'}

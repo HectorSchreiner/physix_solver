@@ -22,6 +22,7 @@ from .calc import explore_many
 from .calc import solve as solve_formula
 from .topics import topic, topic_summaries
 from . import examsets
+from . import simtools
 
 load_all()
 app = FastAPI(title="Physix solver", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -125,6 +126,53 @@ def convert_units(req: ConvertRequest) -> dict:
         return convert_quantity(req.value, req.to, req.delta)
     except CalcError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+# ------------------------------------------------------------------ visual tools (Værktøjer › Simuleringer)
+
+def _tool(fn, *args):
+    try:
+        return fn(*args)
+    except CalcError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+def _formula(topic_id: str, formula_id: str) -> dict:
+    t = topic(topic_id)
+    if not t:
+        raise HTTPException(404, "Ukendt emne.")
+    f = next((x for x in t["formulas"] if x["id"] == formula_id), None)
+    if not f:
+        raise HTTPException(404, "Ukendt formel.")
+    return f
+
+
+@app.post("/api/tools/cycle")
+def tool_cycle(body: dict) -> dict:
+    return _tool(simtools.cycle, body.get("gas") or {}, body.get("n") or "", body.get("states") or [],
+                 body.get("processes") or [])
+
+
+@app.post("/api/tools/projectile")
+def tool_projectile(body: dict) -> dict:
+    return _tool(simtools.projectile, body)
+
+
+@app.post("/api/tools/machines")
+def tool_machines(body: dict) -> dict:
+    return _tool(simtools.machines, body.get("items") or [], bool(body.get("coupled")))
+
+
+@app.post("/api/tools/ratio")
+def tool_ratio(body: dict) -> dict:
+    f = _formula(body.get("topic", ""), body.get("formula", ""))
+    return _tool(simtools.ratio, f, body.get("unknown", ""), body.get("factors") or {}, body.get("values") or {})
+
+
+@app.post("/api/tools/uncertainty")
+def tool_uncertainty(body: dict) -> dict:
+    f = _formula(body.get("topic", ""), body.get("formula", ""))
+    return _tool(simtools.uncertainty, f, body.get("unknown", ""), body.get("rel") or {}, body.get("values") or {})
 
 
 @app.get("/api/categories")

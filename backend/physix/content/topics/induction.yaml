@@ -1,0 +1,503 @@
+# Emne 11: Elektromagnetisk induktion – magnetisk flux, Faradays og Lenz' lov, bevægelsesinduceret
+# emf (glidende og roterende stang), induceret elektrisk felt og vekselstrømsgeneratoren.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Størrelser: emf, ændringer i flux og felt er størrelser (Faradays minus er Lenz' lov, som står i
+# `steps`). Vinklen theta_n måles mellem feltet og fladens NORMAL. emf, I og R_el har samme id som i
+# emne 8, så de kan kædes sammen med Ohms lov.
+
+id: induction
+order: 11
+title: Elektromagnetisk induktion
+summary: >-
+  Magnetisk flux, Faradays og Lenz' lov, emf fra en glidende eller roterende stang, det inducerede
+  elektriske felt og vekselstrømsgeneratoren.
+
+quantities:
+  - id: B
+    sym: 'B'
+    label: Magnetfelt
+    unit: T
+    magnitude: true
+    range: [0, 100]
+  - {id: A, sym: 'A', label: Areal (af sløjfen eller spolen), unit: 'm²', range: [1.0e-12, 1.0e+6]}
+  - {id: theta_n, sym: '\theta', label: 'Vinkel mellem feltet og fladens normal (skriv °)', unit: rad, range: [-6.3, 6.3]}
+  - {id: Phi, sym: '\Phi_B', label: Magnetisk flux, unit: Wb}
+  - {id: N_turns, sym: 'N', label: Antal vindinger, unit: '', range: [1, 1.0e+8]}
+  - {id: dPhi, sym: '\Delta\Phi_B', label: Ændring i flux (størrelse), unit: Wb, magnitude: true}
+  - {id: dB, sym: '\Delta B', label: Ændring i magnetfeltet (størrelse), unit: T, magnitude: true}
+  - {id: B_1, sym: 'B_1', label: Magnetfelt før, unit: T, range: [-100, 100]}
+  - {id: B_2, sym: 'B_2', label: Magnetfelt efter, unit: T, range: [-100, 100]}
+  - {id: t, sym: '\Delta t', label: Tidsrum for ændringen, unit: s, magnitude: true}
+  - {id: emf, sym: '\varepsilon', label: Induceret emf (størrelse), unit: V, magnitude: true, range: [0, 1.0e+7]}
+  - {id: R_el, sym: 'R', label: Kredsens modstand, unit: 'Ω', range: [1.0e-9, 1.0e+12]}
+  - id: I
+    sym: 'I'
+    label: Induceret strøm
+    unit: A
+    magnitude: true
+    range: [0, 1.0e+6]
+  - {id: L_rod, sym: 'l', label: Stangens længde (på tværs af bevægelsen), unit: m, range: [1.0e-6, 1.0e+4]}
+  - {id: v, sym: 'v', label: Stangens fart (vinkelret på feltet), unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: F_pull, sym: 'F', label: Kraft der skal til for at trække stangen, unit: N, magnitude: true}
+  - {id: r_rod, sym: 'r', label: Længde af den roterende stang (radius), unit: m, range: [1.0e-6, 1.0e+4]}
+  - {id: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, magnitude: true, range: [0, 1.0e+7]}
+  - {id: P, sym: 'P', label: Effekt afsat i kredsen, unit: W, magnitude: true}
+  - {id: r_E, sym: 'r', label: Radius af cirklen hvor feltet måles, unit: m, range: [1.0e-9, 1.0e+6]}
+  - {id: E_ind, sym: 'E', label: Induceret elektrisk felt, unit: V/m, magnitude: true}
+  - {id: emf_max, sym: '\varepsilon_\text{max}', label: Generatorens største emf (amplitude), unit: V, magnitude: true}
+  - id: f
+    sym: 'f'
+    label: Frekvens (omdrejninger pr. sekund)
+    unit: Hz
+    common: [{label: elnettet, value: '50 Hz'}]
+    range: [0, 1.0e+9]
+
+rules:
+  - if_given: [theta_n]
+    text: >-
+      $\theta$ er vinklen mellem feltet og fladens **normal**. Står feltet vinkelret på fladen, er
+      $\theta = 0$ og $\Phi = BA$. Skriv ° for grader.
+  - if_given: [B_1, B_2]
+    unless_given: [dB]
+    text: >-
+      Faradays lov bruger ændringen $\Delta B = |B_2 - B_1|$. Vender feltet, er ændringen summen af de
+      to størrelser.
+  - if_given: [L_rod, v, B]
+    unless_given: [R_el]
+    text: Strømmen i kredsen kræver modstanden – tilføj $R$, så giver solveren $I = \varepsilon/R$.
+
+groups:
+  - id: flux
+    title: Magnetisk flux
+  - id: faraday
+    title: Faradays og Lenz' lov
+  - id: bevaegelse
+    title: Bevægelsesinduceret emf
+  - id: felt
+    title: Induceret elektrisk felt
+  - id: generator
+    title: Vekselstrømsgeneratoren
+
+tables:
+  ways:
+    title: Tre måder at ændre fluxen på
+    columns: [Hvad ændres, Eksempel, emf]
+    rows:
+      - [Feltet B, 'Magnet skubbes ind i en spole', 'NA·ΔB/Δt']
+      - [Arealet A, 'Glidende stang på skinner', 'Blv']
+      - [Vinklen θ, 'Spole der roterer i et felt', 'NBAω sin ωt']
+  lenz:
+    title: Lenz' lov
+    columns: [Fluxen gennem sløjfen …, Den inducerede strøm …]
+    rows:
+      - ['vokser', 'laver et felt modsat det ydre felt']
+      - ['aftager', 'laver et felt i samme retning som det ydre felt']
+      - ['er konstant', 'er nul – selv i et stærkt felt']
+
+formulas:
+  # ------------------------------------------------------------------ Flux
+  - id: magnetic_flux
+    group: flux
+    name: Magnetisk flux
+    latex: '\Phi_B = \int_S\vec B\cdot\hat n\,dA = BA\cos\theta'
+    calc:
+      equation: 'Phi = B*A*cos(theta)'
+      vars:
+        - {name: Phi, q: Phi, sym: '\Phi_B', label: Magnetisk flux, unit: Wb}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.40 T'}
+        - {name: A, q: A, sym: 'A', label: Areal, unit: 'm²', default: '0.020 m²'}
+        - {name: theta, q: theta_n, sym: '\theta', label: Vinkel mellem feltet og normalen, unit: rad, default: '60°'}
+    summary: >-
+      Fluxen måler, hvor meget magnetfelt der går gennem en flade. Den er størst, når feltet står
+      vinkelret på fladen, og nul, når feltet ligger i fladens plan.
+    symbols:
+      - { sym: '\Phi_B', name: Magnetisk flux, unit: Wb }
+      - { sym: 'B', name: Magnetfelt (homogent), unit: T }
+      - { sym: 'A', name: Fladens areal, unit: 'm²' }
+      - { sym: '\theta', name: Vinkel mellem feltet og fladens normal, unit: rad }
+    use_when:
+      - Første skridt i alle induktionsopgaver.
+    steps:
+      - '1 Wb = 1 T·m².'
+      - $\theta$ måles til **normalen** – ikke til fladen.
+      - 'Spole med $N$ vindinger: den samlede flux er $N\Phi_B$.'
+    example:
+      text: 'Et felt på {B} går gennem en sløjfe med arealet {A}. Vinklen mellem feltet og sløjfens normal er {theta}. Hvad er fluxen?'
+      find: Phi
+      unit: Wb
+      inputs:
+        B: {value: '0,40 T'}
+        A: {value: '0,020 m²'}
+        theta: {value: '60°'}
+    table: ways
+
+  # ------------------------------------------------------------------ Faraday
+  - id: faraday
+    group: faraday
+    name: Faradays lov
+    latex: '\varepsilon = -N\dfrac{d\Phi_B}{dt},\qquad |\varepsilon| = N\dfrac{|\Delta\Phi_B|}{\Delta t}'
+    calc:
+      equation: 'emf = N*dPhi/dt'
+      vars:
+        - {name: emf, q: emf, sym: '\varepsilon', label: Induceret emf, unit: V}
+        - {name: N, q: N_turns, sym: 'N', label: Antal vindinger, unit: '', default: '200'}
+        - {name: dPhi, q: dPhi, sym: '\Delta\Phi_B', label: Ændring i flux, unit: Wb, default: '5.0e-3 Wb'}
+        - {name: dt, q: t, sym: '\Delta t', label: Tidsrum, unit: s, default: '0.10 s'}
+    summary: >-
+      Ændres fluxen gennem en spole, induceres en emf. Den er større, jo hurtigere ændringen sker, og
+      jo flere vindinger der er. Minusset er Lenz' lov: emf'en modvirker ændringen.
+    symbols:
+      - { sym: '\varepsilon', name: Induceret emf, unit: V }
+      - { sym: 'N', name: Antal vindinger, unit: '' }
+      - { sym: '\Delta\Phi_B', name: Ændring i flux gennem én vinding, unit: Wb }
+      - { sym: '\Delta t', name: Tidsrum, unit: s }
+    use_when:
+      - Feltet, arealet eller vinklen ændres over et tidsrum.
+    steps:
+      - 'Find $\Delta\Phi$ fra den størrelse, der ændres: $A\,\Delta B$, $B\,\Delta A$ eller $BA\,\Delta(\cos\theta)$.'
+      - 'Konstant flux giver ingen emf – også i et stærkt felt.'
+      - 'Retning: Lenz'' lov (se tabellen).'
+    example:
+      text: 'Fluxen gennem en spole med {N} vindinger ændres med {dPhi} på {dt}. Hvor stor er den inducerede emf?'
+      find: emf
+      unit: V
+      inputs:
+        N: {value: '200'}
+        dPhi: {value: '5,0e-3 Wb'}
+        dt: {value: '0,10 s'}
+    table: lenz
+
+  - id: flux_change_field
+    group: faraday
+    name: Fluxændring når feltet ændres
+    latex: '\Delta\Phi_B = A\,\Delta B'
+    calc:
+      equation: 'dPhi = A*dB'
+      vars:
+        - {name: dPhi, q: dPhi, sym: '\Delta\Phi_B', label: Ændring i flux, unit: Wb}
+        - {name: A, q: A, sym: 'A', label: Areal (vinkelret på feltet), unit: 'm²', default: '0.010 m²'}
+        - {name: dB, q: dB, sym: '\Delta B', label: Ændring i feltet, unit: T, default: '0.50 T'}
+    summary: >-
+      Står feltet vinkelret på en flade med fast areal, ændres fluxen med arealet gange ændringen i feltet.
+    symbols:
+      - { sym: '\Delta\Phi_B', name: Ændring i flux, unit: Wb }
+      - { sym: 'A', name: Areal, unit: 'm²' }
+      - { sym: '\Delta B', name: Ændring i feltet, unit: T }
+    use_when:
+      - '"Feltet falder fra 0,50 T til 0 på 0,10 s …" – en magnet fjernes, en elektromagnet slukkes.'
+    steps:
+      - 'Skråt felt: gang med $\cos\theta$.'
+    example:
+      text: 'Feltet gennem en spole med arealet {A} ændres med {dB}. Hvor meget ændres fluxen gennem én vinding?'
+      find: dPhi
+      unit: Wb
+      inputs:
+        A: {value: '0,010 m²'}
+        dB: {value: '0,50 T'}
+
+  - id: field_change
+    group: faraday
+    name: Ændring i feltet
+    latex: '\Delta B = |B_2 - B_1|'
+    calc:
+      equation: 'dB = Abs(B_2 - B_1)'
+      vars:
+        - {name: dB, q: dB, sym: '\Delta B', label: Ændring i feltet, unit: T}
+        - {name: B_1, q: B_1, sym: 'B_1', label: Feltet før, unit: T, default: '0.50 T'}
+        - {name: B_2, q: B_2, sym: 'B_2', label: Feltet efter, unit: T, default: '0 T'}
+    summary: >-
+      Størrelsen af ændringen. Vender feltet retning, regnes det ene felt negativt, og ændringen bliver
+      summen af de to størrelser.
+    symbols:
+      - { sym: '\Delta B', name: Ændring i feltet (størrelse), unit: T }
+      - { sym: 'B_1,\ B_2', name: Feltet før og efter (med fortegn), unit: T }
+    use_when:
+      - Opgaven giver feltet før og efter.
+    steps:
+      - 'Fra 0,40 T i den ene retning til 0,40 T i den anden: $\Delta B = 0{,}80$ T.'
+    example:
+      text: Feltet ændres fra {B_1} til {B_2}. Hvor stor er ændringen?
+      find: dB
+      unit: T
+      inputs:
+        B_1: {value: '0,50 T'}
+        B_2: {value: '0 T'}
+
+  - id: induced_current
+    group: faraday
+    name: Induceret strøm
+    latex: 'I = \dfrac{\varepsilon}{R}'
+    calc:
+      equation: 'I = emf/R'
+      vars:
+        - {name: I, q: I, sym: 'I', label: Induceret strøm, unit: A}
+        - {name: emf, q: emf, sym: '\varepsilon', label: Induceret emf, unit: V, default: '0.30 V'}
+        - {name: R, q: R_el, sym: 'R', label: Kredsens modstand, unit: 'Ω', default: '0.60 Ω'}
+    summary: >-
+      Den inducerede emf driver en strøm rundt i en lukket kreds – Ohms lov med kredsens samlede modstand.
+    symbols:
+      - { sym: 'I', name: Induceret strøm, unit: A }
+      - { sym: '\varepsilon', name: Induceret emf, unit: V }
+      - { sym: 'R', name: Kredsens modstand, unit: 'Ω' }
+    use_when:
+      - Sløjfen eller spolen er lukket, og opgaven spørger om strømmen.
+    steps:
+      - 'Åben kreds: emf, men ingen strøm.'
+      - 'Retning: Lenz'' lov.'
+    example:
+      text: En induceret emf på {emf} driver strøm i en kreds med modstanden {R}. Hvor stor er strømmen?
+      find: I
+      unit: A
+      inputs:
+        emf: {value: '0,30 V'}
+        R: {value: '0,60 Ω'}
+
+  - id: lenz
+    group: faraday
+    name: Lenz' lov
+    latex: '\varepsilon = -N\dfrac{d\Phi_B}{dt}'
+    summary: >-
+      Den inducerede strøm har altid en retning, så dens eget magnetfelt modvirker **ændringen** i flux.
+      Naturen "vil ikke" have fluxen ændret.
+    symbols:
+      - { sym: '\varepsilon', name: Induceret emf, unit: V }
+      - { sym: '\Phi_B', name: Magnetisk flux, unit: Wb }
+    use_when:
+      - '"Hvilken vej løber den inducerede strøm?"'
+      - Bremsende kræfter (hvirvelstrømme, magnetbremse).
+    steps:
+      - Bestem, om fluxen gennem sløjfen vokser eller aftager.
+      - Vokser den, laver den inducerede strøm et felt modsat det ydre; aftager den, i samme retning.
+      - Find strømmens retning med højrehåndsreglen fra det felt, den skal lave.
+    table: lenz
+
+  # ------------------------------------------------------------------ Bevægelse
+  - id: motional_emf
+    group: bevaegelse
+    name: Glidende stang
+    latex: '\varepsilon = Blv'
+    calc:
+      equation: 'emf = B*l*v'
+      vars:
+        - {name: emf, q: emf, sym: '\varepsilon', label: Induceret emf, unit: V}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.30 T'}
+        - {name: l, q: L_rod, sym: 'l', label: Stangens længde, unit: m, default: '0.50 m'}
+        - {name: v, q: v, sym: 'v', label: Stangens fart, unit: m/s, default: '2.0 m/s'}
+    summary: >-
+      En stang, der glider på skinner gennem et magnetfelt, gør sløjfens areal større ($\Phi = Blx$). Fluxen
+      ændres med $Blv$ pr. sekund – det er emf'en.
+    symbols:
+      - { sym: '\varepsilon', name: Induceret emf, unit: V }
+      - { sym: 'B', name: Magnetfelt (vinkelret på skinnerne), unit: T }
+      - { sym: 'l', name: Stangens længde mellem skinnerne, unit: m }
+      - { sym: 'v', name: Stangens fart, unit: m/s }
+    use_when:
+      - Stang på skinner, fly gennem Jordens felt, en ledning der bevæges gennem et felt.
+    steps:
+      - 'Strømmen er $I = Blv/R$, og stangen bremses af kraften $IlB$.'
+      - Den mekaniske effekt for at trække stangen er lig den elektriske effekt $\varepsilon I$.
+    example:
+      text: 'En stang på {l} glider med {v} gennem et felt på {B}. Hvor stor er den inducerede emf?'
+      find: emf
+      unit: V
+      inputs:
+        l: {value: '0,50 m'}
+        v: {value: '2,0 m/s'}
+        B: {value: '0,30 T'}
+    table: ways
+
+  - id: rod_pull_force
+    group: bevaegelse
+    name: Kraft for at trække stangen
+    latex: 'F = IlB = \dfrac{B^2l^2v}{R}'
+    calc:
+      equation: 'F = B**2*l**2*v/R'
+      vars:
+        - {name: F, q: F_pull, sym: 'F', label: Kraft, unit: N}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.30 T'}
+        - {name: l, q: L_rod, sym: 'l', label: Stangens længde, unit: m, default: '0.50 m'}
+        - {name: v, q: v, sym: 'v', label: Stangens fart, unit: m/s, default: '2.0 m/s'}
+        - {name: R, q: R_el, sym: 'R', label: Kredsens modstand, unit: 'Ω', default: '0.60 Ω'}
+    summary: >-
+      Den inducerede strøm i stangen mærker en magnetisk kraft, der bremser den (Lenz). For at holde
+      farten konstant skal man trække med samme kraft.
+    symbols:
+      - { sym: 'F', name: Kraft der skal til, unit: N }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: 'l', name: Stangens længde, unit: m }
+      - { sym: 'v', name: Fart, unit: m/s }
+      - { sym: 'R', name: Kredsens modstand, unit: 'Ω' }
+    use_when:
+      - '"Hvilken kraft skal der til for at trække stangen med konstant fart?"'
+    steps:
+      - 'Effekten er $P = Fv = \varepsilon I = \varepsilon^2/R$.'
+    example:
+      text: 'En stang på {l} trækkes med {v} gennem et felt på {B}. Kredsens modstand er {R}. Hvor stor kraft skal der til?'
+      find: F
+      unit: N
+      inputs:
+        l: {value: '0,50 m'}
+        v: {value: '2,0 m/s'}
+        B: {value: '0,30 T'}
+        R: {value: '0,60 Ω'}
+
+  - id: rotating_rod
+    group: bevaegelse
+    name: Roterende stang eller skive
+    latex: '\varepsilon = \dfrac{B r^2\omega}{2}'
+    calc:
+      equation: 'emf = B*r**2*omega/2'
+      vars:
+        - {name: emf, q: emf, sym: '\varepsilon', label: Induceret emf, unit: V}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.50 T'}
+        - {name: r, q: r_rod, sym: 'r', label: Stangens længde, unit: m, default: '40 cm'}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '10 rad/s'}
+    summary: >-
+      En stang, der drejer om den ene ende i et felt vinkelret på rotationsplanet, fejer et areal pr.
+      sekund. Farten vokser ud langs stangen, så gennemsnittet giver faktoren ½.
+    symbols:
+      - { sym: '\varepsilon', name: emf mellem stangens ender, unit: V }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: 'r', name: Stangens længde (radius), unit: m }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+    use_when:
+      - Roterende stang, Faradays skive (homopolær generator).
+    steps:
+      - 'Omdrejninger pr. sekund til rad/s: $\omega = 2\pi f$.'
+    example:
+      text: 'En stang på {r} drejer med {omega} i et felt på {B}. Hvor stor er emf''en mellem enderne?'
+      find: emf
+      unit: V
+      inputs:
+        r: {value: '40 cm'}
+        omega: {value: '10 rad/s'}
+        B: {value: '0,50 T'}
+
+  - id: rotating_rod_power
+    group: bevaegelse
+    name: Effekt fra den roterende stang
+    latex: 'P = \dfrac{\varepsilon^2}{R} = \dfrac{B^2r^4\omega^2}{4R}'
+    calc:
+      equation: 'P = B**2*r**4*omega**2/(4*R)'
+      vars:
+        - {name: P, q: P, sym: 'P', label: Effekt, unit: W}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.50 T'}
+        - {name: r, q: r_rod, sym: 'r', label: Stangens længde, unit: m, default: '40 cm'}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '10 rad/s'}
+        - {name: R, q: R_el, sym: 'R', label: Kredsens modstand, unit: 'Ω', default: '2.0 Ω'}
+    summary: >-
+      Sluttes stangen til en modstand, afsættes effekten $\varepsilon^2/R$. Den skal leveres af det, der
+      drejer stangen.
+    symbols:
+      - { sym: 'P', name: Effekt, unit: W }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: 'r', name: Stangens længde, unit: m }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+      - { sym: 'R', name: Kredsens modstand, unit: 'Ω' }
+    use_when:
+      - '"Hvor stor effekt skal der til for at holde stangen i gang?"'
+    steps:
+      - Dobbelt længde giver 16 gange effekten.
+    example:
+      text: 'En stang på {r} drejer med {omega} i et felt på {B} og er sluttet til {R}. Hvor stor effekt afsættes?'
+      find: P
+      unit: W
+      inputs:
+        r: {value: '40 cm'}
+        omega: {value: '10 rad/s'}
+        B: {value: '0,50 T'}
+        R: {value: '2,0 Ω'}
+
+  # ------------------------------------------------------------------ Induceret felt
+  - id: induced_field
+    group: felt
+    name: Induceret elektrisk felt
+    latex: '\oint\vec E\cdot d\vec l = -\dfrac{d\Phi_B}{dt},\qquad E = \dfrac{\varepsilon}{2\pi r}'
+    calc:
+      equation: 'E = emf/(2*pi*r)'
+      vars:
+        - {name: E, q: E_ind, sym: 'E', label: Induceret elektrisk felt, unit: V/m}
+        - {name: emf, q: emf, sym: '\varepsilon', label: Emf rundt langs cirklen, unit: V, default: '20 mV'}
+        - {name: r, q: r_E, sym: 'r', label: Cirklens radius, unit: m, default: '10 cm'}
+    summary: >-
+      Et magnetfelt, der ændres, skaber et elektrisk felt – også uden ledning. Feltet går i lukkede cirkler
+      rundt om det ændrede magnetfelt, og emf'en er feltet integreret rundt.
+    symbols:
+      - { sym: 'E', name: Induceret elektrisk felt, unit: V/m }
+      - { sym: '\varepsilon', name: Emf rundt langs cirklen (én vinding), unit: V }
+      - { sym: 'r', name: Cirklens radius, unit: m }
+    use_when:
+      - Feltet inde i eller uden for en lang spole, hvor strømmen ændres.
+    steps:
+      - 'Cirkulær symmetri: $E$ er ens langs cirklen, så $\oint E\,dl = E\cdot2\pi r$.'
+      - 'Inde i spolen: $\varepsilon = \pi r^2\,dB/dt$.'
+    example:
+      text: 'Emf''en rundt langs en cirkel med radius {r} er {emf}. Hvor stort er det inducerede felt?'
+      find: E
+      unit: V/m
+      inputs:
+        r: {value: '10 cm'}
+        emf: {value: '20 mV'}
+
+  # ------------------------------------------------------------------ Generator
+  - id: generator
+    group: generator
+    name: Vekselstrømsgenerator
+    latex: '\Phi_B = BA\cos\omega t,\qquad \varepsilon = NBA\omega\sin\omega t,\qquad \varepsilon_\text{max} = NBA\omega'
+    calc:
+      equation: 'emf_max = N*B*A*omega'
+      vars:
+        - {name: emf_max, q: emf_max, sym: '\varepsilon_\text{max}', label: Største emf, unit: V}
+        - {name: N, q: N_turns, sym: 'N', label: Antal vindinger, unit: '', default: '100'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.20 T'}
+        - {name: A, q: A, sym: 'A', label: Spolens areal, unit: 'm²', default: '0.010 m²'}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '314.2 rad/s'}
+    summary: >-
+      En spole, der roterer jævnt i et felt, får en flux, der svinger som en cosinus. Emf'en svinger
+      som en sinus med amplituden $NBA\omega$ – det er vekselstrøm.
+    symbols:
+      - { sym: '\varepsilon_\text{max}', name: Emf'ens amplitude, unit: V }
+      - { sym: 'N', name: Antal vindinger, unit: '' }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: 'A', name: Spolens areal, unit: 'm²' }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+    use_when:
+      - Generator, dynamo, en spole der drejes i et felt.
+    steps:
+      - 'Frekvens til vinkelhastighed: $\omega = 2\pi f$ (50 Hz → 314 rad/s).'
+      - Emf'en er størst, når spolens plan er parallelt med feltet (fluxen er nul, men ændres hurtigst).
+    example:
+      text: 'En generatorspole med {N} vindinger og arealet {A} drejer med {omega} i et felt på {B}. Hvad er den største emf?'
+      find: emf_max
+      unit: V
+      inputs:
+        N: {value: '100'}
+        A: {value: '0,010 m²'}
+        omega: {value: '314,2 rad/s'}
+        B: {value: '0,20 T'}
+    table: ways
+
+  - id: angular_frequency
+    group: generator
+    name: Vinkelhastighed og frekvens
+    latex: '\omega = 2\pi f'
+    calc:
+      equation: 'omega = 2*pi*f'
+      vars:
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s}
+        - {name: f, q: f, sym: 'f', label: Frekvens, unit: Hz, default: '50 Hz'}
+    summary: Én omdrejning er $2\pi$ radianer, så vinkelhastigheden er $2\pi$ gange omdrejninger pr. sekund.
+    symbols:
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+      - { sym: 'f', name: Frekvens (omdrejninger pr. sekund), unit: Hz }
+    use_when:
+      - Opgaven giver frekvensen eller omdrejninger pr. minut.
+    steps:
+      - 'Omdrejninger pr. minut: del med 60 for at få Hz (eller skriv "rpm").'
+    example:
+      text: Hvad er vinkelhastigheden for en generator, der drejer med {f}?
+      find: omega
+      unit: rad/s
+      inputs:
+        f: {value: '50 Hz'}

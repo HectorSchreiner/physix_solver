@@ -273,6 +273,16 @@ export type FormulaExample = {
   inputs: Record<string, { value?: string; default?: string; choices?: ExampleChoice[] }>;
 };
 
+// ---------------------------------------------------------------- visual tools (Værktøjer › Simuleringer)
+
+export const toolsApi = {
+  cycle: <T,>(body: unknown) => request<T>("/api/tools/cycle", { method: "POST", body: JSON.stringify(body) }),
+  projectile: <T,>(body: unknown) => request<T>("/api/tools/projectile", { method: "POST", body: JSON.stringify(body) }),
+  machines: <T,>(body: unknown) => request<T>("/api/tools/machines", { method: "POST", body: JSON.stringify(body) }),
+  ratio: <T,>(body: unknown) => request<T>("/api/tools/ratio", { method: "POST", body: JSON.stringify(body) }),
+  uncertainty: <T,>(body: unknown) => request<T>("/api/tools/uncertainty", { method: "POST", body: JSON.stringify(body) }),
+};
+
 export const unitsApi = {
   dimension: (text: string) =>
     request<{ dim: string | null; has_number: boolean }>("/api/units/dimension", { method: "POST", body: JSON.stringify({ text }) }),

@@ -1,0 +1,596 @@
+# Emne 13 (forårspensum): Kræfter og Newtons love – Newtons tre love, tyngde, normalkraft, snorkraft,
+# friktion, fjederkraft og centripetalkraft, og de klassiske opstillinger (skråplan, Atwood, sving).
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Kræfter er størrelser, undtagen Hookes lov, hvor fortegnet viser, at kraften trækker tilbage. g = 9,82.
+
+id: forces
+order: 13
+title: Kræfter og Newtons love
+summary: >-
+  Newtons tre love og de typiske kræfter – tyngde, normalkraft, snorkraft, friktion, fjederkraft og
+  centripetalkraft – brugt på skråplaner, snore over trisser og cirkelbevægelse.
+
+quantities:
+  - {id: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', const: '9.82'}
+  - {id: m, sym: 'm', label: Masse, unit: kg, range: [1.0e-30, 1.0e+30]}
+  - {id: F_res, sym: 'F_\text{res}', label: Resulterende kraft, unit: N}
+  - {id: a, sym: 'a', label: Acceleration, unit: 'm/s²'}
+  - {id: a_up, sym: 'a', label: Acceleration opad (lodret snor), unit: 'm/s²'}
+  - {id: w, sym: 'w', label: Tyngdekraft (vægt), unit: N, magnitude: true}
+  - {id: theta, sym: '\theta', label: 'Skråplanets hældning (skriv °)', unit: rad, range: [0, 1.58]}
+  - {id: N, sym: 'N', label: Normalkraft, unit: N, magnitude: true}
+  - {id: F_par, sym: 'F_\parallel', label: Tyngdens komposant ned ad planet, unit: N, magnitude: true}
+  - id: mu_s
+    sym: '\mu_s'
+    label: Statisk friktionskoefficient
+    unit: ''
+    material: true
+    common: [{label: gummi på asfalt, value: '1.0'}, {label: træ på træ, value: '0.5'}, {label: stål på is, value: '0.1'}]
+    range: [0, 2]
+  - id: mu_k
+    sym: '\mu_k'
+    label: Kinetisk friktionskoefficient
+    unit: ''
+    material: true
+    common: [{label: gummi på asfalt, value: '0.8'}, {label: træ på træ, value: '0.3'}, {label: stål på is, value: '0.05'}]
+    range: [0, 2]
+  - {id: f_s, sym: 'f_{s,\text{max}}', label: Største statiske friktion, unit: N, magnitude: true}
+  - {id: f_k, sym: 'f_k', label: Kinetisk friktion, unit: N, magnitude: true}
+  - {id: theta_max, sym: '\theta_\text{max}', label: Største hældning før legemet glider, unit: rad}
+  - {id: T_s, sym: 'T', label: Snorkraft, unit: N, magnitude: true}
+  - {id: m1, sym: 'm_1', label: Den tungeste masse, unit: kg, range: [1.0e-30, 1.0e+30]}
+  - {id: m2, sym: 'm_2', label: Den letteste masse, unit: kg, range: [1.0e-30, 1.0e+30]}
+  - {id: a_atw, sym: 'a', label: Acceleration af masserne, unit: 'm/s²', magnitude: true}
+  - id: k
+    sym: 'k'
+    label: Fjederkonstant
+    unit: N/m
+    material: true
+    range: [1.0e-6, 1.0e+9]
+  - {id: dx_s, sym: 'x - x_0', label: Fjederens udstrækning (+) eller sammentrykning (−), unit: m}
+  - {id: F_spring, sym: 'F_s', label: 'Fjederkraft (fortegn: modsat udstrækningen)', unit: N}
+  - {id: v, sym: 'v', label: Fart, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: r, sym: 'R', label: Banens radius, unit: m, range: [1.0e-9, 1.0e+12]}
+  - {id: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, magnitude: true}
+  - {id: F_c, sym: 'F_c', label: Centripetalkraft (resulterende kraft mod centrum), unit: N, magnitude: true}
+  - {id: v_min, sym: 'v_\text{min}', label: Mindste fart i toppen af en lodret cirkel, unit: m/s, magnitude: true}
+  - {id: theta_bank, sym: '\theta', label: 'Doseringsvinkel for svinget (skriv °)', unit: rad, range: [0, 1.58]}
+
+rules:
+  - if_given: [mu_s, mu_k]
+    text: >-
+      Statisk friktion ($\mu_s$) bruges, så længe legemet ligger stille – og den er kun et loft.
+      Kinetisk friktion ($\mu_k$) bruges, når det glider.
+  - if_given: [theta]
+    text: >-
+      På et skråplan er $N = mg\cos\theta$ og tyngdens komposant ned ad planet $mg\sin\theta$. Skriv ° for grader.
+  - if_given: [m1, m2]
+    text: Atwood-formlerne gælder for en masseløs snor over en masseløs, gnidningsfri trisse.
+
+groups:
+  - id: newton
+    title: Newtons love
+  - id: kraefter
+    title: Typiske kræfter
+  - id: skraaplan
+    title: Skråplan og friktion
+  - id: snore
+    title: Snore og trisser
+  - id: cirkel
+    title: Cirkelbevægelse
+
+tables:
+  friction:
+    title: Typiske friktionskoefficienter
+    columns: [Flader, 'μ_s', 'μ_k']
+    rows:
+      - [Gummi på tør asfalt, '1,0', '0,8']
+      - [Gummi på våd asfalt, '0,6', '0,4']
+      - [Træ på træ, '0,5', '0,3']
+      - [Stål på stål, '0,7', '0,6']
+      - [Stål på is, '0,1', '0,05']
+      - [Teflon på teflon, '0,04', '0,04']
+  diagram:
+    title: Kraftdiagram – sådan gør du
+    columns: [Trin, Hvad]
+    rows:
+      - ['1', 'Tegn legemet alene, og tegn alle kræfter, der virker PÅ det']
+      - ['2', 'Vælg akser – på et skråplan langs og vinkelret på planet']
+      - ['3', 'Del kræfterne op i komposanter']
+      - ['4', 'Newtons 2. lov for hver akse: ΣF_x = ma_x, ΣF_y = ma_y']
+
+formulas:
+  # ------------------------------------------------------------------ Newton
+  - id: newton_laws
+    group: newton
+    name: Newtons tre love
+    latex: '\vec F_\text{res} = \vec 0 \Rightarrow \vec v\ \text{konstant},\qquad \vec F_\text{res} = m\vec a,\qquad \vec F_{AB} = -\vec F_{BA}'
+    summary: >-
+      1. lov: uden resulterende kraft ændres bevægelsen ikke. 2. lov: den resulterende kraft giver en
+      acceleration. 3. lov: kræfter optræder i par – lige store og modsat rettede, på hver sit legeme.
+    symbols:
+      - { sym: '\vec F_\text{res}', name: Resulterende (samlet) kraft, unit: N }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: '\vec a', name: Acceleration, unit: 'm/s²' }
+      - { sym: '\vec F_{AB},\ \vec F_{BA}', name: Kraften fra A på B og fra B på A, unit: N }
+    use_when:
+      - Spørgsmål om ligevægt (konstant fart er også ligevægt) og om kraftpar.
+    steps:
+      - Kraftpar efter 3. lov virker på **forskellige** legemer og ophæver derfor ikke hinanden.
+      - Konstant fart betyder resulterende kraft nul – også i en elevator, der kører jævnt.
+    table: diagram
+
+  - id: newton_second
+    group: newton
+    name: Newtons 2. lov
+    latex: 'F_\text{res} = ma'
+    calc:
+      equation: 'F = m*a'
+      vars:
+        - {name: a, q: a, sym: 'a', label: Acceleration, unit: 'm/s²'}
+        - {name: F, q: F_res, sym: 'F_\text{res}', label: Resulterende kraft, unit: N, default: '600 N'}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '1200 kg'}
+    summary: >-
+      Den resulterende kraft giver legemet en acceleration i kraftens retning. En større masse giver en
+      mindre acceleration for den samme kraft.
+    symbols:
+      - { sym: 'F_\text{res}', name: Resulterende kraft, unit: N }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'a', name: Acceleration, unit: 'm/s²' }
+    use_when:
+      - Alle opgaver, hvor noget accelererer – efter du har lagt kræfterne sammen.
+    steps:
+      - Læg alle kræfter sammen med fortegn langs bevægelsesretningen først.
+      - 'Med impuls: $F_\text{res} = dp/dt$.'
+    example:
+      text: En bil på {m} påvirkes af en resulterende kraft på {F}. Hvor stor er accelerationen?
+      find: a
+      unit: 'm/s²'
+      inputs:
+        m: {value: '1200 kg'}
+        F: {value: '600 N'}
+
+  # ------------------------------------------------------------------ Kræfter
+  - id: weight
+    group: kraefter
+    name: Tyngdekraft
+    latex: 'w = mg'
+    calc:
+      equation: 'w = m*g'
+      vars:
+        - {name: w, q: w, sym: 'w', label: Tyngdekraft, unit: N}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '5.0 kg'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+    summary: Tyngdekraften trækker mod Jordens centrum. Vægten er dens størrelse.
+    symbols:
+      - { sym: 'w', name: Tyngdekraft (vægt), unit: N }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'g', name: 'Tyngdeaccelerationen, 9,82', unit: 'm/s²' }
+    use_when:
+      - Altid i kraftdiagrammet for et legeme nær jordoverfladen.
+    steps:
+      - Masse (kg) og vægt (N) er ikke det samme.
+    example:
+      text: Hvad er tyngdekraften på en kasse med massen {m}?
+      find: w
+      unit: N
+      inputs:
+        m: {value: '5,0 kg'}
+
+  - id: hookes_law
+    group: kraefter
+    name: Fjederkraft (Hookes lov)
+    latex: 'F_s = -k\,(x - x_0)'
+    calc:
+      equation: 'F_s = -k*dx'
+      vars:
+        - {name: F_s, q: F_spring, sym: 'F_s', label: Fjederkraft, unit: N}
+        - {name: k, q: k, sym: 'k', label: Fjederkonstant, unit: N/m, default: '250 N/m'}
+        - {name: dx, q: dx_s, sym: 'x - x_0', label: Udstrækning, unit: m, default: '4.0 cm'}
+    summary: >-
+      En fjeder trækker tilbage mod sin ligevægtslængde med en kraft, der er proportional med
+      udstrækningen. Minus betyder, at kraften er modsat udstrækningen.
+    symbols:
+      - { sym: 'F_s', name: Fjederkraft, unit: N }
+      - { sym: 'k', name: Fjederkonstant, unit: N/m }
+      - { sym: 'x - x_0', name: Udstrækning fra ligevægt, unit: m }
+    use_when:
+      - En fjeder strækkes eller trykkes sammen; et lod hænger i en fjeder ($kx = mg$).
+    steps:
+      - 'Lod i ligevægt i en fjeder: $k\,\Delta x = mg$.'
+    example:
+      text: En fjeder med {k} strækkes {dx}. Hvad er fjederkraften?
+      find: F_s
+      unit: N
+      inputs:
+        k: {value: '250 N/m'}
+        dx: {value: '4,0 cm'}
+
+  # ------------------------------------------------------------------ Skråplan
+  - id: normal_incline
+    group: skraaplan
+    name: Normalkraft på et skråplan
+    latex: 'N = mg\cos\theta'
+    calc:
+      equation: 'N = m*g*cos(theta)'
+      vars:
+        - {name: N, q: N, sym: 'N', label: Normalkraft, unit: N}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '10 kg'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: theta, q: theta, sym: '\theta', label: Hældning, unit: rad, default: '30°'}
+    summary: >-
+      Normalkraften står vinkelret på fladen og opvejer kun den del af tyngden, der trykker vinkelret
+      ind på planet. Vandret ($\theta = 0$) er $N = mg$.
+    symbols:
+      - { sym: 'N', name: Normalkraft, unit: N }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: '\theta', name: Skråplanets hældning, unit: rad }
+    use_when:
+      - Friktion på et skråplan – friktionen er $\mu N$.
+    steps:
+      - Trækker eller skubber andre kræfter vinkelret på planet, ændres $N$.
+    example:
+      text: En kasse på {m} ligger på et skråplan med hældningen {theta}. Hvor stor er normalkraften?
+      find: N
+      unit: N
+      inputs:
+        m: {value: '10 kg'}
+        theta: {value: '30°'}
+    table: diagram
+
+  - id: incline_component
+    group: skraaplan
+    name: Tyngden langs skråplanet
+    latex: 'F_\parallel = mg\sin\theta'
+    calc:
+      equation: 'F = m*g*sin(theta)'
+      vars:
+        - {name: F, q: F_par, sym: 'F_\parallel', label: Tyngdens komposant ned ad planet, unit: N}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '10 kg'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: theta, q: theta, sym: '\theta', label: Hældning, unit: rad, default: '30°'}
+    summary: Den del af tyngden, der trækker legemet ned ad planet. Den vokser med hældningen.
+    symbols:
+      - { sym: 'F_\parallel', name: Tyngdens komposant ned ad planet, unit: N }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: '\theta', name: Hældning, unit: rad }
+    use_when:
+      - '"Hvor stor kraft skal der til for at holde kassen?" (uden friktion: netop denne).'
+    steps:
+      - Uden friktion glider legemet ned med $a = g\sin\theta$.
+    example:
+      text: Hvor stor er tyngdens komposant ned ad et skråplan med hældningen {theta} for en kasse på {m}?
+      find: F
+      unit: N
+      inputs:
+        theta: {value: '30°'}
+        m: {value: '10 kg'}
+
+  - id: static_friction
+    group: skraaplan
+    name: Statisk friktion
+    latex: 'f_s \le \mu_s N,\qquad f_{s,\text{max}} = \mu_s N'
+    calc:
+      equation: 'f = mu_s*N'
+      vars:
+        - {name: f, q: f_s, sym: 'f_{s,\text{max}}', label: Største statiske friktion, unit: N}
+        - {name: mu_s, q: mu_s, sym: '\mu_s', label: Statisk friktionskoefficient, unit: '', default: '0.50'}
+        - {name: N, q: N, sym: 'N', label: Normalkraft, unit: N, default: '98.2 N'}
+    summary: >-
+      Så længe legemet ligger stille, er den statiske friktion præcis så stor, som der skal til – men
+      højst $\mu_sN$. Bliver den nødvendige kraft større, begynder legemet at glide.
+    symbols:
+      - { sym: 'f_{s,\text{max}}', name: Største statiske friktion, unit: N }
+      - { sym: '\mu_s', name: Statisk friktionskoefficient, unit: '' }
+      - { sym: 'N', name: Normalkraft, unit: N }
+    use_when:
+      - '"Hvor stor kraft skal der til, før kassen begynder at glide?"'
+    steps:
+      - Ligger legemet stille, er friktionen ikke nødvendigvis $\mu_sN$ – kun den kraft, der skal til.
+    example:
+      text: 'En kasse har normalkraften {N}, og $\mu_s$ = {mu_s}. Hvor stor vandret kraft skal der til, før den glider?'
+      find: f
+      unit: N
+      inputs:
+        N: {value: '98,2 N'}
+        mu_s: {value: '0,50'}
+    table: friction
+
+  - id: kinetic_friction
+    group: skraaplan
+    name: Kinetisk friktion
+    latex: 'f_k = \mu_k N'
+    calc:
+      equation: 'f = mu_k*N'
+      vars:
+        - {name: f, q: f_k, sym: 'f_k', label: Kinetisk friktion, unit: N}
+        - {name: mu_k, q: mu_k, sym: '\mu_k', label: Kinetisk friktionskoefficient, unit: '', default: '0.30'}
+        - {name: N, q: N, sym: 'N', label: Normalkraft, unit: N, default: '98.2 N'}
+    summary: >-
+      Når legemet glider, er friktionen konstant og modsat bevægelsen. Den er typisk mindre end den
+      største statiske friktion.
+    symbols:
+      - { sym: 'f_k', name: Kinetisk friktion, unit: N }
+      - { sym: '\mu_k', name: Kinetisk friktionskoefficient, unit: '' }
+      - { sym: 'N', name: Normalkraft, unit: N }
+    use_when:
+      - Et legeme der glider – friktionen bremser eller skal overvindes.
+    steps:
+      - Friktionen afhænger ikke af farten eller kontaktarealet.
+    example:
+      text: 'En glidende kasse har normalkraften {N}, og $\mu_k$ = {mu_k}. Hvor stor er friktionen?'
+      find: f
+      unit: N
+      inputs:
+        N: {value: '98,2 N'}
+        mu_k: {value: '0,30'}
+    table: friction
+
+  - id: incline_acceleration
+    group: skraaplan
+    name: Acceleration ned ad et skråplan med friktion
+    latex: 'a = g\,(\sin\theta - \mu_k\cos\theta)'
+    calc:
+      equation: 'a = g*(sin(theta) - mu_k*cos(theta))'
+      vars:
+        - {name: a, q: a, sym: 'a', label: Acceleration ned ad planet, unit: 'm/s²'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: theta, q: theta, sym: '\theta', label: Hældning, unit: rad, default: '30°'}
+        - {name: mu_k, q: mu_k, sym: '\mu_k', label: Kinetisk friktionskoefficient, unit: '', default: '0.30'}
+    summary: >-
+      Newtons 2. lov langs planet: tyngdens komposant minus friktionen. Massen går ud. Uden friktion er
+      $a = g\sin\theta$.
+    symbols:
+      - { sym: 'a', name: Acceleration ned ad planet, unit: 'm/s²' }
+      - { sym: '\theta', name: Hældning, unit: rad }
+      - { sym: '\mu_k', name: Kinetisk friktionskoefficient, unit: '' }
+    use_when:
+      - Et legeme glider ned ad et skråplan.
+    steps:
+      - 'Glider det op ad planet (skubbet), peger friktionen også nedad: $a = -g(\sin\theta + \mu_k\cos\theta)$.'
+      - Negativ $a$ betyder, at legemet bremses (eller slet ikke glider af sig selv).
+    example:
+      text: 'En kasse glider ned ad et skråplan med hældningen {theta}. $\mu_k$ = {mu_k}. Hvor stor er accelerationen?'
+      find: a
+      unit: 'm/s²'
+      inputs:
+        theta: {value: '30°'}
+        mu_k: {value: '0,30'}
+    table: friction
+
+  - id: slip_angle
+    group: skraaplan
+    name: Største hældning før det glider
+    latex: '\tan\theta_\text{max} = \mu_s'
+    calc:
+      equation: 'tan(theta) = mu_s'
+      vars:
+        - {name: theta, q: theta_max, sym: '\theta_\text{max}', label: Største hældning, unit: rad}
+        - {name: mu_s, q: mu_s, sym: '\mu_s', label: Statisk friktionskoefficient, unit: '', default: '0.50'}
+    summary: >-
+      Hældes planet langsomt, begynder legemet at glide, når $mg\sin\theta$ bliver større end $\mu_s mg\cos\theta$.
+      Massen går ud.
+    symbols:
+      - { sym: '\theta_\text{max}', name: Hældning hvor legemet begynder at glide, unit: rad }
+      - { sym: '\mu_s', name: Statisk friktionskoefficient, unit: '' }
+    use_when:
+      - '"Ved hvilken vinkel begynder kassen at glide?" – eller bestem $\mu_s$ ud fra vinklen.'
+    steps:
+      - 'Omvendt: $\mu_s = \tan\theta$ ved den vinkel, hvor det begynder at glide.'
+    example:
+      text: 'Ved hvilken hældning begynder en kasse at glide, når $\mu_s$ = {mu_s}?'
+      find: theta
+      unit: °
+      inputs:
+        mu_s: {value: '0,50'}
+
+  # ------------------------------------------------------------------ Snore
+  - id: tension_accelerating
+    group: snore
+    name: Snorkraft i en lodret snor
+    latex: 'T = m\,(g + a)'
+    calc:
+      equation: 'T = m*(g + a)'
+      vars:
+        - {name: T, q: T_s, sym: 'T', label: Snorkraft, unit: N}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '800 kg'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: a, q: a_up, sym: 'a', label: Acceleration (opad positiv), unit: 'm/s²', default: '1.5 m/s²'}
+    summary: >-
+      Hænger et legeme i en lodret snor, er snorkraften lig tyngden, når legemet hænger stille eller
+      bevæger sig jævnt. Accelererer det opad, er snorkraften større.
+    symbols:
+      - { sym: 'T', name: Snorkraft, unit: N }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'a', name: 'Acceleration (opad positiv)', unit: 'm/s²' }
+    use_when:
+      - Elevator, kran, et lod der hejses op eller sænkes.
+    steps:
+      - Stille eller konstant fart → $a = 0$ og $T = mg$.
+      - Accelererer nedad → $a < 0$ og $T < mg$.
+    example:
+      text: En elevator på {m} accelererer opad med {a}. Hvor stor er kraften i kablet?
+      find: T
+      unit: N
+      inputs:
+        m: {value: '800 kg'}
+        a: {value: '1,5 m/s²'}
+
+  - id: atwood_acceleration
+    group: snore
+    name: To masser over en trisse (Atwood)
+    latex: 'a = \dfrac{m_1 - m_2}{m_1 + m_2}\,g'
+    calc:
+      equation: 'a = (m1 - m2)/(m1 + m2)*g'
+      vars:
+        - {name: a, q: a_atw, sym: 'a', label: Acceleration, unit: 'm/s²'}
+        - {name: m1, q: m1, sym: 'm_1', label: Den tungeste masse, unit: kg, default: '3.0 kg'}
+        - {name: m2, q: m2, sym: 'm_2', label: Den letteste masse, unit: kg, default: '2.0 kg'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+    summary: >-
+      To masser hænger i hver sin ende af en snor over en trisse. Forskellen i tyngde skal accelerere
+      begge masser.
+    symbols:
+      - { sym: 'a', name: Massernes acceleration, unit: 'm/s²' }
+      - { sym: 'm_1,\ m_2', name: Den tungeste og den letteste masse, unit: kg }
+    use_when:
+      - Atwood-maskine, eller to lodder forbundet over en trisse.
+    steps:
+      - Skriv Newtons 2. lov for hver masse, og læg dem sammen – snorkraften går ud.
+    example:
+      text: To lodder på {m1} og {m2} hænger over en trisse. Hvor stor er accelerationen?
+      find: a
+      unit: 'm/s²'
+      inputs:
+        m1: {value: '3,0 kg'}
+        m2: {value: '2,0 kg'}
+
+  - id: atwood_tension
+    group: snore
+    name: Snorkraft i Atwood-maskinen
+    latex: 'T = \dfrac{2m_1m_2}{m_1 + m_2}\,g'
+    calc:
+      equation: 'T = 2*m1*m2/(m1 + m2)*g'
+      vars:
+        - {name: T, q: T_s, sym: 'T', label: Snorkraft, unit: N}
+        - {name: m1, q: m1, sym: 'm_1', label: Den ene masse, unit: kg, default: '3.0 kg'}
+        - {name: m2, q: m2, sym: 'm_2', label: Den anden masse, unit: kg, default: '2.0 kg'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+    summary: Snorkraften ligger mellem de to tyngdekræfter – større end den lette masses, mindre end den tunges.
+    symbols:
+      - { sym: 'T', name: Snorkraft (ens i hele snoren), unit: N }
+      - { sym: 'm_1,\ m_2', name: De to masser, unit: kg }
+    use_when:
+      - '"Hvor stor er snorkraften?" i en Atwood-maskine.'
+    steps:
+      - 'Kontrol: $m_2g < T < m_1g$.'
+    example:
+      text: To lodder på {m1} og {m2} hænger over en trisse. Hvor stor er snorkraften?
+      find: T
+      unit: N
+      inputs:
+        m1: {value: '3,0 kg'}
+        m2: {value: '2,0 kg'}
+
+  # ------------------------------------------------------------------ Cirkel
+  - id: centripetal_force
+    group: cirkel
+    name: Centripetalkraft
+    latex: 'F_c = m\dfrac{v^2}{R} = mR\omega^2'
+    calc:
+      equation: 'F = m*v**2/R'
+      vars:
+        - {name: F, q: F_c, sym: 'F_c', label: Centripetalkraft, unit: N}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '1200 kg'}
+        - {name: v, q: v, sym: 'v', label: Fart, unit: m/s, default: '20 m/s'}
+        - {name: R, q: r, sym: 'R', label: Banens radius, unit: m, default: '80 m'}
+    summary: >-
+      For at gå i en cirkel skal der være en resulterende kraft ind mod centrum. Det er ikke en ny kraft,
+      men summen af de kræfter, der virker – friktion, snorkraft, normalkraft eller tyngde.
+    symbols:
+      - { sym: 'F_c', name: Resulterende kraft mod centrum, unit: N }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'v', name: Fart, unit: m/s }
+      - { sym: 'R', name: Banens radius, unit: m }
+    use_when:
+      - Bil i et sving (friktionen er centripetalkraften), sten i en snor, satellit.
+    steps:
+      - Find hvilke kræfter peger mod centrum, og sæt deres sum lig $mv^2/R$.
+      - 'Flat sving uden dosering: $\mu_smg = mv^2/R$ giver største fart $\sqrt{\mu_sgR}$.'
+    example:
+      text: En bil på {m} kører med {v} gennem et sving med radius {R}. Hvor stor kraft skal holde den i svinget?
+      find: F
+      unit: N
+      inputs:
+        m: {value: '1200 kg'}
+        v: {value: '20 m/s'}
+        R: {value: '80 m'}
+
+  - id: centripetal_force_omega
+    group: cirkel
+    name: Centripetalkraft ud fra vinkelhastigheden
+    latex: 'F_c = mR\omega^2'
+    calc:
+      equation: 'F = m*R*omega**2'
+      vars:
+        - {name: F, q: F_c, sym: 'F_c', label: Centripetalkraft, unit: N}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '0.20 kg'}
+        - {name: R, q: r, sym: 'R', label: Radius, unit: m, default: '0.50 m'}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '6.0 rad/s'}
+    summary: Samme kraft skrevet med vinkelhastigheden, $v = \omega R$.
+    symbols:
+      - { sym: 'F_c', name: Centripetalkraft, unit: N }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'R', name: Radius, unit: m }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+    use_when:
+      - Opgaven giver omdrejninger eller vinkelhastighed i stedet for fart.
+    steps:
+      - 'Omdrejninger pr. minut: $\omega = 2\pi\cdot\text{rpm}/60$.'
+    example:
+      text: En sten på {m} svinges rundt i en snor med radius {R} og vinkelhastigheden {omega}. Hvor stor er snorkraften?
+      find: F
+      unit: N
+      inputs:
+        m: {value: '0,20 kg'}
+        R: {value: '0,50 m'}
+        omega: {value: '6,0 rad/s'}
+
+  - id: vertical_circle_top
+    group: cirkel
+    name: Mindste fart i toppen af en lodret cirkel
+    latex: 'v_\text{min} = \sqrt{gR}'
+    calc:
+      equation: 'v = sqrt(g*R)'
+      vars:
+        - {name: v, q: v_min, sym: 'v_\text{min}', label: Mindste fart i toppen, unit: m/s}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: R, q: r, sym: 'R', label: Cirklens radius, unit: m, default: '10 m'}
+    summary: >-
+      I toppen af et loop (eller en spand vand, der svinges rundt) skal tyngden alene kunne levere
+      centripetalkraften. Langsommere end dette falder legemet ud af banen.
+    symbols:
+      - { sym: 'v_\text{min}', name: Mindste fart i toppen, unit: m/s }
+      - { sym: 'R', name: Cirklens radius, unit: m }
+    use_when:
+      - Loop i en rutsjebane, spand der svinges i en lodret cirkel.
+    steps:
+      - 'I toppen: $N + mg = mv^2/R$ med $N \ge 0$.'
+      - 'I bunden: $N - mg = mv^2/R$ – her mærker man sig tungest.'
+    example:
+      text: Hvor hurtigt skal en vogn mindst køre i toppen af et loop med radius {R}?
+      find: v
+      unit: m/s
+      inputs:
+        R: {value: '10 m'}
+
+  - id: banked_curve
+    group: cirkel
+    name: Doseret sving uden friktion
+    latex: '\tan\theta = \dfrac{v^2}{gR}'
+    calc:
+      equation: 'tan(theta) = v**2/(g*R)'
+      vars:
+        - {name: theta, q: theta_bank, sym: '\theta', label: Doseringsvinkel, unit: rad}
+        - {name: v, q: v, sym: 'v', label: Fart, unit: m/s, default: '20 m/s'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: R, q: r, sym: 'R', label: Svingets radius, unit: m, default: '80 m'}
+    summary: >-
+      I et skråt (doseret) sving kan normalkraftens vandrette komposant alene give centripetalkraften –
+      ved netop én fart behøves ingen friktion.
+    symbols:
+      - { sym: '\theta', name: Doseringsvinkel, unit: rad }
+      - { sym: 'v', name: Fart, unit: m/s }
+      - { sym: 'R', name: Svingets radius, unit: m }
+    use_when:
+      - '"Hvor meget skal svinget hælde, så bilerne kan køre igennem uden friktion?"'
+    steps:
+      - Massen går ud.
+    example:
+      text: Hvor meget skal et sving med radius {R} hælde, så biler med {v} kan køre igennem uden friktion?
+      find: theta
+      unit: °
+      inputs:
+        R: {value: '80 m'}
+        v: {value: '20 m/s'}

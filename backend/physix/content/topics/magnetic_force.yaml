@@ -1,0 +1,601 @@
+# Emne 9: Magnetiske kræfter og felter – Lorentz-kraften, cirkelbevægelse og cyklotron, hastighedsvælger
+# og massespektrometer, Hall-effekten, kraft på en strømførende leder og en strømsløjfe som dipol.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Størrelser: kræfter, radier og farter er størrelser (formlerne bruger |q|). Retninger findes med
+# højrehåndsreglen og står i `steps`. Vinkler har enheden rad; skriv ° for grader (30° → 0,524 rad).
+# Hver vinkel har sit eget id, fordi den måles mellem forskellige ting.
+
+id: magnetic_force
+order: 9
+title: Magnetiske kræfter og felter
+summary: >-
+  Lorentz-kraften på ladede partikler, cirkelbevægelse i et magnetfelt og cyklotronen, hastighedsvælger,
+  massespektrometer og Hall-effekt, kraft på en strømførende leder og kraftmoment på en strømsløjfe.
+
+quantities:
+  - {id: e_ch, sym: 'e', label: Elementarladningen, unit: C, const: '1.602e-19'}
+  - id: q_t
+    sym: 'q'
+    label: Partiklens ladning
+    unit: C
+    common: [{label: elektron (−e), value: '-1.602e-19 C'}, {label: proton (+e), value: '1.602e-19 C'}, {label: 'alfapartikel (+2e)', value: '3.204e-19 C'}]
+    range: [-1, 1]
+  - id: m
+    sym: 'm'
+    label: Partiklens masse
+    unit: kg
+    common: [{label: elektron, value: '9.109e-31 kg'}, {label: proton, value: '1.673e-27 kg'}, {label: alfapartikel, value: '6.645e-27 kg'}]
+    range: [1.0e-31, 1.0e+3]
+  - {id: v, sym: 'v', label: Partiklens fart, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - id: B
+    sym: 'B'
+    label: Magnetfelt
+    unit: T
+    common: [{label: 1 mT, value: '1 mT'}, {label: 0,5 T, value: '0.5 T'}]
+    magnitude: true
+    range: [0, 100]
+  - {id: theta_vB, sym: '\theta', label: 'Vinkel mellem hastigheden og feltet (skriv °)', unit: rad, range: [-6.3, 6.3]}
+  - {id: F_B, sym: 'F', label: Magnetisk kraft på partiklen, unit: N, magnitude: true}
+  - {id: r_c, sym: 'r', label: Banens radius, unit: m, magnitude: true, range: [0, 1.0e+9]}
+  - {id: T_c, sym: 'T', label: Omløbstid i feltet, unit: s, magnitude: true}
+  - {id: omega_c, sym: '\omega', label: Cyklotronfrekvens (vinkelfrekvens), unit: rad/s, magnitude: true}
+  - {id: R_dee, sym: 'R', label: Cyklotronens radius (D-elektroderne), unit: m, range: [1.0e-3, 1.0e+4]}
+  - {id: v_max, sym: 'v_\text{max}', label: Største fart i cyklotronen, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: K, sym: 'K', label: Kinetisk energi, unit: J, magnitude: true}
+  - {id: E_field, sym: 'E', label: Elektrisk felt (vinkelret på B), unit: V/m, magnitude: true}
+  - {id: v_sel, sym: 'v', label: Fart der går uafbøjet gennem hastighedsvælgeren, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: B_0, sym: 'B_0', label: Magnetfelt i massespektrometerets afbøjningsdel, unit: T, magnitude: true, range: [0, 100]}
+  - {id: R_ms, sym: 'R', label: Banens radius i massespektrometeret, unit: m, magnitude: true}
+  - {id: q_over_m, sym: 'q/m', label: Ladning pr. masse, unit: C/kg, magnitude: true}
+  - id: I
+    sym: 'I'
+    label: Strøm
+    unit: A
+    magnitude: true
+    range: [0, 1.0e+5]
+  - id: n_c
+    sym: 'n'
+    label: Ladningsbærere pr. m³
+    unit: '1/m³'
+    material: true
+    common: [{label: kobber, value: '8.5e28 1/m³'}]
+    range: [1.0e+15, 1.0e+30]
+  - {id: l_strip, sym: 'l', label: Strimlens bredde (på tværs af strømmen og feltet), unit: m, range: [1.0e-9, 10]}
+  - {id: A, sym: 'A', label: Tværsnitsareal, unit: 'm²', range: [1.0e-14, 100]}
+  - {id: V_H, sym: 'V_H', label: Hall-spænding, unit: V, magnitude: true}
+  - {id: L_w, sym: 'L', label: Lederens længde i feltet, unit: m, range: [1.0e-6, 1.0e+4]}
+  - {id: theta_IB, sym: '\theta', label: 'Vinkel mellem lederen og feltet (skriv °)', unit: rad, range: [-6.3, 6.3]}
+  - {id: F_w, sym: 'F', label: Kraft på lederen, unit: N, magnitude: true}
+  - {id: N_turns, sym: 'N', label: Antal vindinger, unit: '', range: [1, 1.0e+7]}
+  - {id: mu_dip, sym: '\mu', label: Magnetisk dipolmoment, unit: 'A·m²', magnitude: true}
+  - {id: phi_mu, sym: '\phi', label: 'Vinkel mellem sløjfens normal og feltet (skriv °)', unit: rad, range: [-6.3, 6.3]}
+  - {id: tau, sym: '\tau', label: Kraftmoment på sløjfen, unit: 'N·m', magnitude: true}
+  - {id: U_dip, sym: 'U', label: Dipolens potentielle energi, unit: J}
+  - {id: phi_1, sym: '\phi_1', label: 'Vinkel før drejningen (skriv °)', unit: rad, range: [-6.3, 6.3]}
+  - {id: phi_2, sym: '\phi_2', label: 'Vinkel efter drejningen (skriv °)', unit: rad, range: [-6.3, 6.3]}
+  - {id: W_rot, sym: 'W', label: Arbejde for at dreje sløjfen, unit: J}
+
+rules:
+  - if_given: [theta_vB]
+    text: >-
+      Vinkler skrives med °, fx 30°. Et tal uden enhed læses som radianer. Vinkelret på feltet er 90°.
+  - if_given: [v, B]
+    unless_given: [theta_vB]
+    text: >-
+      Står farten vinkelret på feltet, er $\sin\theta = 1$, og partiklen går i en cirkel. Ellers bruges
+      kun den vinkelrette del af farten, $v\sin\theta$, i radius og kraft.
+  - if_given: [E_field, B]
+    unless_given: [B_0]
+    text: >-
+      Krydsede E- og B-felter: kun partikler med $v = E/B$ går lige igennem – uanset ladning og masse.
+
+groups:
+  - id: lorentz
+    title: Kraft på en ladning i bevægelse
+  - id: anvendelser
+    title: Hastighedsvælger, massespektrometer og Hall-effekt
+  - id: leder
+    title: Kraft på en strømførende leder
+  - id: dipol
+    title: Strømsløjfe og magnetisk dipol
+
+tables:
+  particles:
+    title: Partikler
+    columns: [Partikel, Ladning, Masse]
+    rows:
+      - [Elektron, '−1,602·10⁻¹⁹ C', '9,109·10⁻³¹ kg']
+      - [Proton, '+1,602·10⁻¹⁹ C', '1,673·10⁻²⁷ kg']
+      - [Alfapartikel, '+3,204·10⁻¹⁹ C', '6,645·10⁻²⁷ kg']
+  hands:
+    title: Højrehåndsregler
+    columns: [Situation, Regel]
+    rows:
+      - ['Kraft på en ladning, F = qv × B', 'Fingrene langs v, bøj dem mod B – tommelfingeren viser F for q > 0 (modsat for en elektron)']
+      - ['Kraft på en leder, F = IL × B', 'Som ovenfor med L i strømmens retning']
+      - ['Dipolmomentet μ', 'Fingrene følger strømmen rundt i sløjfen – tommelfingeren viser μ (normalen)']
+      - ['Enheder', '1 T = 1 N/(A·m) = 1 V·s/m²']
+
+formulas:
+  # ------------------------------------------------------------------ Lorentz
+  - id: lorentz_force
+    group: lorentz
+    name: Magnetisk kraft på en ladning (Lorentz-kraften)
+    latex: '\vec F = q\vec v\times\vec B,\qquad F = |q|vB\sin\theta'
+    calc:
+      equation: 'F = Abs(q)*v*B*sin(theta)'
+      vars:
+        - {name: F, q: F_B, sym: 'F', label: Magnetisk kraft, unit: N}
+        - {name: q, q: q_t, sym: 'q', label: Partiklens ladning, unit: C, default: '1.602e-19 C'}
+        - {name: v, q: v, sym: 'v', label: Fart, unit: m/s, default: '2.0e6 m/s'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.50 T'}
+        - {name: theta, q: theta_vB, sym: '\theta', label: Vinkel mellem v og B, unit: rad, default: '30°'}
+    summary: >-
+      Et magnetfelt påvirker kun ladninger i bevægelse, og kraften står vinkelret på både farten og feltet.
+      Derfor ændrer den retningen, men ikke farten – den udfører intet arbejde.
+    symbols:
+      - { sym: 'F', name: Kraftens størrelse, unit: N }
+      - { sym: 'q', name: Ladningen (fortegnet afgør retningen), unit: C }
+      - { sym: 'v', name: Fart, unit: m/s }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: '\theta', name: Vinkel mellem v og B, unit: rad }
+    use_when:
+      - Kraften på en elektron, proton eller ion, der bevæger sig i et magnetfelt.
+    steps:
+      - 'Retning: højrehåndsreglen for $\vec v\times\vec B$, og vend den for en negativ ladning.'
+      - Bevægelse langs feltet ($\theta = 0$) giver ingen kraft.
+      - 'mT til T: gang med $10^{-3}$.'
+    example:
+      text: 'En proton ({q}) bevæger sig med {v} i et felt på {B}. Vinklen mellem fart og felt er {theta}. Hvor stor er kraften?'
+      find: F
+      unit: N
+      inputs:
+        q: {value: '1,602e-19 C'}
+        v: {value: '2,0e6 m/s'}
+        B: {value: '0,50 T'}
+        theta: {value: '30°'}
+    table: hands
+
+  - id: cyclotron_radius
+    group: lorentz
+    name: Radius af cirkelbanen
+    latex: 'r = \dfrac{mv}{|q|B}'
+    calc:
+      equation: 'r = m*v/(Abs(q)*B)'
+      vars:
+        - {name: r, q: r_c, sym: 'r', label: Banens radius, unit: m}
+        - {name: m, q: m, sym: 'm', label: Partiklens masse, unit: kg, default: '9.109e-31 kg'}
+        - {name: v, q: v, sym: 'v', label: Fart (vinkelret på feltet), unit: m/s, default: '1.0e6 m/s'}
+        - {name: q, q: q_t, sym: 'q', label: Partiklens ladning, unit: C, default: '-1.602e-19 C'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '1.0 mT'}
+    summary: >-
+      Vinkelret på feltet giver den magnetiske kraft præcis centripetalkraften, $|q|vB = mv^2/r$. Partiklen
+      går i en cirkel – større fart eller masse giver en større cirkel.
+    symbols:
+      - { sym: 'r', name: Banens radius, unit: m }
+      - { sym: 'm', name: Partiklens masse, unit: kg }
+      - { sym: 'v', name: Fart vinkelret på feltet, unit: m/s }
+      - { sym: 'q', name: Ladning (kun størrelsen), unit: C }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+    use_when:
+      - '"Hvilken radius har banen?" for en ladet partikel vinkelret på et felt.'
+    steps:
+      - 'Skrå bevægelse: brug kun $v\sin\theta$ – banen bliver en skruelinje.'
+      - '$mv$ er impulsen: $r = p/(|q|B)$.'
+    example:
+      text: 'En elektron ({q}, {m}) bevæger sig med {v} vinkelret på et felt på {B}. Hvad er radius af banen?'
+      find: r
+      unit: mm
+      inputs:
+        q: {value: '-1,602e-19 C'}
+        m: {value: '9,109e-31 kg'}
+        v: {value: '1,0e6 m/s'}
+        B: {value: '1,0 mT'}
+    table: particles
+
+  - id: cyclotron_period
+    group: lorentz
+    name: Omløbstid i magnetfeltet
+    latex: 'T = \dfrac{2\pi m}{|q|B},\qquad \omega = \dfrac{|q|B}{m}'
+    calc:
+      equation: 'T = 2*pi*m/(Abs(q)*B)'
+      vars:
+        - {name: T, q: T_c, sym: 'T', label: Omløbstid, unit: s}
+        - {name: m, q: m, sym: 'm', label: Partiklens masse, unit: kg, default: '9.109e-31 kg'}
+        - {name: q, q: q_t, sym: 'q', label: Partiklens ladning, unit: C, default: '-1.602e-19 C'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '1.0 mT'}
+    summary: >-
+      Tiden for én omgang afhænger ikke af farten: en hurtigere partikel går i en større cirkel og bruger
+      samme tid. Det udnytter cyklotronen.
+    symbols:
+      - { sym: 'T', name: Omløbstid, unit: s }
+      - { sym: '\omega', name: 'Cyklotronfrekvens, 2π/T', unit: rad/s }
+      - { sym: 'm', name: Partiklens masse, unit: kg }
+      - { sym: 'q', name: Ladning (kun størrelsen), unit: C }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+    use_when:
+      - Omløbstid eller frekvens for en partikel i et magnetfelt, cyklotronens frekvens.
+    steps:
+      - 'Frekvensen er $f = 1/T$ og vinkelfrekvensen $\omega = 2\pi/T$.'
+    example:
+      text: 'Hvor lang tid er en elektron ({q}, {m}) om én omgang i et felt på {B}?'
+      find: T
+      unit: s
+      inputs:
+        q: {value: '-1,602e-19 C'}
+        m: {value: '9,109e-31 kg'}
+        B: {value: '1,0 mT'}
+    table: particles
+
+  - id: cyclotron_omega
+    group: lorentz
+    name: Cyklotronfrekvens
+    latex: '\omega = \dfrac{|q|B}{m}'
+    calc:
+      equation: 'omega = Abs(q)*B/m'
+      vars:
+        - {name: omega, q: omega_c, sym: '\omega', label: Vinkelfrekvens, unit: rad/s}
+        - {name: q, q: q_t, sym: 'q', label: Partiklens ladning, unit: C, default: '1.602e-19 C'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '1.5 T'}
+        - {name: m, q: m, sym: 'm', label: Partiklens masse, unit: kg, default: '1.673e-27 kg'}
+    summary: >-
+      Vinkelfrekvensen for cirkelbevægelsen. Spændingen mellem cyklotronens D-elektroder skal skifte
+      fortegn med denne frekvens.
+    symbols:
+      - { sym: '\omega', name: Vinkelfrekvens, unit: rad/s }
+      - { sym: 'q', name: Ladning (kun størrelsen), unit: C }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: 'm', name: Partiklens masse, unit: kg }
+    use_when:
+      - '"Med hvilken frekvens skal cyklotronen køre?"'
+    steps:
+      - 'Frekvens i Hz: $f = \omega/(2\pi)$.'
+    example:
+      text: 'Hvad er cyklotronfrekvensen for protoner ({q}, {m}) i et felt på {B}?'
+      find: omega
+      unit: rad/s
+      inputs:
+        q: {value: '1,602e-19 C'}
+        m: {value: '1,673e-27 kg'}
+        B: {value: '1,5 T'}
+
+  - id: cyclotron_vmax
+    group: lorentz
+    name: Største fart i en cyklotron
+    latex: 'v_\text{max} = \dfrac{|q|BR}{m}'
+    calc:
+      equation: 'v_max = Abs(q)*B*R/m'
+      vars:
+        - {name: v_max, q: v_max, sym: 'v_\text{max}', label: Største fart, unit: m/s}
+        - {name: q, q: q_t, sym: 'q', label: Partiklens ladning, unit: C, default: '1.602e-19 C'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '1.5 T'}
+        - {name: R, q: R_dee, sym: 'R', label: Cyklotronens radius, unit: m, default: '0.50 m'}
+        - {name: m, q: m, sym: 'm', label: Partiklens masse, unit: kg, default: '1.673e-27 kg'}
+    summary: >-
+      Partiklen accelereres hver halve omgang og spiraler udad. Den største fart har den, når banens radius
+      er lig cyklotronens radius.
+    symbols:
+      - { sym: 'v_\text{max}', name: Største fart, unit: m/s }
+      - { sym: 'q', name: Ladning (kun størrelsen), unit: C }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: 'R', name: Radius af D-elektroderne, unit: m }
+      - { sym: 'm', name: Partiklens masse, unit: kg }
+    use_when:
+      - '"Hvor hurtige (hvor energirige) bliver partiklerne i cyklotronen?"'
+    steps:
+      - 'Energien bagefter er $K = \tfrac12mv_\text{max}^2$ – ofte opgivet i MeV.'
+    example:
+      text: 'En cyklotron med radius {R} og feltet {B} accelererer protoner ({q}, {m}). Hvor hurtige bliver de?'
+      find: v_max
+      unit: m/s
+      inputs:
+        R: {value: '0,50 m'}
+        B: {value: '1,5 T'}
+        q: {value: '1,602e-19 C'}
+        m: {value: '1,673e-27 kg'}
+
+  - id: kinetic_energy
+    group: lorentz
+    name: Kinetisk energi
+    latex: 'K = \tfrac12mv^2'
+    calc:
+      equation: 'K = m*v**2/2'
+      vars:
+        - {name: K, q: K, sym: 'K', label: Kinetisk energi, unit: J}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '1.673e-27 kg'}
+        - {name: v, q: v_max, sym: 'v', label: Fart, unit: m/s, default: '7.18e7 m/s'}
+    summary: >-
+      Bevægelsesenergien. Det magnetiske felt ændrer den ikke – kun det elektriske felt i cyklotronens
+      spalte giver partiklen energi.
+    symbols:
+      - { sym: 'K', name: Kinetisk energi, unit: J }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'v', name: Fart, unit: m/s }
+    use_when:
+      - Energien af en partikel ud af cyklotronen, typisk i MeV.
+    steps:
+      - '1 MeV = 1,602·10⁻¹³ J.'
+    example:
+      text: 'Hvad er den kinetiske energi af en proton ({m}) med farten {v}?'
+      find: K
+      unit: MeV
+      inputs:
+        m: {value: '1,673e-27 kg'}
+        v: {value: '7,18e7 m/s'}
+
+  # ------------------------------------------------------------------ Anvendelser
+  - id: velocity_selector
+    group: anvendelser
+    name: Hastighedsvælger (krydsede felter)
+    latex: 'v = \dfrac{E}{B}'
+    calc:
+      equation: 'v = E/B'
+      vars:
+        - {name: v, q: v_sel, sym: 'v', label: Fart der går lige igennem, unit: m/s}
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt, unit: V/m, default: '3.0e4 V/m'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.10 T'}
+    summary: >-
+      I vinkelrette E- og B-felter skubber de to kræfter modsat. De ophæver hinanden, når $qE = qvB$ –
+      kun partikler med netop denne fart går lige igennem.
+    symbols:
+      - { sym: 'v', name: Fart der går uafbøjet igennem, unit: m/s }
+      - { sym: 'E', name: Elektrisk felt, unit: V/m }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+    use_when:
+      - '"Hvilken fart har ionerne, der slipper igennem?" – uafhængigt af ladning og masse.'
+    steps:
+      - Hurtigere partikler afbøjes mod den magnetiske kraft, langsommere mod den elektriske.
+    example:
+      text: 'En hastighedsvælger har {E} og {B} vinkelret på hinanden. Hvilken fart har partiklerne, der går lige igennem?'
+      find: v
+      unit: m/s
+      inputs:
+        E: {value: '3,0e4 V/m'}
+        B: {value: '0,10 T'}
+
+  - id: mass_spectrometer
+    group: anvendelser
+    name: Massespektrometer
+    latex: '\dfrac{q}{m} = \dfrac{E}{BB_0R}'
+    calc:
+      equation: 'q_m = E/(B*B_0*R)'
+      vars:
+        - {name: q_m, q: q_over_m, sym: 'q/m', label: Ladning pr. masse, unit: C/kg}
+        - {name: E, q: E_field, sym: 'E', label: Elektrisk felt i hastighedsvælgeren, unit: V/m, default: '3.0e4 V/m'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt i hastighedsvælgeren, unit: T, default: '0.10 T'}
+        - {name: B_0, q: B_0, sym: 'B_0', label: Magnetfelt i afbøjningsdelen, unit: T, default: '0.20 T'}
+        - {name: R, q: R_ms, sym: 'R', label: Banens radius, unit: m, default: '1.57 cm'}
+    summary: >-
+      En hastighedsvælger sender ioner med farten $E/B$ ind i et nyt felt $B_0$, hvor de går i en halvcirkel.
+      Radius afslører forholdet mellem ladning og masse – og dermed hvilket stof det er.
+    symbols:
+      - { sym: 'q/m', name: Ladning pr. masse, unit: C/kg }
+      - { sym: 'E,\ B', name: Felterne i hastighedsvælgeren, unit: 'V/m, T' }
+      - { sym: 'B_0', name: Feltet i afbøjningsdelen, unit: T }
+      - { sym: 'R', name: Banens radius i afbøjningsdelen, unit: m }
+    use_when:
+      - Isotoper eller ioner skilles ad efter masse.
+    steps:
+      - 'Afstanden på detektoren er diameteren, $2R$.'
+      - 'Kendt ladning (fx $e$): $m = qBB_0R/E$.'
+    example:
+      text: 'I et massespektrometer er $E$ = {E} og $B$ = {B} i hastighedsvælgeren og $B_0$ = {B_0} bagefter. Ionerne går i en bane med radius {R}. Hvad er q/m?'
+      find: q_m
+      unit: C/kg
+      inputs:
+        E: {value: '3,0e4 V/m'}
+        B: {value: '0,10 T'}
+        B_0: {value: '0,20 T'}
+        R: {value: '1,57 cm'}
+
+  - id: hall_voltage
+    group: anvendelser
+    name: Hall-spænding
+    latex: 'V_H = \dfrac{IBl}{neA} = Blv_d'
+    calc:
+      equation: 'V_H = I*B*l/(n*e*A)'
+      vars:
+        - {name: V_H, q: V_H, sym: 'V_H', label: Hall-spænding, unit: V}
+        - {name: I, q: I, sym: 'I', label: Strøm gennem strimlen, unit: A, default: '20 A'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '1.5 T'}
+        - {name: l, q: l_strip, sym: 'l', label: Strimlens bredde, unit: m, default: '2.0 cm'}
+        - {name: n, q: n_c, sym: 'n', label: Ladningsbærere pr. m³, unit: '1/m³', default: '8.5e28 1/m³'}
+        - {name: e, q: e_ch, sym: 'e', label: Elementarladningen, unit: C, default: '1.602e-19'}
+        - {name: A, q: A, sym: 'A', label: Strimlens tværsnit, unit: 'm²', default: '0.20 cm²'}
+    summary: >-
+      Et magnetfelt vinkelret på en strømførende strimmel skubber ladningsbærerne til den ene side. Det
+      giver en lille spænding på tværs. Dens fortegn viser, om bærerne er positive eller negative.
+    symbols:
+      - { sym: 'V_H', name: Hall-spænding på tværs af strimlen, unit: V }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: 'l', name: Strimlens bredde, unit: m }
+      - { sym: 'n', name: Ladningsbærere pr. m³, unit: '1/m³' }
+      - { sym: 'A', name: 'Tværsnit, bredde gange tykkelse', unit: 'm²' }
+    use_when:
+      - Bestem antallet af ladningsbærere $n$ eller mål et magnetfelt med en Hall-sonde.
+    steps:
+      - '$l/A$ er 1/tykkelsen: $V_H = IB/(net)$.'
+      - Metaller giver meget små Hall-spændinger (µV), halvledere store.
+    example:
+      text: 'En kobberstrimmel ({n}) er {l} bred med tværsnittet {A} og fører {I} i et felt på {B}. Hvad er Hall-spændingen?'
+      find: V_H
+      unit: µV
+      inputs:
+        n: {value: '8,5e28 1/m³'}
+        l: {value: '2,0 cm'}
+        A: {value: '0,20 cm²'}
+        I: {value: '20 A'}
+        B: {value: '1,5 T'}
+
+  # ------------------------------------------------------------------ Leder
+  - id: wire_force
+    group: leder
+    name: Kraft på en strømførende leder
+    latex: '\vec F = I\vec L\times\vec B,\qquad F = ILB\sin\theta'
+    calc:
+      equation: 'F = I*L*B*sin(theta)'
+      vars:
+        - {name: F, q: F_w, sym: 'F', label: Kraft på lederen, unit: N}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '5.0 A'}
+        - {name: L, q: L_w, sym: 'L', label: Længde i feltet, unit: m, default: '20 cm'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.40 T'}
+        - {name: theta, q: theta_IB, sym: '\theta', label: Vinkel mellem leder og felt, unit: rad, default: '90°'}
+    summary: >-
+      Strømmen er ladninger i bevægelse, så en leder i et magnetfelt mærker summen af Lorentz-kræfterne.
+      Kraften står vinkelret på både lederen og feltet.
+    symbols:
+      - { sym: 'F', name: Kraft på lederen, unit: N }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'L', name: Lederens længde i feltet, unit: m }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: '\theta', name: Vinkel mellem lederen og feltet, unit: rad }
+    use_when:
+      - En ledning, en stang eller en side af en sløjfe i et magnetfelt.
+    steps:
+      - 'Retning: højrehåndsreglen med $\vec L$ i strømmens retning.'
+      - Lederen parallel med feltet mærker ingen kraft.
+    example:
+      text: 'En ledning med {I} har {L} inde i et felt på {B}. Vinklen mellem ledning og felt er {theta}. Hvor stor er kraften?'
+      find: F
+      unit: N
+      inputs:
+        I: {value: '5,0 A'}
+        L: {value: '20 cm'}
+        B: {value: '0,40 T'}
+        theta: {value: '90°'}
+    table: hands
+
+  # ------------------------------------------------------------------ Dipol
+  - id: dipole_moment
+    group: dipol
+    name: Magnetisk dipolmoment
+    latex: '\vec\mu = NIA\,\hat n'
+    calc:
+      equation: 'mu = N*I*A'
+      vars:
+        - {name: mu, q: mu_dip, sym: '\mu', label: Dipolmoment, unit: 'A·m²'}
+        - {name: N, q: N_turns, sym: 'N', label: Antal vindinger, unit: '', default: '100'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '0.50 A'}
+        - {name: A, q: A, sym: 'A', label: Sløjfens areal, unit: 'm²', default: '4.0 cm²'}
+    summary: >-
+      En strømsløjfe opfører sig som en lille magnet. Dipolmomentet peger langs sløjfens normal og vokser
+      med strøm, areal og antal vindinger.
+    symbols:
+      - { sym: '\mu', name: Magnetisk dipolmoment, unit: 'A·m²' }
+      - { sym: 'N', name: Antal vindinger, unit: '' }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'A', name: Sløjfens areal, unit: 'm²' }
+    use_when:
+      - En spole eller sløjfe i et magnetfelt – første skridt til kraftmoment og energi.
+    steps:
+      - 'Cirkulær sløjfe: $A = \pi r^2$. Retning: højrehåndsreglen langs strømmen.'
+    example:
+      text: 'En spole med {N} vindinger og arealet {A} fører strømmen {I}. Hvad er dens dipolmoment?'
+      find: mu
+      unit: 'A·m²'
+      inputs:
+        N: {value: '100'}
+        A: {value: '4,0 cm²'}
+        I: {value: '0,50 A'}
+    table: hands
+
+  - id: dipole_torque
+    group: dipol
+    name: Kraftmoment på en strømsløjfe
+    latex: '\vec\tau = \vec\mu\times\vec B,\qquad \tau = \mu B\sin\phi = NIAB\sin\phi'
+    calc:
+      equation: 'tau = mu*B*sin(phi)'
+      vars:
+        - {name: tau, q: tau, sym: '\tau', label: Kraftmoment, unit: 'N·m'}
+        - {name: mu, q: mu_dip, sym: '\mu', label: Dipolmoment, unit: 'A·m²', default: '0.020 A·m²'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.30 T'}
+        - {name: phi, q: phi_mu, sym: '\phi', label: Vinkel mellem normalen og feltet, unit: rad, default: '90°'}
+    summary: >-
+      Feltet drejer sløjfen, så dipolmomentet lægger sig langs feltet. Kraftmomentet er størst, når
+      sløjfens plan er parallel med feltet ($\phi = 90°$). Sådan virker en elmotor.
+    symbols:
+      - { sym: '\tau', name: Kraftmoment, unit: 'N·m' }
+      - { sym: '\mu', name: Dipolmoment, unit: 'A·m²' }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: '\phi', name: Vinkel mellem normalen og feltet, unit: rad }
+    use_when:
+      - Elmotor, drejespoleinstrument, en spole der skal holdes i en bestemt vinkel.
+    steps:
+      - $\phi$ måles til **normalen**, ikke til sløjfens plan.
+      - Den samlede kraft på sløjfen i et homogent felt er nul – kun kraftmomentet er tilbage.
+    example:
+      text: 'En spole med dipolmomentet {mu} er i et felt på {B}. Vinklen mellem normalen og feltet er {phi}. Hvad er kraftmomentet?'
+      find: tau
+      unit: 'N·m'
+      inputs:
+        mu: {value: '0,020 A·m²'}
+        B: {value: '0,30 T'}
+        phi: {value: '90°'}
+
+  - id: dipole_energy
+    group: dipol
+    name: Dipolens potentielle energi
+    latex: 'U = -\vec\mu\cdot\vec B = -\mu B\cos\phi'
+    calc:
+      equation: 'U = -mu*B*cos(phi)'
+      vars:
+        - {name: U, q: U_dip, sym: 'U', label: Potentiel energi, unit: J}
+        - {name: mu, q: mu_dip, sym: '\mu', label: Dipolmoment, unit: 'A·m²', default: '0.020 A·m²'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.30 T'}
+        - {name: phi, q: phi_mu, sym: '\phi', label: Vinkel mellem normalen og feltet, unit: rad, default: '0°'}
+    summary: >-
+      Energien er lavest, når dipolmomentet peger langs feltet ($\phi = 0$), og højest, når det peger
+      modsat ($\phi = 180°$).
+    symbols:
+      - { sym: 'U', name: Potentiel energi, unit: J }
+      - { sym: '\mu', name: Dipolmoment, unit: 'A·m²' }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: '\phi', name: Vinkel mellem normalen og feltet, unit: rad }
+    use_when:
+      - '"Hvilken stilling er stabil?" eller energien ved en bestemt vinkel.'
+    steps:
+      - Stabil ligevægt ved $\phi = 0$, ustabil ved $180°$.
+    example:
+      text: 'Hvad er den potentielle energi af en dipol på {mu} i et felt på {B}, når vinklen er {phi}?'
+      find: U
+      unit: J
+      inputs:
+        mu: {value: '0,020 A·m²'}
+        B: {value: '0,30 T'}
+        phi: {value: '0°'}
+
+  - id: dipole_rotation_work
+    group: dipol
+    name: Arbejde for at dreje en dipol
+    latex: 'W = \Delta U = \mu B(\cos\phi_1 - \cos\phi_2)'
+    calc:
+      equation: 'W = mu*B*(cos(phi_1) - cos(phi_2))'
+      vars:
+        - {name: W, q: W_rot, sym: 'W', label: Arbejde, unit: J}
+        - {name: mu, q: mu_dip, sym: '\mu', label: Dipolmoment, unit: 'A·m²', default: '0.020 A·m²'}
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T, default: '0.30 T'}
+        - {name: phi_1, q: phi_1, sym: '\phi_1', label: Vinkel før, unit: rad, default: '0°'}
+        - {name: phi_2, q: phi_2, sym: '\phi_2', label: Vinkel efter, unit: rad, default: '180°'}
+    summary: >-
+      Det arbejde, der skal til for at dreje sløjfen langsomt, er ændringen i potentiel energi. En halv
+      omgang fra den stabile stilling koster $2\mu B$.
+    symbols:
+      - { sym: 'W', name: Arbejde der skal tilføres, unit: J }
+      - { sym: '\mu', name: Dipolmoment, unit: 'A·m²' }
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: '\phi_1,\ \phi_2', name: Vinkel før og efter, unit: rad }
+    use_when:
+      - '"Hvor meget arbejde skal der til at vende spolen 180°?"'
+    steps:
+      - Begge vinkler målt til normalen.
+    example:
+      text: 'En dipol på {mu} i et felt på {B} drejes fra {phi_1} til {phi_2}. Hvor meget arbejde kræver det?'
+      find: W
+      unit: J
+      inputs:
+        mu: {value: '0,020 A·m²'}
+        B: {value: '0,30 T'}
+        phi_1: {value: '0°'}
+        phi_2: {value: '180°'}

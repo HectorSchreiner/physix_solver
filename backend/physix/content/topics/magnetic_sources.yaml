@@ -1,0 +1,471 @@
+# Emne 10: Magnetfelter fra elektriske strømme – Biot–Savart, lang lige leder, kraft mellem parallelle
+# ledere, cirkulær sløjfe (centrum og akse), spole, toroide og spoler med kerne.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Navne: n_turns er vindinger pr. længde (n er stofmængde i termodynamikken). Alle felter er størrelser;
+# retningen findes med højrehåndsreglen og står i `steps`.
+
+id: magnetic_sources
+order: 10
+title: Magnetfelter fra elektriske strømme
+summary: >-
+  Magnetfeltet fra strømme: Biot–Savarts lov, en lang lige leder, kraften mellem to ledere, en
+  cirkulær sløjfe, en spole og en toroide – og hvad en jernkerne gør.
+
+quantities:
+  - {id: mu0, sym: '\mu_0', label: Vakuumpermeabiliteten, unit: 'T·m/A', const: '1.2566e-6'}
+  - id: I
+    sym: 'I'
+    label: Strøm
+    unit: A
+    magnitude: true
+    range: [0, 1.0e+6]
+  - {id: B, sym: 'B', label: Magnetfelt (i vakuum/luft), unit: T, magnitude: true, range: [0, 100]}
+  - {id: B_core, sym: 'B', label: Magnetfelt i spolens kerne, unit: T, magnitude: true, range: [0, 100]}
+  - {id: r_w, sym: 'r', label: Afstand fra lederen, unit: m, material: true, range: [1.0e-9, 1.0e+6]}
+  - {id: I_1, sym: 'I_1', label: Strøm i den første leder, unit: A, magnitude: true, range: [0, 1.0e+6]}
+  - {id: I_2, sym: 'I_2', label: Strøm i den anden leder, unit: A, magnitude: true, range: [0, 1.0e+6]}
+  - {id: d_ww, sym: 'd', label: Afstand mellem lederne, unit: m, range: [1.0e-9, 1.0e+6]}
+  - {id: F_per_L, sym: 'F/L', label: Kraft pr. længde mellem lederne, unit: N/m, magnitude: true}
+  - {id: L_w, sym: 'L', label: Ledernes længde, unit: m, range: [1.0e-6, 1.0e+6]}
+  - {id: F_ww, sym: 'F', label: Kraft mellem lederne, unit: N, magnitude: true}
+  - {id: R_loop, sym: 'R', label: Sløjfens (eller buens) radius, unit: m, material: true, range: [1.0e-9, 1.0e+3]}
+  - {id: y_ax, sym: 'y', label: Afstand fra sløjfens centrum langs aksen, unit: m, material: true, range: [0, 1.0e+6]}
+  - {id: N_turns, sym: 'N', label: Antal vindinger, unit: '', range: [1, 1.0e+8]}
+  - {id: phi_arc, sym: '\phi', label: 'Buens vinkel (skriv °; hel cirkel = 360°)', unit: rad, material: true, range: [0, 6.3]}
+  - {id: L_s, sym: 'L', label: Spolens længde, unit: m, range: [1.0e-6, 1.0e+3]}
+  - {id: n_turns, sym: 'n', label: Vindinger pr. længde, unit: 1/m, material: true, range: [0, 1.0e+8]}
+  - {id: r_t, sym: 'r', label: Afstand fra toroidens centrum, unit: m, material: true, range: [1.0e-6, 1.0e+3]}
+  - id: chi
+    sym: '\chi'
+    label: Magnetisk susceptibilitet
+    unit: ''
+    material: true
+    common: [{label: 'aluminium (paramagnetisk)', value: '2.2e-5'}, {label: 'kobber (diamagnetisk)', value: '-1.0e-5'}, {label: 'blødt jern (ferromagnetisk)', value: '5000'}]
+    range: [-1, 1.0e+6]
+  - {id: mu_core, sym: '\mu', label: Kernens permeabilitet, unit: 'T·m/A', material: true, range: [0, 10]}
+
+rules:
+  - if_given: [N_turns, L_s]
+    unless_given: [n_turns]
+    text: Spolens felt bruger vindinger pr. meter, $n = N/L$ – hjælpeformlen regner det ud.
+  - if_given: [chi]
+    text: >-
+      Med en kerne er feltet $\mu nI$ – se "Magnetfelt i spolens kerne". $\mu_0nI$ er feltet uden kerne.
+  - if_given: [I_1, I_2]
+    text: >-
+      Strømme i samme retning tiltrækker hinanden, modsat rettede frastøder. Formlen giver størrelsen.
+  - if_given: [R_loop, y_ax]
+    text: >-
+      $y$ måles langs aksen fra sløjfens centrum. I centrum ($y = 0$) giver formlen $\mu_0NI/(2R)$.
+
+groups:
+  - id: biot
+    title: Biot–Savarts lov
+  - id: lige
+    title: Lange lige ledere
+  - id: sloejfe
+    title: Cirkulære sløjfer
+  - id: spole
+    title: Spoler og toroider
+  - id: materialer
+    title: Magnetiske materialer
+  - id: hjaelp
+    title: Hjælpeformler
+
+tables:
+  overview:
+    title: Felter at kende
+    columns: [Strømfordeling, Felt, Retning]
+    rows:
+      - [Lang lige leder, 'μ₀I/(2πr)', 'Cirkler om lederen – tommelfingeren langs I']
+      - [Centrum af en sløjfe (N vindinger), 'μ₀NI/(2R)', 'Langs aksen – fingrene følger strømmen']
+      - [Bue med vinklen φ (centrum), 'μ₀Iφ/(4πR)', 'Som sløjfen']
+      - [Lang spole, 'μ₀nI', 'Langs spolens akse, konstant indeni']
+      - [Toroide, 'μ₀NI/(2πr)', 'Rundt inde i toroiden, nul udenfor']
+      - [To parallelle ledere, 'F/L = μ₀I₁I₂/(2πd)', 'Samme retning tiltrækker']
+  materials:
+    title: Magnetiske materialer
+    columns: [Type, 'χ', Eksempel]
+    rows:
+      - [Diamagnetisk, 'lille, negativ (≈ −10⁻⁵)', 'Kobber, vand, bismut']
+      - [Paramagnetisk, 'lille, positiv (≈ 10⁻⁵)', 'Aluminium, platin']
+      - [Ferromagnetisk, 'meget stor (10³–10⁵)', 'Jern, nikkel, kobolt']
+
+formulas:
+  # ------------------------------------------------------------------ Biot–Savart
+  - id: biot_savart
+    group: biot
+    name: Biot–Savarts lov
+    latex: 'dB = \dfrac{\mu_0}{4\pi}\dfrac{I\,dl\sin\theta}{r^2},\qquad \vec B = \dfrac{\mu_0}{4\pi}\int\dfrac{I\,d\vec l\times\hat r}{r^2}'
+    summary: >-
+      Hvert lille stykke af en strømførende leder bidrager til feltet i et punkt. Bidraget falder med
+      afstanden i anden og er størst vinkelret på lederen. Feltet er summen (integralet) af bidragene.
+    symbols:
+      - { sym: 'dB', name: Bidraget fra et lille stykke, unit: T }
+      - { sym: '\mu_0', name: 'Vakuumpermeabiliteten, 4π·10⁻⁷', unit: 'T·m/A' }
+      - { sym: 'I\,dl', name: Strøm gange det lille stykke af lederen, unit: 'A·m' }
+      - { sym: 'r', name: Afstand fra stykket til punktet, unit: m }
+      - { sym: '\theta', name: Vinkel mellem stykket og retningen til punktet, unit: rad }
+    use_when:
+      - Feltet fra korte stykker leder og buer, fx i centrum af en halvcirkel eller et hjørne.
+    steps:
+      - Stykker, der peger direkte mod punktet ($\theta = 0$), bidrager ikke.
+      - Find retningen med højrehåndsreglen for $d\vec l\times\hat r$, og læg bidragene sammen med fortegn.
+      - 'Bue med radius $R$ og vinkel $\phi$: alle stykker er lige langt væk, så $B = \mu_0I\phi/(4\pi R)$.'
+    table: overview
+
+  - id: arc_field
+    group: biot
+    name: Felt i centrum af en bue
+    latex: 'B = \dfrac{\mu_0 I\phi}{4\pi R}'
+    calc:
+      equation: 'B = mu_0*I*phi/(4*pi*R)'
+      vars:
+        - {name: B, q: B, sym: 'B', label: Magnetfelt i centrum, unit: T}
+        - {name: mu_0, q: mu0, sym: '\mu_0', label: Vakuumpermeabiliteten, unit: 'T·m/A', default: '1.2566e-6'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '5.0 A'}
+        - {name: phi, q: phi_arc, sym: '\phi', label: Buens vinkel, unit: rad, default: '180°'}
+        - {name: R, q: R_loop, sym: 'R', label: Buens radius, unit: m, default: '5.0 cm'}
+    summary: >-
+      Biot–Savart for en bue: alle stykker er lige langt fra centrum og vinkelrette på retningen dertil.
+      En hel cirkel ($\phi = 2\pi$) giver feltet i centrum af en sløjfe.
+    symbols:
+      - { sym: 'B', name: Felt i buens centrum, unit: T }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: '\phi', name: Buens vinkel, unit: rad }
+      - { sym: 'R', name: Buens radius, unit: m }
+    use_when:
+      - Ledere bøjet som en halvcirkel eller kvartcirkel – de lige stykker, der peger mod centrum, giver nul.
+    steps:
+      - 'Halvcirkel: $\phi = 180°$ giver $\mu_0I/(4R)$.'
+    example:
+      text: 'En leder med {I} er bøjet i en bue på {phi} med radius {R}. Hvad er feltet i buens centrum?'
+      find: B
+      unit: µT
+      inputs:
+        I: {value: '5,0 A'}
+        phi: {value: '180°'}
+        R: {value: '5,0 cm'}
+
+  # ------------------------------------------------------------------ Lige ledere
+  - id: straight_wire
+    group: lige
+    name: Felt fra en lang lige leder
+    latex: 'B = \dfrac{\mu_0 I}{2\pi r}'
+    calc:
+      equation: 'B = mu_0*I/(2*pi*r)'
+      vars:
+        - {name: B, q: B, sym: 'B', label: Magnetfelt, unit: T}
+        - {name: mu_0, q: mu0, sym: '\mu_0', label: Vakuumpermeabiliteten, unit: 'T·m/A', default: '1.2566e-6'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '10 A'}
+        - {name: r, q: r_w, sym: 'r', label: Afstand fra lederen, unit: m, default: '5.0 cm'}
+    summary: >-
+      Feltet går i cirkler rundt om lederen og falder som $1/r$. Retningen følger højrehåndsreglen:
+      tommelfingeren langs strømmen, fingrene viser feltet.
+    symbols:
+      - { sym: 'B', name: Magnetfelt, unit: T }
+      - { sym: '\mu_0', name: 'Vakuumpermeabiliteten, 4π·10⁻⁷', unit: 'T·m/A' }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'r', name: Vinkelret afstand fra lederen, unit: m }
+    use_when:
+      - Feltet nær en lang ledning, eller fra flere ledninger (læg felterne sammen som vektorer).
+    steps:
+      - 'Svarene står ofte i µT: $1\ \mu T = 10^{-6}$ T.'
+      - To ledere med modsatte strømme mellem dem giver felter i samme retning midt imellem.
+    example:
+      text: Hvor stort er magnetfeltet {r} fra en lang lige leder med strømmen {I}?
+      find: B
+      unit: µT
+      inputs:
+        r: {value: '5,0 cm'}
+        I: {value: '10 A'}
+    table: overview
+
+  - id: parallel_wires
+    group: lige
+    name: Kraft mellem to parallelle ledere
+    latex: '\dfrac FL = \dfrac{\mu_0 I_1I_2}{2\pi d}'
+    calc:
+      equation: 'F_L = mu_0*I_1*I_2/(2*pi*d)'
+      vars:
+        - {name: F_L, q: F_per_L, sym: 'F/L', label: Kraft pr. længde, unit: N/m}
+        - {name: mu_0, q: mu0, sym: '\mu_0', label: Vakuumpermeabiliteten, unit: 'T·m/A', default: '1.2566e-6'}
+        - {name: I_1, q: I_1, sym: 'I_1', label: Strøm i leder 1, unit: A, default: '10 A'}
+        - {name: I_2, q: I_2, sym: 'I_2', label: Strøm i leder 2, unit: A, default: '20 A'}
+        - {name: d, q: d_ww, sym: 'd', label: Afstand mellem lederne, unit: m, default: '5.0 cm'}
+    summary: >-
+      Hver leder sidder i den andens magnetfelt og mærker en kraft. Strømme i samme retning tiltrækker,
+      modsatte frastøder. Kraften er lige stor på begge.
+    symbols:
+      - { sym: 'F/L', name: Kraft pr. meter leder, unit: N/m }
+      - { sym: 'I_1,\ I_2', name: Strømmene, unit: A }
+      - { sym: 'd', name: Afstand mellem lederne, unit: m }
+    use_when:
+      - To parallelle ledninger, fx i et kabel eller en strømskinne.
+    steps:
+      - Ganges med længden for den samlede kraft.
+      - Samme retning → tiltrækning; modsat → frastødning.
+    example:
+      text: 'To lange parallelle ledere med {I_1} og {I_2} sidder {d} fra hinanden. Hvor stor er kraften pr. meter?'
+      find: F_L
+      unit: N/m
+      inputs:
+        I_1: {value: '10 A'}
+        I_2: {value: '20 A'}
+        d: {value: '5,0 cm'}
+    table: overview
+
+  - id: wires_total_force
+    group: lige
+    name: Samlet kraft mellem lederne
+    latex: 'F = \dfrac FL\cdot L'
+    calc:
+      equation: 'F = F_L*L'
+      vars:
+        - {name: F, q: F_ww, sym: 'F', label: Kraft, unit: N}
+        - {name: F_L, q: F_per_L, sym: 'F/L', label: Kraft pr. længde, unit: N/m, default: '8.0e-4 N/m'}
+        - {name: L, q: L_w, sym: 'L', label: Ledernes længde, unit: m, default: '2.0 m'}
+    summary: Kraften pr. meter gange den længde, hvor lederne løber side om side.
+    symbols:
+      - { sym: 'F', name: Kraft, unit: N }
+      - { sym: 'F/L', name: Kraft pr. længde, unit: N/m }
+      - { sym: 'L', name: Længde, unit: m }
+    use_when:
+      - Opgaven spørger om kraften på et bestemt stykke leder.
+    steps:
+      - Antager at lederne er lange i forhold til afstanden.
+    example:
+      text: 'Kraften pr. meter mellem to ledere er {F_L}. Hvor stor er kraften på et stykke på {L}?'
+      find: F
+      unit: N
+      inputs:
+        F_L: {value: '8,0e-4 N/m'}
+        L: {value: '2,0 m'}
+
+  # ------------------------------------------------------------------ Sløjfer
+  - id: loop_center
+    group: sloejfe
+    name: Felt i centrum af en cirkulær sløjfe
+    latex: 'B = \dfrac{\mu_0 NI}{2R}'
+    calc:
+      equation: 'B = mu_0*N*I/(2*R)'
+      vars:
+        - {name: B, q: B, sym: 'B', label: Magnetfelt i centrum, unit: T}
+        - {name: mu_0, q: mu0, sym: '\mu_0', label: Vakuumpermeabiliteten, unit: 'T·m/A', default: '1.2566e-6'}
+        - {name: N, q: N_turns, sym: 'N', label: Antal vindinger, unit: '', default: '1'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '2.0 A'}
+        - {name: R, q: R_loop, sym: 'R', label: Sløjfens radius, unit: m, default: '5.0 cm'}
+    summary: >-
+      Alle dele af sløjfen bidrager i samme retning i centrum, så feltet er større end fra en lige leder
+      i samme afstand. $N$ vindinger giver $N$ gange feltet.
+    symbols:
+      - { sym: 'B', name: Felt i centrum, unit: T }
+      - { sym: 'N', name: Antal vindinger, unit: '' }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'R', name: Sløjfens radius, unit: m }
+    use_when:
+      - En flad, cirkulær spole eller en enkelt strømsløjfe.
+    steps:
+      - 'Retning: fingrene følger strømmen, tommelfingeren viser feltet langs aksen.'
+    example:
+      text: 'En cirkulær sløjfe med {N} vinding og radius {R} fører {I}. Hvad er feltet i centrum?'
+      find: B
+      unit: µT
+      inputs:
+        N: {value: '1'}
+        R: {value: '5,0 cm'}
+        I: {value: '2,0 A'}
+    table: overview
+
+  - id: loop_axis
+    group: sloejfe
+    name: Felt på aksen af en cirkulær sløjfe
+    latex: 'B = \dfrac{\mu_0 NI}{2}\dfrac{R^2}{(R^2 + y^2)^{3/2}}'
+    calc:
+      equation: 'B = mu_0*N*I/2*R**2/(R**2 + y**2)**(3/2)'
+      vars:
+        - {name: B, q: B, sym: 'B', label: Magnetfelt på aksen, unit: T}
+        - {name: mu_0, q: mu0, sym: '\mu_0', label: Vakuumpermeabiliteten, unit: 'T·m/A', default: '1.2566e-6'}
+        - {name: N, q: N_turns, sym: 'N', label: Antal vindinger, unit: '', default: '1'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '2.0 A'}
+        - {name: R, q: R_loop, sym: 'R', label: Sløjfens radius, unit: m, default: '5.0 cm'}
+        - {name: y, q: y_ax, sym: 'y', label: Afstand langs aksen, unit: m, default: '5.0 cm'}
+    summary: >-
+      Langs aksen peger feltet langs aksen og aftager med afstanden. Langt væk falder det som $1/y^3$ –
+      som feltet fra en magnetisk dipol.
+    symbols:
+      - { sym: 'B', name: Felt på aksen, unit: T }
+      - { sym: 'N', name: Antal vindinger, unit: '' }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'R', name: Sløjfens radius, unit: m }
+      - { sym: 'y', name: Afstand fra centrum langs aksen, unit: m }
+    use_when:
+      - Feltet et stykke ude på aksen af en sløjfe eller en flad spole.
+    steps:
+      - '$y = 0$ giver feltet i centrum, $\mu_0NI/(2R)$.'
+    example:
+      text: 'En sløjfe med {N} vinding, radius {R} og strømmen {I}. Hvad er feltet på aksen {y} fra centrum?'
+      find: B
+      unit: µT
+      inputs:
+        N: {value: '1'}
+        R: {value: '5,0 cm'}
+        I: {value: '2,0 A'}
+        y: {value: '5,0 cm'}
+
+  # ------------------------------------------------------------------ Spoler
+  - id: solenoid
+    group: spole
+    name: Felt i en lang spole (solenoide)
+    latex: 'B = \mu_0 nI = \mu_0\dfrac NL I'
+    calc:
+      equation: 'B = mu_0*n*I'
+      vars:
+        - {name: B, q: B, sym: 'B', label: Magnetfelt i spolen, unit: T}
+        - {name: mu_0, q: mu0, sym: '\mu_0', label: Vakuumpermeabiliteten, unit: 'T·m/A', default: '1.2566e-6'}
+        - {name: n, q: n_turns, sym: 'n', label: Vindinger pr. længde, unit: 1/m, default: '1000 1/m'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '2.0 A'}
+    summary: >-
+      Inde i en lang spole er feltet konstant og peger langs aksen; udenfor er det næsten nul. Det afhænger
+      kun af vindinger pr. meter og strømmen – ikke af spolens radius.
+    symbols:
+      - { sym: 'B', name: Felt inde i spolen, unit: T }
+      - { sym: 'n', name: 'Vindinger pr. længde, N/L', unit: 1/m }
+      - { sym: 'I', name: Strøm, unit: A }
+    use_when:
+      - En lang spole (længden meget større end radius).
+    steps:
+      - 'Fra antal vindinger og længde: $n = N/L$.'
+    example:
+      text: 'En lang spole har {n} og fører strømmen {I}. Hvor stort er feltet inde i den?'
+      find: B
+      unit: mT
+      inputs:
+        n: {value: '1000 1/m'}
+        I: {value: '2,0 A'}
+    table: overview
+
+  - id: toroid
+    group: spole
+    name: Felt i en toroide
+    latex: 'B = \dfrac{\mu_0 NI}{2\pi r}'
+    calc:
+      equation: 'B = mu_0*N*I/(2*pi*r)'
+      vars:
+        - {name: B, q: B, sym: 'B', label: Magnetfelt i toroiden, unit: T}
+        - {name: mu_0, q: mu0, sym: '\mu_0', label: Vakuumpermeabiliteten, unit: 'T·m/A', default: '1.2566e-6'}
+        - {name: N, q: N_turns, sym: 'N', label: Antal vindinger, unit: '', default: '200'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '1.5 A'}
+        - {name: r, q: r_t, sym: 'r', label: Afstand fra centrum, unit: m, default: '10 cm'}
+    summary: >-
+      En spole bøjet til en ring (en "doughnut"). Feltet er helt inde i ringen og falder svagt med
+      afstanden fra centrum. Udenfor er det nul.
+    symbols:
+      - { sym: 'B', name: Felt inde i toroiden, unit: T }
+      - { sym: 'N', name: Antal vindinger i alt, unit: '' }
+      - { sym: 'I', name: Strøm, unit: A }
+      - { sym: 'r', name: Afstand fra toroidens centrum, unit: m }
+    use_when:
+      - Ringformet spole – fx i en transformer eller en strømtang.
+    steps:
+      - $r$ skal ligge inde i viklingerne; udenfor er feltet nul.
+    example:
+      text: 'En toroide har {N} vindinger og fører {I}. Hvad er feltet {r} fra centrum, inde i viklingerne?'
+      find: B
+      unit: mT
+      inputs:
+        N: {value: '200'}
+        I: {value: '1,5 A'}
+        r: {value: '10 cm'}
+    table: overview
+
+  # ------------------------------------------------------------------ Materialer
+  - id: permeability
+    group: materialer
+    name: Permeabilitet med en kerne
+    latex: '\mu = (1 + \chi)\,\mu_0'
+    calc:
+      equation: 'mu = (1 + chi)*mu_0'
+      vars:
+        - {name: mu, q: mu_core, sym: '\mu', label: Kernens permeabilitet, unit: 'T·m/A'}
+        - {name: chi, q: chi, sym: '\chi', label: Susceptibilitet, unit: '', default: '1999'}
+        - {name: mu_0, q: mu0, sym: '\mu_0', label: Vakuumpermeabiliteten, unit: 'T·m/A', default: '1.2566e-6'}
+    summary: >-
+      Et materiale i spolen forstærker eller svækker feltet. Susceptibiliteten $\chi$ fortæller hvor meget:
+      positiv for paramagnetiske, negativ for diamagnetiske og meget stor for ferromagnetiske stoffer.
+    symbols:
+      - { sym: '\mu', name: Materialets permeabilitet, unit: 'T·m/A' }
+      - { sym: '\chi', name: Magnetisk susceptibilitet, unit: '' }
+      - { sym: '\mu_0', name: Vakuumpermeabiliteten, unit: 'T·m/A' }
+    use_when:
+      - En spole med en kerne af jern eller et andet materiale.
+    steps:
+      - '$1 + \chi$ er den relative permeabilitet: hvor mange gange feltet forstærkes.'
+    example:
+      text: 'Hvad er permeabiliteten af en jernkerne med susceptibiliteten {chi}?'
+      find: mu
+      unit: 'T·m/A'
+      inputs:
+        chi: {value: '1999'}
+    table: materials
+
+  - id: solenoid_core
+    group: materialer
+    name: Spole med kerne
+    latex: 'B = \mu nI'
+    calc:
+      equation: 'B = mu*n*I'
+      vars:
+        - {name: B, q: B_core, sym: 'B', label: Magnetfelt i kernen, unit: T}
+        - {name: mu, q: mu_core, sym: '\mu', label: Kernens permeabilitet, unit: 'T·m/A', default: '2.513e-3 T·m/A'}
+        - {name: n, q: n_turns, sym: 'n', label: Vindinger pr. længde, unit: 1/m, default: '1000 1/m'}
+        - {name: I, q: I, sym: 'I', label: Strøm, unit: A, default: '2.0 A'}
+    summary: >-
+      Som spolen uden kerne, men med kernens permeabilitet i stedet for $\mu_0$. En jernkerne kan gøre
+      feltet tusinder af gange stærkere.
+    symbols:
+      - { sym: 'B', name: Felt i kernen, unit: T }
+      - { sym: '\mu', name: Kernens permeabilitet, unit: 'T·m/A' }
+      - { sym: 'n', name: Vindinger pr. længde, unit: 1/m }
+      - { sym: 'I', name: Strøm, unit: A }
+    use_when:
+      - Elektromagnet eller spole med jernkerne.
+    steps:
+      - Ferromagnetiske stoffer mættes – formlen gælder kun ved svage felter.
+    example:
+      text: 'En spole med {n} har en kerne med permeabiliteten {mu} og fører {I}. Hvad er feltet i kernen?'
+      find: B
+      unit: T
+      inputs:
+        n: {value: '1000 1/m'}
+        mu: {value: '2,513e-3 T·m/A'}
+        I: {value: '2,0 A'}
+
+  # ------------------------------------------------------------------ Hjælp
+  - id: turns_per_length
+    group: hjaelp
+    name: Vindinger pr. længde
+    latex: 'n = \dfrac{N}{L}'
+    calc:
+      equation: 'n = N/L'
+      vars:
+        - {name: n, q: n_turns, sym: 'n', label: Vindinger pr. længde, unit: 1/m}
+        - {name: N, q: N_turns, sym: 'N', label: Antal vindinger, unit: '', default: '500'}
+        - {name: L, q: L_s, sym: 'L', label: Spolens længde, unit: m, default: '25 cm'}
+    summary: Spolens felt afhænger af, hvor tæt vindingerne sidder – antal vindinger delt med længden.
+    symbols:
+      - { sym: 'n', name: Vindinger pr. meter, unit: 1/m }
+      - { sym: 'N', name: Antal vindinger, unit: '' }
+      - { sym: 'L', name: Spolens længde, unit: m }
+    use_when:
+      - Opgaven giver antal vindinger og spolens længde.
+    steps:
+      - Længden i meter.
+    example:
+      text: Hvor mange vindinger pr. meter har en spole med {N} vindinger på {L}?
+      find: n
+      unit: 1/m
+      inputs:
+        N: {value: '500'}
+        L: {value: '25 cm'}

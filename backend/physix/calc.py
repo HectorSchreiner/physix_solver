@@ -46,6 +46,11 @@ def _pick_root(roots: list[sp.Expr], var: dict) -> sp.Expr:
     if len(real) > 1:  # e.g. T^4: keep the physical (positive) root
         pos = [r for r in real if r.is_positive is not False]
         real = pos or real
+        if len(real) > 1:  # e.g. sin θ = 0.5: 30° and 150° – take the smallest
+            try:
+                real = sorted(real, key=lambda r: float(r))
+            except TypeError:
+                pass
     return real[0]
 
 
@@ -83,7 +88,14 @@ def solve(formula: dict, unknown: str, values: dict[str, str], out_unit: str | N
     if not roots:
         raise CalcError("Ligningen kan ikke løses for den størrelse.")
     names = {syms[n]: v.get("sym", n) for n, v in by_name.items()}
-    numeric = [sp.N(r.subs(known)) for r in roots]
+    # angles that are whole multiples of 15° go in as exact multiples of π, so cos 90° is 0, not 6e-17
+    exact: dict[sp.Symbol, sp.Expr | float] = dict(known)
+    for name, var in by_name.items():
+        if var.get("unit") == "rad" and syms[name] in known:
+            k = known[syms[name]] / math.pi * 12
+            if abs(k - round(k)) < 1e-9:
+                exact[syms[name]] = sp.pi * sp.Rational(round(k), 12)
+    numeric = [sp.N(r.subs(exact)) for r in roots]
     chosen = _pick_root(numeric, target)
     expr = roots[numeric.index(chosen)]
     try:
