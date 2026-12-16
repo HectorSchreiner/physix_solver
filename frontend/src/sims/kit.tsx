@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode, createContext, useContext, useEffect, useRef, useState } from "react";
 import { calcApi } from "../api";
 import { daNumber } from "../numfmt";
 import { Tex } from "../components/Math";
@@ -8,20 +8,38 @@ import { Tex } from "../components/Math";
  * that understand units ("2,0 atm", "55,1 L"), Danish number formatting and SVG axes.
  */
 
-/** useState that is kept in localStorage, so a tool looks the same after switching view or restarting. */
+/**
+ * Where a simulator keeps its settings. On the tools page that is localStorage; a simulator placed on a page
+ * (a draft) gets its own store, saved with the page, so it keeps its numbers apart from the tools page.
+ */
+export type SimStore = { get(key: string): unknown; set(key: string, value: unknown): void };
+export const SimStoreContext = createContext<SimStore | null>(null);
+
+const merge = <T,>(initial: T, saved: unknown): T =>
+  initial && typeof initial === "object" && !Array.isArray(initial) && saved && typeof saved === "object"
+    ? ({ ...initial, ...saved } as T) : (saved as T);
+
+/** useState that is remembered, so a tool looks the same after switching view or restarting. */
 export function usePersisted<T>(key: string, initial: T): [T, (v: T | ((old: T) => T)) => void] {
   const full = `physix.sim.${key}`;
+  const store = useContext(SimStoreContext);
+  const storeRef = useRef(store);
+  storeRef.current = store;
   const [v, setV] = useState<T>(() => {
     try {
+      const own = store?.get(key);
+      if (own !== undefined) return merge(initial, own);
+      // a new simulator on a page starts from how it looks on the tools page
       const raw = localStorage.getItem(full);
-      return raw ? { ...initial, ...JSON.parse(raw) } as T : initial;
+      return raw ? merge(initial, JSON.parse(raw)) : initial;
     } catch {
       return initial;
     }
   });
   useEffect(() => {
+    if (storeRef.current) { storeRef.current.set(key, v); return; }
     try { localStorage.setItem(full, JSON.stringify(v)); } catch { /* kept for this visit */ }
-  }, [full, v]);
+  }, [full, key, v]);
   return [v, setV];
 }
 

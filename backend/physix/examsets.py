@@ -90,7 +90,8 @@ def _empty_work(now: float) -> dict:
             "opened": [], "tabs": [], "active": None, "opened_at": now, "saved_at": None}
 
 
-BLOCK_KINDS = {"text", "solver", "convert", "formula"}
+BLOCK_KINDS = {"text", "solver", "convert", "formula", "sim"}
+MAX_SIM_STATE = 200_000  # characters of JSON
 MAX_BLOCKS = 200
 
 
@@ -113,6 +114,11 @@ def _blocks(v) -> list[dict]:
             block["topic"] = str(b.get("topic", ""))[:40]
             block["formula"] = str(b.get("formula", ""))[:80]
             block["values"] = {str(k)[:40]: str(v)[:80] for k, v in list(vals.items())[:30]}
+        elif b["kind"] == "sim":  # a simulator on the page, with its own settings
+            state = b.get("state") if isinstance(b.get("state"), dict) else {}
+            block["topic"] = str(b.get("topic", ""))[:40]
+            block["sim"] = str(b.get("sim", ""))[:40]
+            block["state"] = state if len(json.dumps(state)) <= MAX_SIM_STATE else {}
         else:
             c = b.get("conv") if isinstance(b.get("conv"), dict) else {}
             block["conv"] = {k: str(c.get(k, ""))[:80] for k in ("q", "from", "to")}

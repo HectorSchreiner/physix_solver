@@ -1695,3 +1695,11 @@ kbd {
 .sim-list li.is-now { color: var(--text); font-weight: 600; }
 .sim-formula { align-self: center; padding: 4px 10px; border-radius: 4px; background: var(--editor); }
 .sim-big { margin: 10px 0 4px; font-size: 16px; color: var(--text); }
+/* simulators placed on a page (draft or question) */
+.page-sims { display: flex; flex-direction: column; gap: 14px; margin: 0 0 18px; }
+.page-sim { padding: 10px 14px 14px; border-radius: 6px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--divider); }
+.page-sim-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.page-sim-title { font-weight: 600; color: var(--text); }
+.page-sim .sim-cols { grid-template-columns: minmax(0, 1fr); }
+.page-sim .sim-lead { margin-top: 0; }
+.page-sim .sim-svg { max-width: 620px; }

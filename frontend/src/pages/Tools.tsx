@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { DataTable, Topic, topicsApi } from "../api";
 import { Loading } from "../components/Layout";
 import { initials } from "../components/TopicMenu";
-import { rememberView } from "../components/ViewSwitch";
+import { lastSetPath, rememberView } from "../components/ViewSwitch";
 import { simsFor } from "../sims";
 import { useApi } from "../useApi";
 
@@ -96,6 +96,7 @@ function ToolsView({ groups }: { groups: TopicTools[] }) {
                 <span className="focus-crumb">{group.topic.title}</span>
                 <h1>{title}</h1>
                 {sim ? <p className="focus-summary">{sim.summary}</p> : null}
+                {sim ? <AddSimDraft skey={`sim:${group.topic.id}/${sim.id}`} /> : null}
               </header>
               {sim ? <sim.Component key={sim.id} topicId={group.topic.id} /> : table ? (
                 <div className="tool-table">
@@ -140,5 +141,20 @@ function TableIcon() {
       <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
       <path d="M2.5 6.5h11M7 6.5V13" />
     </svg>
+  );
+}
+
+/** "Tilføj som kladde": a draft with this simulator on it (as it is set up now), in the exam set you were last in. */
+function AddSimDraft({ skey }: { skey: string }) {
+  const nav = useNavigate();
+  const set = lastSetPath();
+  return (
+    <div className="focus-actions">
+      <button type="button" className="btn" disabled={!set}
+        title={set ? "Lav en kladde med simuleringen i det eksamenssæt, du sidst havde åbent" : "Åbn et eksamenssæt først (Opgaver)"}
+        onClick={() => set && nav(`${set}?kladde=${encodeURIComponent(skey)}`)}>
+        Tilføj som kladde
+      </button>
+    </div>
   );
 }

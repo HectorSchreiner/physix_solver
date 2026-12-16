@@ -312,7 +312,9 @@ export type Block =
   | { id: string; kind: "solver"; session: SolverSession }
   | { id: string; kind: "convert"; conv: ConvState }
   /** A formula pinned at the top of the page, with the values you typed for its symbols (calc var → "2,0 kg"). */
-  | { id: string; kind: "formula"; topic: string; formula: string; values: Record<string, string> };
+  | { id: string; kind: "formula"; topic: string; formula: string; values: Record<string, string> }
+  /** A simulator (Værktøjer › Simuleringer) on the page, with its own settings (persisted key → value). */
+  | { id: string; kind: "sim"; topic: string; sim: string; state: Record<string, unknown> };
 export type ExamWork = {
   answers: Record<string, string>; keys: Record<string, string>; notes: Record<string, string>;
   texts: Record<string, string>; topics: Record<string, string[]>; solver: Record<string, SolverSession>;

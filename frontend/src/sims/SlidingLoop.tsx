@@ -38,7 +38,7 @@ export function SlidingLoopTool() {
   const plot = (fn: (t: number) => number, label: string, unit: string, color: string) => {
     const ys = ts.map(fn);
     const lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), sp = hi - lo || 1;
-    const f: Frame = { x0: ts[0], x1: ts[ts.length - 1], y0: lo - sp * 0.15, y1: hi + sp * 0.2, w: 520, h: 150, pad: 60 };
+    const f: Frame = { x0: ts[0], x1: ts[ts.length - 1], y0: lo - sp * 0.15, y1: hi + sp * 0.2, w: 520, h: 180, pad: 60 };
     return (
       <svg className="sim-svg" viewBox={`0 0 ${f.w} ${f.h}`} role="img" aria-label={label}
         onMouseDown={(e) => setCursor(ux(f, svgPoint(e.currentTarget, e).x))}>

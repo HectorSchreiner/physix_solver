@@ -10,6 +10,8 @@ import {
 } from "../components/PageEditor";
 import { FORMULA_MIME, FreeState, InsertTarget, Tool, ToolStrip, ToolWindow, initialFree } from "../components/ToolWindows";
 import { FormulaBlock, FormulaPins, formulaDraftBlocks, isPin, pinnedRows } from "../components/FormulaPins";
+import { SimBlocks, isSimBlock } from "../sims/SimBlocks";
+import { SIMS } from "../sims";
 import { useApi } from "../useApi";
 import { ExerciseIcon, FormulaFocus } from "./Topic";
 
@@ -366,6 +368,7 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   }, [formulas, loc.search]);
   /** "Tilføj som kladde": a new draft named after the formula, with the formula pinned at the top. */
   const formulaDraft = (fkey: string) => {
+    if (fkey.startsWith("sim:")) return simDraft(fkey.slice(4));
     const [topicId, formulaId] = fkey.split("/");
     const topic = formulas?.topics.find((t) => t.id === topicId);
     const formula = topic?.formulas.find((f) => f.id === formulaId);
@@ -374,6 +377,16 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
     const blocks: Block[] = topic && formula
       ? (({ pin, text }) => [pin, textBlock(text)])(formulaDraftBlocks(topic, formula, newId))
       : [{ id: newId(), kind: "formula", topic: topicId, formula: formulaId, values: {} } as FormulaBlock, textBlock()];
+    setWork((w) => ({ ...w, drafts: [...w.drafts, d], pages: { ...w.pages, [`d:${d.id}`]: blocks } }));
+    openTab(`d:${d.id}`);
+  };
+
+  /** "Tilføj som kladde" on a simulator: a new draft with the simulator on it, set up as on the tools page. */
+  const simDraft = (skey: string) => {
+    const [topicId, simId] = skey.split("/");
+    const def = SIMS.find((s) => s.id === simId);
+    const d: Draft = { id: newId("k"), title: def?.title ?? "Kladde", text: "", question: null };
+    const blocks: Block[] = [{ id: newId(), kind: "sim", topic: topicId, sim: simId, state: {} }, textBlock()];
     setWork((w) => ({ ...w, drafts: [...w.drafts, d], pages: { ...w.pages, [`d:${d.id}`]: blocks } }));
     openTab(`d:${d.id}`);
   };
@@ -1573,6 +1586,8 @@ function QuestionPage(props: PageCommon & {
           <TopicChips all={allTopics} picked={topics} onChange={props.onTopics} />
           <FormulaPins pins={blocks.filter(isPin)} topics={allTopics} onOpen={props.onOpenTab}
             onChange={(pins) => onBlocks([...pins, ...blocks.filter((b) => !isPin(b))])} />
+          <SimBlocks sims={blocks.filter(isSimBlock)}
+            onChange={(sims) => onBlocks([...blocks.filter(isPin), ...sims, ...blocks.filter((b) => !isPin(b) && !isSimBlock(b))])} />
           {editError ? <p className="cut-pop-error" role="alert">{editError}</p> : null}
           {confirmDelete ? (
             <div className="page-confirm" role="alert">
@@ -1594,7 +1609,7 @@ function QuestionPage(props: PageCommon & {
             </figure>
           ) : null}
 
-          <PageEditor blocks={blocks.filter((b) => !isPin(b))} onChange={(b) => onBlocks([...blocks.filter(isPin), ...b])}
+          <PageEditor blocks={blocks.filter((b) => !isPin(b) && !isSimBlock(b))} onChange={(b) => onBlocks([...blocks.filter((x) => isPin(x) || isSimBlock(x)), ...b])}
             prefill={pinnedRows(blocks, allTopics)} pageLabel={`Opgave ${q.n}`}
             topics={topics.length ? topics : allTopics} resolveImage={resolveImage} onImage={uploadImage}
             apiRef={props.apiRef} onFormula={props.onFormula} onOpenInPanel={props.onOpenInPanel}
@@ -1684,6 +1699,8 @@ function DraftPage(props: PageCommon & {
           </header>
           <FormulaPins pins={blocks.filter(isPin)} topics={allTopics} onOpen={props.onOpenTab}
             onChange={(pins) => onBlocks([...pins, ...blocks.filter((b) => !isPin(b))])} />
+          <SimBlocks sims={blocks.filter(isSimBlock)}
+            onChange={(sims) => onBlocks([...blocks.filter(isPin), ...sims, ...blocks.filter((b) => !isPin(b) && !isSimBlock(b))])} />
           {confirm ? (
             <div className="page-confirm" role="alert">
               <span className="small">Slet kladden „{draft.title || "Kladde"}“ og alt på den?</span>
@@ -1691,7 +1708,7 @@ function DraftPage(props: PageCommon & {
               <button type="button" className="btn btn--small btn--danger" onClick={props.onDelete}>Slet kladde</button>
             </div>
           ) : null}
-          <PageEditor blocks={blocks.filter((b) => !isPin(b))} onChange={(b) => onBlocks([...blocks.filter(isPin), ...b])}
+          <PageEditor blocks={blocks.filter((b) => !isPin(b) && !isSimBlock(b))} onChange={(b) => onBlocks([...blocks.filter((x) => isPin(x) || isSimBlock(x)), ...b])}
             prefill={pinnedRows(blocks, allTopics)} pageLabel={draft.title || "kladden"}
             topics={topics.length ? topics : allTopics} resolveImage={resolveImage} onImage={uploadImage}
             apiRef={props.apiRef} onFormula={props.onFormula} onOpenInPanel={props.onOpenInPanel}
