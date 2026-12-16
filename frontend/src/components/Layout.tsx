@@ -1,8 +1,10 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { ConvertIcon, Converter } from "./Converter";
 import { DropZone, ExamOpenerProvider } from "./ExamOpen";
+import { FileMenu, FileView } from "./FileMenu";
+import { TopicMenu } from "./TopicMenu";
 
 /**
  * A page can take over the main toolbar (the exam set does: its own buttons and tools).
@@ -25,6 +27,32 @@ export function MainToolbar({ children }: { children: ReactNode }) {
 export function Layout() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [takeover, setTakeover] = useState(false);
+  const [fileMenu, setFileMenu] = useState<FileView | null>(null);
+  const { pathname } = useLocation();
+  useEffect(() => setFileMenu(null), [pathname]);
+  const onStart = pathname === "/"; // the start page is the File menu itself
+  const [topicSignal, setTopicSignal] = useState(0);
+
+  // Alt+F opens the File menu, Ctrl+O its Åbn view (an exam set handles both itself)
+  // ⇧⇧ opens Emner with its search (an exam set has its own ⇧⇧: Søg overalt)
+  useEffect(() => {
+    if (takeover) return;
+    let lastShift = 0;
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (e.key === "Shift" && !e.repeat) {
+        const now = Date.now();
+        if (now - lastShift < 350) setTopicSignal((n) => n + 1);
+        lastShift = now;
+        return;
+      }
+      if (onStart) return;
+      if (e.altKey && !mod && e.code === "KeyF") { e.preventDefault(); setFileMenu("start"); }
+      else if (mod && !e.altKey && e.key.toLowerCase() === "o") { e.preventDefault(); setFileMenu("aabn"); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [takeover, onStart]);
   const [converter, setConverter] = useState(() => {
     try {
       return localStorage.getItem("physix.converter") === "open";
@@ -50,7 +78,11 @@ export function Layout() {
               <span className="project-icon project-icon--sm" aria-hidden>PX</span>
               {takeover ? null : <span>Physix</span>}
             </Link>
-            {takeover ? null : <span className="toolbar-hint">10060 Fysik</span>}
+            {takeover || onStart ? null : (
+              <button type="button" className="tb-btn tb-file" aria-haspopup="dialog" onClick={() => setFileMenu("start")}
+                title="Fil: ny, åbn eksamenssæt (Alt+F)">Fil</button>
+            )}
+            {takeover ? null : <TopicMenu openSignal={topicSignal} />}
             <div className="toolbar-slot" ref={setSlot} hidden={!takeover} />
             {takeover ? null : (
               <>
@@ -74,6 +106,7 @@ export function Layout() {
             </div>
             {converter && !takeover ? <Converter onClose={() => setConverter(false)} /> : null}
           </div>
+          {fileMenu && !takeover ? <FileMenu view={fileMenu} onClose={() => setFileMenu(null)} /> : null}
         </div>
       </ToolbarContext.Provider>
     </ExamOpenerProvider>

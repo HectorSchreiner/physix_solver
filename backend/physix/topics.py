@@ -8,6 +8,7 @@ import yaml
 
 from .core.units import dimensionality
 
+from .examsets import data_root
 from .paths import CONTENT_DIR
 
 TOPICS_DIR = CONTENT_DIR / "topics"
@@ -21,7 +22,10 @@ def load_topics() -> dict[str, dict]:
         for q in topic.get("quantities", []):  # lets the UI match a typed unit ("kW") to a quantity
             q["dim"] = dimensionality(q["unit"]) if q.get("unit") else None
         # exam exercises are copyrighted: they live in a local, git-ignored file next to the topic
+        # (the desktop app does not bundle them: it reads them from the user's data folder, exercises/)
         local = TOPICS_DIR / "local" / f"{topic['id']}.exercises.yaml"
+        if not local.exists():
+            local = data_root() / "exercises" / f"{topic['id']}.exercises.yaml"
         if local.exists():
             topic["exercises"] = (yaml.safe_load(local.read_text(encoding="utf-8")) or {}).get("exercises", [])
         topics[topic["id"]] = topic

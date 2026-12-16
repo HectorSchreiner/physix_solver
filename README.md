@@ -30,6 +30,17 @@ uv sync
 uv run physix --port 8765      # åbn http://127.0.0.1:8765
 ```
 
+### Som skrivebords-app (Tauri)
+
+Et eget vindue, der åbner på Fil-menuen som Word. Serveren er pakket ind i appen, så den virker uden internet.
+
+```bash
+nix develop --command scripts/build_desktop.sh             # installationsfiler i desktop/src-tauri/target/release/bundle/
+nix develop --command scripts/build_desktop.sh --install   # …og installér til din bruger (menupunktet "Physix")
+```
+
+Eksamensopgaverne (ophavsret) pakkes ikke med. Appen læser dem fra `~/.local/share/physix/exercises/<emne>.exercises.yaml`.
+
 ## Vil du hjælpe?
 
 Projektet bygges ét emne ad gangen, og hvert emne er et issue med en konkret, guidet plan.

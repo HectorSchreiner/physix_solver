@@ -7,7 +7,7 @@ import { InlineMd, Tex } from "../components/Math";
 import { NewPaperButton, OpenExamButton, RecentSets } from "../components/ExamOpen";
 import { TaskSolver } from "../components/TaskSolver";
 import { useApi } from "../useApi";
-import { initials } from "./Home";
+import { initials } from "../components/TopicMenu";
 
 type Selection = { kind: "formula"; item: TopicFormula } | { kind: "exercise"; item: Exercise; n: number };
 

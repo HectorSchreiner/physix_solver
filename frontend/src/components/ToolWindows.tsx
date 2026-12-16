@@ -103,38 +103,99 @@ function FormulasTool({ topics, pageTopics, target, onOpenFormula }: {
   topics: Topic[]; pageTopics: Topic[]; target: InsertTarget; onOpenFormula: (key: string) => void;
 }) {
   const [all, setAll] = useState(false);
+  const [q, setQ] = useState("");
+  const [hi, setHi] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
   const showing = pageTopics.length && !all ? pageTopics : topics;
+
+  type Item = { key: string; topic: Topic; group: string; f: Topic["formulas"][number]; hits?: number[] };
+  const items: Item[] = useMemo(() => {
+    const out: Item[] = [];
+    for (const t of showing) for (const g of t.groups) for (const f of t.formulas.filter((x) => x.group === g.id)) {
+      out.push({ key: `f:${t.id}/${f.id}`, topic: t, group: g.title, f });
+    }
+    if (!q.trim()) return out;
+    const scored = out.map((it) => ({ it, m: matchAll(q, [
+      { key: "title", text: it.f.name, weight: 3 },
+      { key: "group", text: `${it.group} ${it.topic.title}`, weight: 1.2 },
+      { key: "symbols", text: it.f.symbols.map((s) => `${s.name} ${s.sym}`).join(", "), weight: 1.2 },
+      { key: "latex", text: it.f.latex.replace(/\\[a-zA-Z]+/g, " "), weight: 1 },
+      { key: "detail", text: [it.f.summary, ...(it.f.use_when ?? [])].join(" "), weight: 0.5, exact: true },
+    ] as Field[]) })).filter((r) => r.m !== null) as { it: Item; m: NonNullable<ReturnType<typeof matchAll>> }[];
+    scored.sort((x, y) => y.m.score - x.m.score);
+    const best = scored[0]?.m.score ?? 0;
+    return scored.filter((r) => r.m.score >= best * 0.45).map((r) => ({ ...r.it, hits: r.m.hits.title }));
+  }, [showing, q]);
+
+  useEffect(() => setHi(0), [q, all]);
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>(".tool-row.is-hi")?.scrollIntoView({ block: "nearest" });
+  }, [hi]);
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key === "ArrowDown") setHi((i) => Math.min(i + 1, items.length - 1));
+    else if (e.key === "ArrowUp") setHi((i) => Math.max(i - 1, 0));
+    else if (e.key === "Enter" && items[hi]) {
+      if (e.ctrlKey || e.metaKey) target?.insertText(`$${items[hi].f.latex}$`);
+      else onOpenFormula(items[hi].key);
+    } else if (e.key === "Escape" && q) setQ("");
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  // without a search: grouped by topic and section; with one: best first, each row says where it is from
+  const searching = !!q.trim();
+  const rows: ReactNode[] = [];
+  let lastGroup = "";
+  items.forEach((it, i) => {
+    const groupLabel = `${showing.length > 1 ? `${it.topic.title} · ` : ""}${it.group}`;
+    if (!searching && groupLabel !== lastGroup) {
+      rows.push(<div key={`g-${groupLabel}`} className="tool-group-label">{groupLabel}</div>);
+      lastGroup = groupLabel;
+    }
+    rows.push(
+      <div key={it.key} className={`tool-row${i === hi && searching ? " is-hi" : ""}`} onMouseMove={(e) => { if (searching && (e.movementX || e.movementY)) setHi(i); }}>
+        <button type="button" className="tool-row-open" onClick={() => onOpenFormula(it.key)} title="Åbn formlen i en fane">
+          <span className="tool-row-name">{mark(it.f.name, it.hits)}</span>
+          {searching ? <span className="tool-row-where">{groupLabel}</span> : null}
+          <Tex tex={it.f.latex} />
+        </button>
+        <InsertBtn target={target} name={it.f.name} onClick={() => target?.insertText(`$${it.f.latex}$`)} />
+      </div>,
+    );
+  });
+
   return (
     <>
-      {pageTopics.length ? (
-        <div className="seg-chips" role="group" aria-label="Hvilke formler">
-          <button type="button" className={`chip${!all ? " chip--on" : ""}`} aria-pressed={!all} onClick={() => setAll(false)}>Sidens emner</button>
-          <button type="button" className={`chip${all ? " chip--on" : ""}`} aria-pressed={all} onClick={() => setAll(true)}>Vis alle</button>
-        </div>
-      ) : (
-        <p className="muted small tool-note">Giv siden et emne, så vises kun det emnes formler.</p>
-      )}
-      <div className="tool-list">
-        {showing.map((t) => t.groups.map((g) => {
-          const fs = t.formulas.filter((f) => f.group === g.id);
-          return fs.length ? (
-            <div key={`${t.id}/${g.id}`} className="tool-group" role="group" aria-label={g.title}>
-              <div className="tool-group-label">{showing.length > 1 ? `${t.title} · ` : ""}{g.title}</div>
-              {fs.map((f) => (
-                <div key={f.id} className="tool-row">
-                  <button type="button" className="tool-row-open" onClick={() => onOpenFormula(`f:${t.id}/${f.id}`)} title="Åbn formlen i en fane">
-                    <span className="tool-row-name">{f.name}</span>
-                    <Tex tex={f.latex} />
-                  </button>
-                  <InsertBtn target={target} name={f.name} onClick={() => target?.insertText(`$${f.latex}$`)} />
-                </div>
-              ))}
-            </div>
-          ) : null;
-        }))}
+      <div className="formula-search">
+        <label className="formula-search-field">
+          <svg className="icon" viewBox="0 0 16 16" aria-hidden><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+          <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} aria-label="Søg i formler"
+            placeholder="Søg formel, symbol eller emne" role="combobox" aria-expanded={searching} aria-controls="formula-list" />
+          {searching ? <span className="formula-search-count">{items.length} fundet</span> : null}
+        </label>
+        {pageTopics.length ? (
+          <div className="seg" role="group" aria-label="Hvilke formler">
+            <button type="button" aria-pressed={!all} onClick={() => setAll(false)}>{pageTopics.length === 1 ? "Sidens emne" : "Sidens emner"}</button>
+            <button type="button" aria-pressed={all} onClick={() => setAll(true)}>Alle emner</button>
+          </div>
+        ) : (
+          <p className="muted small tool-note">Giv siden et emne, så vises kun det emnes formler.</p>
+        )}
       </div>
+      <div className="tool-list" id="formula-list" ref={listRef}>
+        {rows.length ? rows : <p className="tool-empty">Ingen formel passer til «{q.trim()}». Prøv et kortere ord eller et symbol som Q eller ΔT{!all && pageTopics.length ? ", eller vælg Alle emner" : ""}.</p>}
+      </div>
+      {searching ? <div className="tool-foot">↑↓ vælg · Enter åbn · Ctrl+Enter indsæt · Esc ryd</div> : null}
     </>
   );
+}
+
+function mark(text: string, hits?: number[]): ReactNode {
+  if (!hits?.length) return text;
+  const set = new Set(hits);
+  return [...text].map((ch, i) => (set.has(i) ? <mark key={i}>{ch}</mark> : ch));
 }
 
 // ------------------------------------------------------------------------------- Opgave-solver

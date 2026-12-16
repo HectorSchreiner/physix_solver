@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>Physix</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1e1f22; color: #dfe1e5;
+    font: 13px/1.5 Inter, "Segoe UI", system-ui, sans-serif; }
+  main { height: 100%; display: grid; place-content: center; justify-items: center; gap: 16px; }
+  .mark { width: 56px; height: 56px; border-radius: 12px; background: #2b2d30; position: relative; overflow: hidden; }
+  .mark::after { content: ""; position: absolute; left: 0; top: 18px; width: 56px; height: 14px; background: #3574f0; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  p { margin: 0; color: #bcbec4; }
+  .bar { width: 160px; height: 4px; border-radius: 2px; background: #393b40; overflow: hidden; }
+  .bar span { display: block; width: 40%; height: 4px; background: #3574f0; animation: slide 1.2s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) { .bar span { animation: none; width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true"></div>
+  <h1>Physix</h1>
+  <p id="msg">Starter …</p>
+  <div class="bar" aria-hidden="true"><span></span></div>
+</main>
+</body>
+</html>

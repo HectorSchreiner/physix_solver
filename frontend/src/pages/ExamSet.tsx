@@ -1,10 +1,12 @@
 import { KeyboardEvent, MouseEvent as ReactMouseEvent, MutableRefObject, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Block, Box, Draft, ExamQuestion, ExamSet, ExamSetSummary, ExamWork, Topic, examsetsApi, topicsApi } from "../api";
+import { Block, Box, Draft, ExamQuestion, ExamSet, ExamWork, Topic, examsetsApi, topicsApi } from "../api";
 import { FolderIcon, LockIcon, OpenExamButton, setInitials, useExamOpener } from "../components/ExamOpen";
+import { Ask, Confirm, FileMenu, FileView } from "../components/FileMenu";
+import { TopicMenu } from "../components/TopicMenu";
 import { Loading, MainToolbar } from "../components/Layout";
 import {
-  INSERT_ITEMS, MoreIcon, PageApi, PageEditor, ToolIcon, ToolKind, hasTools, newId, normalize, pageText, plainText, solverBlock, textBlock,
+  MoreIcon, PageApi, PageEditor, hasTools, newId, normalize, pageText, plainText, solverBlock, textBlock,
 } from "../components/PageEditor";
 import { FreeState, InsertTarget, Tool, ToolStrip, ToolWindow, initialFree } from "../components/ToolWindows";
 import { useApi } from "../useApi";
@@ -13,7 +15,6 @@ import { ExerciseIcon, FormulaFocus } from "./Topic";
 /* Tab keys: "pdf", "q:4" (question 4), "d:<id>" (draft), "f:<topic>/<formula>" (formula). */
 type Key = string;
 const LETTERS = "ABCDEFGHIJ".split("");
-const AUTOSAVE_MS = 800;
 
 type Work = Omit<ExamWork, "saved_at">;
 type SnipTarget = { n: number } | null; // null = cut out a new question; {n} = cut out again for question n
@@ -120,6 +121,11 @@ function workOf(w: ExamWork, hasPdf: boolean): { work: Work; migrated: boolean }
   };
 }
 
+/** The work without what only says where the student is (tabs, active page, opened marks). */
+function contentOf(w: Work): string {
+  return JSON.stringify({ ...w, tabs: undefined, active: undefined, opened: undefined });
+}
+
 function usePref<T extends string>(key: string, initial: T | null): [T | null, (v: T | null) => void] {
   const [v, setV] = useState<T | null>(() => {
     try {
@@ -143,9 +149,7 @@ function usePref<T extends string>(key: string, initial: T | null): [T | null, (
 function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   const setId = initialSet.id;
   const hasPdf = initialSet.pages > 0;
-  const { pick } = useExamOpener();
   const [title, setTitle] = useState(initialSet.title);
-  const [renaming, setRenaming] = useState(false);
   const [questions, setQuestions] = useState<ExamQuestion[]>(initialSet.questions);
   const [initial] = useState(() => workOf(initialSet.work, hasPdf));
   const [work, setWork] = useState<Work>(initial.work);
@@ -163,13 +167,14 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   const lastTool = useRef<Tool>(tool ?? "formulas");
   const [free, setFree] = useState<FreeState>(initialFree);
   const [searchFocus, setSearchFocus] = useState(0);
-  const [insertOpen, setInsertOpen] = useState(false);
   const pageApi = useRef<PageApi | null>(null);
   const byN = useMemo(() => new Map(questions.map((q) => [q.n, q])), [questions]);
 
   const { tabs, active } = work;
   const patch = useCallback((p: Partial<Work>) => setWork((w) => ({ ...w, ...p })), []);
-  const dirty = JSON.stringify(work) !== savedJson;
+  // open tabs, the active page and "opened" marks are saved with the work, but changing them is not an unsaved change
+  const savedContent = useMemo(() => (savedJson ? contentOf(JSON.parse(savedJson) as Work) : ""), [savedJson]);
+  const dirty = contentOf(work) !== savedContent;
   const openTool = (t: Tool | null) => {
     if (t) lastTool.current = t;
     setTool(t);
@@ -181,30 +186,37 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
     setSearchFocus((n) => n + 1);
   };
 
-  // ---- saving: automatically shortly after a change, at once with Ctrl+S
+  // ---- saving: only when the user asks (the "Gem" button or Ctrl+S)
   const saving = useRef(false);
-  const save = useCallback(() => {
-    if (saving.current) return;
+  const save = useCallback((): Promise<void> => {
+    if (saving.current || !dirty) return Promise.resolve();
     saving.current = true;
     const snapshot = work;
     setSaveState({ kind: "saving" });
-    examsetsApi
+    return examsetsApi
       .save(setId, snapshot)
       .then((w) => {
         setSavedJson(JSON.stringify(snapshot));
         setSaveState({ kind: "saved", at: w.saved_at ?? Date.now() / 1000 });
       })
-      .catch((e: Error) => setSaveState({ kind: "error", msg: e.message }))
+      .catch((e: Error) => {
+        setSaveState({ kind: "error", msg: e.message });
+        throw e;
+      })
       .finally(() => {
         saving.current = false;
       });
-  }, [setId, work]);
-
-  useEffect(() => {
-    if (!dirty || saveState.kind === "error") return;
-    const t = window.setTimeout(save, AUTOSAVE_MS);
-    return () => window.clearTimeout(t);
-  }, [dirty, save, saveState.kind]);
+  }, [setId, work, dirty]);
+  const [fileMenu, setFileMenu] = useState<FileView | null>(null);
+  const [leaveAsk, setLeaveAsk] = useState<Ask | null>(null);
+  /** Run `go` (which leaves this set), asking first to save unsaved work. */
+  const guardLeave = (go: () => void) => {
+    if (!dirty) { go(); return; }
+    setLeaveAsk({
+      title: `Gem ændringerne i «${title}»?`, text: "Du har ændringer, der ikke er gemt. Gemmer du ikke, går de tabt.",
+      ok: "Gem", run: () => { save().then(go).catch(() => {}); }, extra: { label: "Gem ikke", run: go },
+    });
+  };
 
   useEffect(() => {
     if (!dirty) return;
@@ -359,11 +371,6 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
     });
   };
 
-  const renameSet = (t: string) => {
-    setRenaming(false);
-    if (!t.trim() || t.trim() === title) return;
-    examsetsApi.rename(setId, t.trim()).then((x) => setTitle(x.title)).catch((e: Error) => setNotice(e.message));
-  };
 
   // ---- labels
   const findFormula = (k: Key) => {
@@ -387,11 +394,6 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   const allTopics = formulas?.topics ?? [];
   const topicsOf = (n: number) => (work.topics[String(n)] ?? []).flatMap((id) => allTopics.filter((t) => t.id === id));
   const pageTopics = activeQ ? topicsOf(activeQ.n) : activeDraft?.question ? topicsOf(activeDraft.question) : [];
-  // the topic to suggest on a page without one: the nearest earlier question's, else the first topic
-  const suggestFor = (n: number): Topic | undefined => {
-    const earlier = [...questions].filter((q) => q.n < n && work.topics[String(q.n)]?.length).pop();
-    return (earlier ? topicsOf(earlier.n)[0] : undefined) ?? allTopics[0];
-  };
   const pageKey = activeQ ? `q:${activeQ.n}` : activeDraft ? `d:${activeDraft.id}` : null;
   const target: InsertTarget = pageKey ? {
     label: label(pageKey),
@@ -421,6 +423,17 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
     let lastShift = 0;
     const onKey = (e: globalThis.KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
+      if (fileMenu) {
+        // the File menu covers the workspace: only Ctrl+S and Ctrl+O reach it
+        if (mod && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); save().catch(() => {}); }
+        else if (mod && !e.altKey && e.key.toLowerCase() === "o") { e.preventDefault(); setFileMenu("aabn"); }
+        return;
+      }
+      if (e.altKey && !mod && e.code === "KeyF") {
+        e.preventDefault();
+        setFileMenu("info");
+        return;
+      }
       const typing = (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
       if (e.key === "Shift" && !e.repeat) {
         const now = Date.now();
@@ -430,10 +443,10 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
       }
       if (mod && !e.altKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        save();
+        save().catch(() => {});
       } else if (mod && !e.altKey && e.key.toLowerCase() === "o") {
         e.preventDefault();
-        pick();
+        setFileMenu("aabn");
       } else if (e.altKey && !mod && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault();
         goQuestion(e.key === "ArrowLeft" ? -1 : 1);
@@ -456,9 +469,6 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
       } else if (e.altKey && !mod && e.code === "KeyW" && active) {
         e.preventDefault();
         closeTab(active);
-      } else if (!typing && !mod && !e.altKey && e.key === "/" && pageKey) {
-        e.preventDefault();
-        setInsertOpen(true);
       } else if (hasPdf && !typing && !mod && !e.altKey && e.key.toLowerCase() === "k" && active === "pdf") {
         e.preventDefault();
         setSnip((s) => ({ on: !s.on, target: null }));
@@ -476,16 +486,18 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
   return (
     <div className="examws">
       <MainToolbar>
-        <Link to="/" className="tb-btn tb-icon" aria-label="Forside" title="Forside"><HomeIcon /></Link>
+        <button type="button" className="tb-btn tb-file" aria-haspopup="dialog" onClick={() => setFileMenu("info")}
+          title="Fil: ny, åbn, gem, omdøb, luk (Alt+F)">Fil</button>
         <span className="tb-sep" aria-hidden />
-        <SetSwitcher id={setId} title={title} />
+        <span className="tb-title tb-set"><span className="project-icon project-icon--xs project-icon--set" aria-hidden>{setInitials(title)}</span><strong>{title}</strong></span>
+        <span className="tb-sep" aria-hidden />
+        <TopicMenu guard={guardLeave} />
         <span className="tb-sep" aria-hidden />
         <button type="button" className="tb-btn" onClick={() => void newQuestion()}><PlusIcon />Ny side<kbd>Alt+N</kbd></button>
-        <button type="button" className="tb-btn" onClick={pick}><FolderIcon />Åbn eksamenssæt …<kbd>Ctrl+O</kbd></button>
-        <InsertButton open={insertOpen} setOpen={setInsertOpen} disabled={!pageKey}
-          onPick={(k) => { setInsertOpen(false); pageApi.current?.insertTool(k); }} />
         <span className="toolbar-spacer" />
-        <SaveStatus state={saveState} dirty={dirty} onRetry={() => { setSaveState({ kind: "idle" }); save(); }} />
+        <SaveStatus state={saveState} dirty={dirty} onRetry={() => { setSaveState({ kind: "idle" }); save().catch(() => {}); }} />
+        <button type="button" className="tb-btn" onClick={() => { save().catch(() => {}); }} disabled={!dirty || saveState.kind === "saving"}
+          title="Gem dit arbejde (Ctrl+S)"><SaveIcon />Gem<kbd>Ctrl+S</kbd></button>
         <span className="tb-sep" aria-hidden />
         <button type="button" className="tb-btn" onClick={openSearch}><SearchIcon />Søg overalt<kbd>⇧⇧</kbd></button>
         <button type="button" className={`tb-btn tb-icon${tool ? " is-on" : ""}`} aria-pressed={!!tool} onClick={toggleTools}
@@ -496,35 +508,33 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
         {navOpen ? (
           <nav className="navpanel" aria-label="Navigation">
             <div className="navpanel-head">
-              <span className="project-icon project-icon--xs project-icon--set" aria-hidden>{setInitials(title)}</span>
-              {renaming ? (
-                <input className="toolwindow-rename" defaultValue={title} autoFocus aria-label="Navn på eksamenssættet"
-                  onBlur={(e) => renameSet(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") renameSet((e.target as HTMLInputElement).value);
-                    if (e.key === "Escape") setRenaming(false);
-                  }} />
-              ) : (
-                <span className="toolwindow-title" title="Dobbeltklik for at omdøbe" onDoubleClick={() => setRenaming(true)}>{title}</span>
-              )}
+              <span className="navpanel-label">Eksamenssæt</span>
               <button type="button" className="icon-btn" aria-label="Skjul navigation (Alt+1)" title="Skjul navigation (Alt+1)"
                 onClick={() => setNavOpen(null)}><PanelIcon side="left" /></button>
             </div>
-            <Progress label={`${questions.length} ${questions.length === 1 ? "opgave" : "opgaver"} · ${answered} besvaret`}
-              pct={questions.length ? Math.round((100 * answered) / questions.length) : 0}
-              sub={checked.length ? `${right} af ${checked.length} rigtige (dit facit)` : "Skriv facit på en opgave for at rette dit svar"} />
+            <Progress answered={answered} total={questions.length} checked={checked.length} right={right} />
             <SetTree questions={questions} work={work} sel={sel} setSel={setSel} onOpen={openTab} hasPdf={hasPdf}
-              pdfLabel={label("pdf")} isDirty={isDirtyTab}
+              pdfLabel={label("pdf")} pdfPages={initialSet.pages} isDirty={isDirtyTab}
               onNewQuestion={() => void newQuestion()}
               onSnip={() => { openTab("pdf"); setSnip({ on: true, target: null }); }}
-              onNewDraft={() => newDraft(null)} />
-            <LocalFooter />
+              onNewDraft={(q) => newDraft(q)}
+              onRecut={(n) => {
+                const q = byN.get(n);
+                openTab("pdf");
+                if (q?.page) setPdfJump({ page: q.page, t: Date.now() });
+                setSnip({ on: true, target: { n } });
+              }}
+              onRenameQuestion={(n, t) => editQuestion(n, { title: t }).catch((e: Error) => setNotice(e.message))}
+              onDeleteQuestion={(n) => deleteQuestion(n).catch((e: Error) => setNotice(e.message))}
+              onRenameDraft={(id, t) => setWork((w) => ({ ...w, drafts: w.drafts.map((d) => (d.id === id ? { ...d, title: t } : d)) }))}
+              onDeleteDraft={deleteDraft} />
+            <StatusLegend />
           </nav>
         ) : null}
 
         <main className="editor" aria-label={active ? label(active) : "Editor"}>
           <TabBar tabs={shownTabs} active={active} label={label} isDirty={isDirtyTab} preview={preview}
-            onMove={moveTab} onActivate={openTab} onClose={closeTab} onNew={() => void newQuestion()}
+            onMove={moveTab} onActivate={openTab} onClose={closeTab}
             lead={navOpen ? null : (
               <button type="button" className="icon-btn tab-lead" aria-label="Vis navigation (Alt+1)" title="Vis navigation (Alt+1)"
                 onClick={() => setNavOpen("open")}><PanelIcon side="left" /></button>
@@ -550,7 +560,7 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
               index={questions.indexOf(activeQ)} total={questions.length}
               blocks={pageOf(`q:${activeQ.n}`)} onBlocks={(b) => setPage(`q:${activeQ.n}`, b)}
               answer={work.answers[String(activeQ.n)] ?? ""} answerKey={work.keys[String(activeQ.n)] ?? ""}
-              topics={pageTopics} suggest={suggestFor(activeQ.n)}
+              topics={pageTopics}
               onTopics={(ids) => patch({ topics: { ...work.topics, [String(activeQ.n)]: ids } })}
               onQuestion={(q) => setQuestions((qs) => qs.map((x) => (x.n === q.n ? q : x)))}
               onAnswer={(a) => patch({ answers: { ...work.answers, [String(activeQ.n)]: a } })}
@@ -581,105 +591,29 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
         <ToolStrip open={tool} onToggle={toggleTool} />
       </div>
 
+      {leaveAsk ? <Confirm ask={leaveAsk} onClose={() => setLeaveAsk(null)} /> : null}
+      {fileMenu ? (
+        <FileMenu view={fileMenu} onClose={() => setFileMenu(null)} current={{
+          id: setId, title, filename: initialSet.filename ?? "", pages: initialSet.pages,
+          questions: questions.length, answered, checked: checked.length, right, drafts: work.drafts.length,
+          dirty, saving: saveState.kind === "saving", savedAt: saveState.at,
+          save, rename: (t) => examsetsApi.rename(setId, t).then((x) => setTitle(x.title)),
+        }} />
+      ) : null}
+
       <footer className="statusbar">
         <span className="crumbs">
           <Link to="/">Forside</Link><span aria-hidden>›</span><span>{title}</span>
           {active ? <><span aria-hidden>›</span><span>{label(active)}</span></> : null}
         </span>
         <span className="statusbar-hint">
-          {active === "pdf" ? "K klip opgave ud · " : pageKey ? "/ indsæt · " : ""}Ctrl+S gem · Alt+←/→ opgaver · Alt+1/Alt+2 paneler
+          {active === "pdf" ? "K klip opgave ud · " : pageKey ? "/ indsæt · " : ""}Alt+F fil · Ctrl+S gem · Alt+←/→ opgaver · Alt+1/Alt+2 paneler
         </span>
       </footer>
     </div>
   );
 }
 
-/** The set's name in the toolbar; a menu switches to another set or opens a new one. */
-function SetSwitcher({ id, title }: { id: string; title: string }) {
-  const nav = useNavigate();
-  const { pick } = useExamOpener();
-  const [open, setOpen] = useState(false);
-  const [sets, setSets] = useState<ExamSetSummary[] | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    examsetsApi.list().then(setSets).catch(() => setSets([]));
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
-  }, [open]);
-  const others = (sets ?? []).filter((s) => s.id !== id);
-  return (
-    <div className="tb-pop" ref={ref}>
-      <button type="button" className="tb-btn tb-set" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span className="project-icon project-icon--xs project-icon--set" aria-hidden>{setInitials(title)}</span>
-        <strong>{title}</strong><ChevronIcon />
-      </button>
-      {open ? (
-        <div className="pop-menu" role="menu" onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
-          {others.length ? <div className="pop-menu-head">Skift til</div> : null}
-          {others.map((s) => (
-            <button key={s.id} type="button" role="menuitem" onClick={() => { setOpen(false); nav(`/saet/${s.id}`); }}>
-              <span className="project-icon project-icon--xs project-icon--set" aria-hidden>{setInitials(s.title)}</span>
-              {s.title}<span className="muted small">{s.n_answered} af {s.n_questions}</span>
-            </button>
-          ))}
-          {others.length ? <div className="pop-menu-sep" /> : null}
-          <button type="button" role="menuitem" autoFocus onClick={() => { setOpen(false); pick(); }}><FolderIcon />Åbn eksamenssæt …</button>
-          <button type="button" role="menuitem" onClick={() => {
-            setOpen(false);
-            examsetsApi.blank().then(({ id: nid }) => nav(`/saet/${nid}`)).catch(() => {});
-          }}><PlusIcon />Ny eksamen på papir</button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** "Indsæt" in the toolbar: the same tools as "/" on the page. */
-function InsertButton({ open, setOpen, disabled, onPick }: {
-  open: boolean; setOpen: (v: boolean) => void; disabled: boolean; onPick: (k: ToolKind) => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [hi, setHi] = useState(0);
-  useEffect(() => {
-    if (!open) return;
-    setHi(0);
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
-  }, [open, setOpen]);
-  useEffect(() => {
-    if (open) ref.current?.querySelectorAll<HTMLElement>("[role=menuitem]")[hi]?.focus();
-  }, [open, hi]);
-  return (
-    <div className="tb-pop" ref={ref}>
-      <button type="button" className="tb-btn" aria-haspopup="menu" aria-expanded={open} disabled={disabled}
-        title={disabled ? "Åbn en opgave eller kladde først" : "Indsæt et værktøj i siden (/)"} onClick={() => setOpen(!open)}>
-        <InsertIcon />Indsæt<kbd>/</kbd>
-      </button>
-      {open ? (
-        <div className="pop-menu pop-menu--wide" role="menu" aria-label="Indsæt i siden"
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") setHi((i) => (i + 1) % INSERT_ITEMS.length);
-            else if (e.key === "ArrowUp") setHi((i) => (i - 1 + INSERT_ITEMS.length) % INSERT_ITEMS.length);
-            else if (e.key === "Escape") setOpen(false);
-            else return;
-            e.preventDefault();
-          }}>
-          <div className="pop-menu-head">Indsæt i siden</div>
-          {INSERT_ITEMS.map((it, i) => (
-            <button key={it.id} type="button" role="menuitem" tabIndex={i === hi ? 0 : -1} onClick={() => onPick(it.id)}
-              onMouseMove={(e) => { if (e.movementX || e.movementY) setHi(i); }}>
-              <ToolIcon kind={it.id} />
-              <span className="slash-item-text"><span>{it.label}</span><span className="muted small">{it.hint}</span></span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
 function SaveStatus({ state, dirty, onRetry }: {
   state: { kind: "idle" | "saving" | "saved" | "error"; at?: number; msg?: string }; dirty: boolean; onRetry: () => void;
 }) {
@@ -689,24 +623,29 @@ function SaveStatus({ state, dirty, onRetry }: {
         Kunne ikke gemme – <button type="button" className="link-btn" onClick={onRetry}>prøv igen</button>
       </span>
     );
-  if (state.kind === "saving" || dirty) return <span className="save-status" aria-live="polite">Gemmer …</span>;
+  if (state.kind === "saving") return <span className="save-status" aria-live="polite">Gemmer …</span>;
+  if (dirty) return <span className="save-status save-status--dirty" aria-live="polite">Ikke gemt</span>;
   if (state.at) {
     const t = new Date(state.at * 1000);
     return <span className="save-status" aria-live="polite">Gemt {t.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" })}</span>;
   }
-  return <span className="save-status">Gemmes automatisk</span>;
+  return null;
 }
 
 // ------------------------------------------------------------------------------- left tool window
 
-function Progress({ label, pct, sub }: { label: string; pct: number; sub: string }) {
+function Progress({ answered, total, checked, right }: { answered: number; total: number; checked: number; right: number }) {
+  const pct = total ? Math.round((100 * answered) / total) : 0;
+  const label = `${answered} af ${total} besvaret`;
   return (
     <div className="set-progress">
-      <div className="set-progress-head"><span>{label}</span><span className="muted mono">{pct} %</span></div>
+      <div className="set-progress-head">
+        <strong>{answered}</strong><span>af {total} besvaret</span><span className="spacer" /><span className="mono">{pct} %</span>
+      </div>
       <span className="meter" role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <span style={{ width: `${pct}%` }} />
       </span>
-      <span className="muted small">{sub}</span>
+      {checked ? <span className="set-progress-sub">{right} {right === 1 ? "rigtig" : "rigtige"} af {checked} med facit</span> : null}
     </div>
   );
 }
@@ -715,53 +654,188 @@ function LocalFooter() {
   return <div className="tw-footer"><LockIcon />Gemmes kun på denne computer</div>;
 }
 
-function StatusIcon({ answer, answerKey, opened }: { answer?: string; answerKey?: string; opened: boolean }) {
+function StatusLegend() {
+  return (
+    <div className="tree-legend" aria-label="Forklaring">
+      <span><span className="q-status q-status--new" />ikke besvaret</span>
+      <span><span className="q-status q-status--done" />besvaret</span>
+      <span><span className="q-status q-status--right" />rigtigt</span>
+      <span><span className="q-status q-status--wrong" />forkert</span>
+    </div>
+  );
+}
+
+/** Ring = not answered; filled = answered (blue), right (green) or wrong (red), with the chosen letter. */
+function StatusIcon({ answer, answerKey }: { answer?: string; answerKey?: string }) {
   if (answer && answerKey) {
     const ok = answer === answerKey;
-    return <span className={`q-status q-status--${ok ? "right" : "wrong"}`} title={ok ? "Rigtigt" : "Forkert"}>{answer}</span>;
+    return <span className={`q-status q-status--${ok ? "right" : "wrong"}`} title={ok ? `Rigtigt (${answer})` : `Forkert: ${answer}, facit ${answerKey}`}>{answer}</span>;
   }
   if (answer) return <span className="q-status q-status--done" title={`Besvaret ${answer}`}>{answer}</span>;
-  return <span className={`q-status q-status--${opened ? "prog" : "new"}`} title={opened ? "I gang" : "Ikke åbnet"} />;
+  return <span className="q-status q-status--new" title="Ikke besvaret" />;
+}
+
+type TreeGroup = "q" | "d" | "pdf";
+
+function useCollapsed(): [Set<TreeGroup>, (g: TreeGroup) => void] {
+  const [c, setC] = useState<Set<TreeGroup>>(() => {
+    try { return new Set(JSON.parse(localStorage.getItem("physix.tree.collapsed") ?? "[]")); } catch { return new Set(); }
+  });
+  const toggle = (g: TreeGroup) => setC((old) => {
+    const next = new Set(old);
+    if (next.has(g)) next.delete(g); else next.add(g);
+    try { localStorage.setItem("physix.tree.collapsed", JSON.stringify([...next])); } catch { /* the choice holds for this visit */ }
+    return next;
+  });
+  return [c, toggle];
 }
 
 function SetTree(props: {
   questions: ExamQuestion[]; work: Work; sel: Key; setSel: (k: Key) => void; onOpen: (k: Key) => void;
-  onNewQuestion: () => void; onSnip: () => void; onNewDraft: () => void; hasPdf: boolean; pdfLabel: string;
-  isDirty: (k: Key) => boolean;
+  onNewQuestion: () => void; onSnip: () => void; onNewDraft: (question: number | null) => void;
+  hasPdf: boolean; pdfLabel: string; pdfPages: number; isDirty: (k: Key) => boolean;
+  onRecut: (n: number) => void; onRenameQuestion: (n: number, title: string) => void; onDeleteQuestion: (n: number) => void;
+  onRenameDraft: (id: string, title: string) => void; onDeleteDraft: (id: string) => void;
 }) {
-  const { questions, work, sel, setSel, onOpen, onNewQuestion, onSnip, onNewDraft, hasPdf, pdfLabel, isDirty } = props;
+  const { questions, work, sel, setSel, onOpen, onNewQuestion, onSnip, onNewDraft, hasPdf, pdfLabel, pdfPages, isDirty } = props;
   const ref = useRef<HTMLDivElement>(null);
-  const keys = [...questions.map((q) => `q:${q.n}`), ...work.drafts.map((d) => `d:${d.id}`), ...(hasPdf ? ["pdf"] : [])];
+  const [collapsed, toggle] = useCollapsed();
+  const [menu, setMenu] = useState<{ k: Key; x: number; y: number } | null>(null);
+  const [renaming, setRenaming] = useState<Key | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
+
+  const groupOf = (k: Key): TreeGroup => (k.startsWith("q:") ? "q" : k.startsWith("d:") ? "d" : "pdf");
+  const keys = [
+    ...(collapsed.has("q") ? [] : questions.map((q) => `q:${q.n}`)),
+    ...(collapsed.has("d") ? [] : work.drafts.map((d) => `d:${d.id}`)),
+    ...(hasPdf && !collapsed.has("pdf") ? ["pdf"] : []),
+  ];
   const domId = (k: Key) => `row-${k.replace(/[^a-z0-9]/gi, "-")}`;
+  const nameOf = (k: Key) => {
+    if (k.startsWith("q:")) { const q = questions.find((x) => `q:${x.n}` === k); return q?.title || `Opgave ${q?.n}`; }
+    if (k.startsWith("d:")) return work.drafts.find((d) => `d:${d.id}` === k)?.title || "Kladde";
+    return pdfLabel;
+  };
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    window.addEventListener("mousedown", close);
+    return () => window.removeEventListener("mousedown", close);
+  }, [menu]);
+
+  const askDelete = (k: Key) => {
+    if (k.startsWith("q:")) {
+      const n = Number(k.slice(2));
+      setAsk({
+        title: `Slet opgave ${n}?`, ok: "Slet", danger: true,
+        text: "Siden, dit svar og facit slettes. Kladder knyttet til opgaven bliver, men mister koblingen.",
+        run: () => props.onDeleteQuestion(n),
+      });
+    } else if (k.startsWith("d:")) {
+      const id = k.slice(2);
+      setAsk({ title: `Slet «${nameOf(k)}»?`, ok: "Slet", danger: true, text: "Kladden og alt på den slettes.", run: () => props.onDeleteDraft(id) });
+    }
+  };
+  const finishRename = (k: Key, v: string) => {
+    setRenaming(null);
+    const t = v.trim();
+    if (k.startsWith("q:")) {
+      const q = questions.find((x) => `q:${x.n}` === k);
+      if (q && t !== (q.title ?? "")) props.onRenameQuestion(q.n, t);
+    } else if (k.startsWith("d:") && t) props.onRenameDraft(k.slice(2), t);
+    ref.current?.focus();
+  };
 
   function onKey(e: KeyboardEvent) {
+    if (renaming) return;
     const i = keys.indexOf(sel);
-    if (e.key === "ArrowDown") setSel(keys[Math.min(i + 1, keys.length - 1)]);
-    else if (e.key === "ArrowUp") setSel(keys[Math.max(i - 1, 0)]);
+    if (e.key === "ArrowDown") setSel(keys[Math.min(i + 1, keys.length - 1)] ?? sel);
+    else if (e.key === "ArrowUp") setSel(keys[Math.max(i - 1, 0)] ?? sel);
     else if (e.key === "Enter") onOpen(sel);
+    else if (e.key === "Delete" && sel !== "pdf") askDelete(sel);
+    else if (e.key === "F2" && sel !== "pdf") setRenaming(sel);
+    else if (e.key === "ArrowLeft" && !collapsed.has(groupOf(sel))) toggle(groupOf(sel));
+    else if (e.key === "ArrowRight" && collapsed.has(groupOf(sel))) toggle(groupOf(sel));
     else return;
     e.preventDefault();
   }
-  const row = (k: Key, icon: ReactNode, name: ReactNode, extra?: ReactNode) => (
-    <div key={k} id={domId(k)} role="option" aria-selected={k === sel}
-      className={`tree-row tree-row--q${k === sel ? " tree-row--selected" : ""}`} onClick={() => onOpen(k)}>
-      {icon}{name}{extra}{isDirty(k) ? <span className="tree-dirty" title="Gemmes …" aria-label="ikke gemt endnu" /> : null}
-    </div>
-  );
-  const group = (label: string, count: number, buttons: ReactNode, rows: ReactNode) => (
-    <div className="tree-group" role="group" aria-label={label}>
-      <div className="tree-group-label">
-        <span className="chevron" aria-hidden>⌄</span>{label}<span className="tree-group-count">{count}</span>
-        <span className="spacer" />{buttons}
+
+  const menuFor = (k: Key) => {
+    const q = k.startsWith("q:") ? Number(k.slice(2)) : null;
+    const item = (label: string, run: () => void, extra?: { kbd?: string; danger?: boolean }) => (
+      <button type="button" role="menuitem" className={extra?.danger ? "danger" : ""} onClick={() => { setMenu(null); run(); }}>
+        {label}{extra?.kbd ? <kbd>{extra.kbd}</kbd> : null}
+      </button>
+    );
+    return (
+      <div className="pop-menu tree-menu" role="menu" aria-label={`Handlinger for ${nameOf(k)}`}
+        style={{ left: menu!.x, top: menu!.y }} onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setMenu(null); ref.current?.focus(); } }}>
+        {item("Åbn", () => onOpen(k), { kbd: "Enter" })}
+        {k !== "pdf" ? item("Omdøb …", () => setRenaming(k), { kbd: "F2" }) : null}
+        {q !== null && hasPdf ? item("Klip ud igen", () => props.onRecut(q)) : null}
+        {q !== null ? item("Ny kladde til opgaven", () => onNewDraft(q)) : null}
+        {k !== "pdf" ? <div className="pop-menu-sep" /> : null}
+        {q !== null ? item("Slet opgave …", () => askDelete(k), { kbd: "Del", danger: true }) : null}
+        {k.startsWith("d:") ? item("Slet kladde …", () => askDelete(k), { kbd: "Del", danger: true }) : null}
       </div>
-      {rows}
+    );
+  };
+
+  const openMenu = (k: Key, el: HTMLElement, at?: { x: number; y: number }) => {
+    const box = ref.current!.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    setSel(k);
+    setMenu({ k, x: (at?.x ?? r.right - 200) - box.left, y: (at?.y ?? r.bottom + 2) - box.top + ref.current!.scrollTop });
+  };
+
+  const row = (k: Key, icon: ReactNode, name: ReactNode, extra?: ReactNode) => (
+    <div key={k} id={domId(k)} role="option" aria-selected={k === sel} data-key={k}
+      className={`tree-row tree-row--q${k === sel ? " tree-row--selected" : ""}${menu?.k === k ? " tree-row--menu" : ""}`}
+      onClick={() => onOpen(k)}
+      onContextMenu={(e) => { e.preventDefault(); openMenu(k, e.currentTarget, { x: e.clientX, y: e.clientY }); }}>
+      {icon}
+      {renaming === k ? (
+        <input className="tree-rename" autoFocus aria-label="Nyt navn" defaultValue={k.startsWith("q:") ? questions.find((x) => `q:${x.n}` === k)?.title ?? "" : nameOf(k)}
+          placeholder={k.startsWith("q:") ? "Titel på opgaven" : "Navn"}
+          onClick={(e) => e.stopPropagation()}
+          onBlur={(e) => finishRename(k, e.target.value)}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            if (e.key === "Escape") { setRenaming(null); ref.current?.focus(); }
+          }} />
+      ) : name}
+      {extra}
+      {isDirty(k) ? <span className="tree-dirty" title="Ikke gemt" aria-label="ikke gemt" /> : null}
+      {(
+        <button type="button" className="tree-more" aria-label={`Flere handlinger for ${nameOf(k)}`} aria-haspopup="menu"
+          aria-expanded={menu?.k === k} tabIndex={-1}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); if (menu?.k === k) setMenu(null); else openMenu(k, e.currentTarget); }}>⋯</button>
+      )}
     </div>
   );
+  const group = (g: TreeGroup, label: string, count: number | null, buttons: ReactNode, rows: ReactNode, summary?: string) => (
+    <div className={`tree-group${collapsed.has(g) ? " is-collapsed" : ""}`} role="group" aria-label={label}>
+      <div className="tree-group-label">
+        <button type="button" className="tree-group-toggle" aria-expanded={!collapsed.has(g)} onClick={() => toggle(g)}>
+          <svg className="tree-chevron" viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          {label}{count !== null ? <span className="tree-group-count">{count}</span> : null}
+          {collapsed.has(g) && summary ? <span className="tree-group-summary">{summary}</span> : null}
+        </button>
+        {buttons}
+      </div>
+      {collapsed.has(g) ? null : rows}
+    </div>
+  );
+  const answeredN = questions.filter((q) => work.answers[String(q.n)]).length;
 
   return (
     <div className="tree" role="listbox" aria-label="Opgaver og kladder" tabIndex={0} ref={ref} onKeyDown={onKey}
-      aria-activedescendant={domId(sel)}>
-      {group("Opgaver", questions.length, <>
+      aria-activedescendant={keys.includes(sel) ? domId(sel) : undefined}>
+      {group("q", "Opgaver", questions.length, <>
         {hasPdf ? (
           <button type="button" className="tree-group-add" onClick={onSnip} title="Klip opgave ud af PDF'en (K)" aria-label="Klip opgave ud af PDF'en">
             <ScissorsIcon />
@@ -774,7 +848,7 @@ function SetTree(props: {
         questions.map((q) => {
           const blocks = work.pages[`q:${q.n}`];
           return row(`q:${q.n}`,
-            <StatusIcon answer={work.answers[String(q.n)]} answerKey={work.keys[String(q.n)]} opened={work.opened.includes(q.n)} />,
+            <StatusIcon answer={work.answers[String(q.n)]} answerKey={work.keys[String(q.n)]} />,
             <><span className="q-num">{q.n}</span><span className="tree-row-name">{q.title || plainText(pageText(blocks)).slice(0, 48) || `Opgave ${q.n}`}</span></>,
             hasTools(blocks) ? <span className="q-tool" title="Har et værktøj på siden"><span className="node-icon" aria-hidden>f</span></span> : null);
         })
@@ -783,9 +857,9 @@ function SetTree(props: {
           {hasPdf ? <>Ingen opgaver endnu. Åbn PDF'en, tryk <kbd>K</kbd> og træk en ramme om en opgave – eller lav en side med <strong>+</strong>.</>
             : <>Ingen sider endnu. Lav en side pr. spørgsmål med <strong>+</strong>.</>}
         </p>
-      ))}
-      {group("Kladder", work.drafts.length, (
-        <button type="button" className="tree-group-add" onClick={onNewDraft} aria-label="Ny kladde (Alt+Shift+N)" title="Ny kladde (Alt+Shift+N)">
+      ), `${answeredN} besvaret`)}
+      {group("d", "Kladder", work.drafts.length, (
+        <button type="button" className="tree-group-add" onClick={() => onNewDraft(null)} aria-label="Ny kladde (Alt+Shift+N)" title="Ny kladde (Alt+Shift+N)">
           <PlusIcon />
         </button>
       ), work.drafts.map((d) => row(`d:${d.id}`, <DocIcon draft />, <span className="tree-row-name">{d.title || "Kladde"}</span>,
@@ -793,7 +867,10 @@ function SetTree(props: {
           {hasTools(work.pages[`d:${d.id}`]) ? <span className="q-tool" title="Har et værktøj på siden"><span className="node-icon" aria-hidden>f</span></span> : null}
           {d.question ? <span className="q-linked" title={`Knyttet til opgave ${d.question}`}>{d.question}</span> : null}
         </>)))}
-      {hasPdf ? group("PDF", 1, null, row("pdf", <PdfIcon />, <span className="tree-row-name">{pdfLabel}</span>)) : null}
+      {hasPdf ? group("pdf", "PDF", null, null,
+        row("pdf", <PdfIcon />, <span className="tree-row-name">{pdfLabel}</span>, <span className="tree-row-meta">{pdfPages} s.</span>)) : null}
+      {menu ? menuFor(menu.k) : null}
+      {ask ? <Confirm ask={ask} onClose={() => { setAsk(null); ref.current?.focus(); }} /> : null}
     </div>
   );
 }
@@ -802,11 +879,11 @@ function SetTree(props: {
 
 function TabBar(props: {
   tabs: Key[]; active: Key | null; label: (k: Key) => string; isDirty: (k: Key) => boolean;
-  onActivate: (k: Key) => void; onClose: (k: Key) => void; onNew: () => void;
+  onActivate: (k: Key) => void; onClose: (k: Key) => void;
   onRenumber: (n: number, to: number) => Promise<void>; lead?: ReactNode;
   preview: Key | null; onMove: (k: Key, before: Key | null) => void;
 }) {
-  const { tabs, active, label, isDirty, onActivate, onClose, onNew, onRenumber, lead, preview, onMove } = props;
+  const { tabs, active, label, isDirty, onActivate, onClose, onRenumber, lead, preview, onMove } = props;
   const [dragOver, setDragOver] = useState<Key | "end" | null>(null);
   const TAB_MIME = "application/x-physix-tab";
   const isTabDrag = (e: React.DragEvent) => e.dataTransfer.types.includes(TAB_MIME);
@@ -899,7 +976,7 @@ function TabBar(props: {
                   {label(k)}
                 </span>
               )}
-              {dirty ? <span className="sr-only">(gemmes)</span> : null}
+              {dirty ? <span className="sr-only">(ikke gemt)</span> : null}
               <button type="button" className="tab-close" tabIndex={-1} aria-label={`Luk ${label(k)}`}
                 onClick={(e) => { e.stopPropagation(); onClose(k); }}>
                 <span className="tab-dot" aria-hidden />
@@ -909,9 +986,6 @@ function TabBar(props: {
           );
         })}
       </div>
-      <button type="button" className="tab-add" onClick={onNew} aria-label="Ny side (opgave)" title="Ny side (Alt+N)">
-        <PlusIcon />
-      </button>
       {renameError ? <span className="tab-error" role="alert">{renameError}</span> : null}
     </div>
   );
@@ -1134,7 +1208,7 @@ function PageMenu({ items }: { items: { label: string; onClick: () => void; dang
 
 function QuestionPage(props: PageCommon & {
   q: ExamQuestion; index: number; total: number; prev?: ExamQuestion; next?: ExamQuestion; hasPdf: boolean;
-  answer: string; answerKey: string; suggest?: Topic;
+  answer: string; answerKey: string;
   onAnswer: (a: string) => void; onKey: (k: string) => void; onTopics: (ids: string[]) => void;
   onQuestion: (q: ExamQuestion) => void;
   onShowInPdf: () => void; onRecut: () => void; onEdit: (c: { n?: number; title?: string }) => Promise<void>;
@@ -1185,7 +1259,7 @@ function QuestionPage(props: PageCommon & {
               onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
             <PageMenu items={menu} />
           </header>
-          <TopicChips all={allTopics} picked={topics} suggest={topics.length ? undefined : props.suggest} onChange={props.onTopics} />
+          <TopicChips all={allTopics} picked={topics} onChange={props.onTopics} />
           {editError ? <p className="cut-pop-error" role="alert">{editError}</p> : null}
           {confirmDelete ? (
             <div className="page-confirm" role="alert">
@@ -1366,8 +1440,8 @@ function QuestionPicker({ questions, label, onPick, current }: {
   );
 }
 /** The topics a question belongs to, as chips, plus a fuzzy picker to add one. */
-function TopicChips({ all, picked, suggest, onChange }: {
-  all: Topic[]; picked: Topic[]; suggest?: Topic; onChange: (ids: string[]) => void;
+function TopicChips({ all, picked, onChange }: {
+  all: Topic[]; picked: Topic[]; onChange: (ids: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -1391,11 +1465,6 @@ function TopicChips({ all, picked, suggest, onChange }: {
             onClick={() => onChange(ids.filter((x) => x !== t.id))}><CloseIcon /></button>
         </span>
       ))}
-      {suggest && !picked.length ? (
-        <button type="button" className="topic-chip topic-chip--suggest" onClick={() => add(suggest)} title="Tilføj emnet">
-          + {suggest.title}
-        </button>
-      ) : null}
       {open ? (
         <div className="topic-pick">
           <input autoFocus aria-label="Søg emne" placeholder="Søg emne …" value={query}
@@ -1487,20 +1556,12 @@ function Svg({ children }: { children: ReactNode }) {
   );
 }
 
-function HomeIcon() {
-  return <Svg><path d="M2.5 7.5L8 3l5.5 4.5V13h-11z" /><path d="M6.5 13V9.5h3V13" /></Svg>;
-}
-
 function SearchIcon() {
   return <Svg><circle cx="7" cy="7" r="4" /><path d="M10 10l3 3" /></Svg>;
 }
 
-function InsertIcon() {
-  return <Svg><path d="M3 3.5h10M3 8h4M3 12.5h4M11 7v6M8 10h6" /></Svg>;
-}
-
-function ChevronIcon() {
-  return <Svg><path d="M4.5 6.5L8 10l3.5-3.5" /></Svg>;
+function SaveIcon() {
+  return <Svg><path d="M3 3h8l2 2v8H3z" /><path d="M5.5 3v3h4V3M5.5 13V9.5h5V13" /></Svg>;
 }
 
 /** A panel toggle: a window with its left or right part marked. */
