@@ -1,0 +1,430 @@
+# Emne 15 (forårspensum): Impuls og stød – impuls, kraftstød, impulsbevarelse, stød (uelastiske og
+# elastiske), eksplosioner og massemidtpunkt.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Hastigheder i stød har fortegn langs en valgt akse (+ til højre). Masser og energier er størrelser.
+
+id: momentum
+order: 15
+title: Impuls og stød
+summary: >-
+  Impuls og kraftstød, impulsbevarelse i stød og eksplosioner – fuldstændig uelastiske og elastiske stød –
+  og massemidtpunktet.
+
+quantities:
+  - {id: m, sym: 'm', label: Masse, unit: kg, range: [1.0e-30, 1.0e+30]}
+  - {id: v, sym: 'v', label: 'Hastighed (med fortegn)', unit: m/s, range: [-3.0e+8, 3.0e+8]}
+  - {id: p, sym: 'p', label: Impuls, unit: 'kg·m/s'}
+  - {id: K, sym: 'K', label: Kinetisk energi, unit: J, magnitude: true}
+  - {id: F_avg, sym: 'F_\text{gns}', label: Gennemsnitlig kraft under stødet, unit: N}
+  - {id: dt, sym: '\Delta t', label: Stødets varighed, unit: s, magnitude: true}
+  - {id: J, sym: 'J', label: Kraftstød (impulsændring), unit: 'N·s'}
+  - {id: v_start, sym: 'v_1', label: Hastighed før stødet, unit: m/s}
+  - {id: v_end, sym: 'v_2', label: Hastighed efter stødet, unit: m/s}
+  - {id: m1, sym: 'm_1', label: Masse af legeme 1, unit: kg, range: [1.0e-30, 1.0e+30]}
+  - {id: m2, sym: 'm_2', label: Masse af legeme 2, unit: kg, range: [1.0e-30, 1.0e+30]}
+  - {id: v1, sym: 'v_1', label: Hastighed af legeme 1 før, unit: m/s}
+  - {id: v2, sym: 'v_2', label: Hastighed af legeme 2 før, unit: m/s}
+  - {id: v1f, sym: "v_1'", label: Hastighed af legeme 1 efter, unit: m/s}
+  - {id: v2f, sym: "v_2'", label: Hastighed af legeme 2 efter, unit: m/s}
+  - {id: v_f, sym: "v'", label: Fælles hastighed efter stødet, unit: m/s}
+  - {id: dK, sym: '\Delta K_\text{tab}', label: Tab af kinetisk energi i stødet, unit: J, magnitude: true}
+  - {id: x1, sym: 'x_1', label: Position af legeme 1, unit: m}
+  - {id: x2, sym: 'x_2', label: Position af legeme 2, unit: m}
+  - {id: x_cm, sym: 'x_\text{cm}', label: Massemidtpunktets position, unit: m}
+
+rules:
+  - if_given: [v1, v2]
+    text: >-
+      Giv hastighederne fortegn langs én akse – modsat rettede hastigheder har modsat fortegn. Impulsen er
+      bevaret i alle stød; den kinetiske energi kun i elastiske stød.
+  - if_given: [v_start, v_end]
+    text: Et legeme, der springer tilbage, skifter fortegn på hastigheden – så ændringen i impuls bliver større.
+
+# Formler med `process:` gælder kun for den type stød. Opgave-solveren bruger dem kun, når man har
+# valgt stødtypen – så den ikke blander elastiske og uelastiske formler sammen.
+processes:
+  - {id: uelastisk, name: Fuldstændig uelastisk stød (hænger sammen)}
+  - {id: elastisk, name: Elastisk stød (energien bevaret)}
+  - {id: eksplosion, name: Eksplosion eller rekyl fra hvile}
+
+groups:
+  - id: impuls
+    title: Impuls og kraftstød
+  - id: stoed
+    title: Stød
+  - id: cm
+    title: Massemidtpunkt
+
+tables:
+  collisions:
+    title: Typer af stød
+    columns: [Stød, Impuls bevaret, Kinetisk energi, Kendetegn]
+    rows:
+      - [Elastisk, ja, bevaret, 'Legemerne støder fra hinanden uden tab (fjedre, billardkugler)']
+      - [Uelastisk, ja, mindre efter, 'Noget energi går til varme og deformation']
+      - [Fuldstændig uelastisk, ja, 'størst muligt tab', 'Legemerne hænger sammen bagefter']
+      - [Eksplosion, ja, større efter, 'Indre energi (krudt, fjeder) bliver frigivet']
+
+formulas:
+  # ------------------------------------------------------------------ Impuls
+  - id: momentum_def
+    group: impuls
+    name: Impuls
+    latex: '\vec p = m\vec v'
+    calc:
+      equation: 'p = m*v'
+      vars:
+        - {name: p, q: p, sym: 'p', label: Impuls, unit: 'kg·m/s'}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '0.16 kg'}
+        - {name: v, q: v, sym: 'v', label: Hastighed, unit: m/s, default: '40 m/s'}
+    summary: >-
+      Impulsen er masse gange hastighed – en vektor i bevægelsesretningen. Newtons 2. lov kan skrives
+      $\sum\vec F = d\vec p/dt$.
+    symbols:
+      - { sym: '\vec p', name: Impuls, unit: 'kg·m/s' }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: '\vec v', name: Hastighed, unit: m/s }
+    use_when:
+      - Alle stød og eksplosioner starter med impulsen før og efter.
+    steps:
+      - Brug fortegn langs en akse – eller komposanter i 2D.
+    example:
+      text: Hvor stor impuls har en cricketbold på {m}, der flyver med {v}?
+      find: p
+      unit: 'kg·m/s'
+      inputs:
+        m: {value: '0,16 kg'}
+        v: {value: '40 m/s'}
+
+  - id: kinetic_from_momentum
+    group: impuls
+    name: Kinetisk energi ud fra impulsen
+    latex: 'K = \dfrac{p^2}{2m}'
+    calc:
+      equation: 'K = p**2/(2*m)'
+      vars:
+        - {name: K, q: K, sym: 'K', label: Kinetisk energi, unit: J}
+        - {name: p, q: p, sym: 'p', label: Impuls, unit: 'kg·m/s', default: '6.4 kg*m/s'}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '0.16 kg'}
+    summary: Samme impuls giver mindre kinetisk energi til det tunge legeme – derfor rekylerer et gevær langsomt.
+    symbols:
+      - { sym: 'K', name: Kinetisk energi, unit: J }
+      - { sym: 'p', name: Impuls, unit: 'kg·m/s' }
+      - { sym: 'm', name: Masse, unit: kg }
+    use_when:
+      - Energien fordelt efter en eksplosion, hvor impulserne er lige store og modsatte.
+    steps:
+      - Efter en eksplosion fra hvile får det lette legeme den største del af energien.
+    example:
+      text: En bold på {m} har impulsen {p}. Hvor stor kinetisk energi har den?
+      find: K
+      unit: J
+      inputs:
+        p: {value: '6,4 kg·m/s'}
+        m: {value: '0,16 kg'}
+
+  - id: impulse
+    group: impuls
+    name: Kraftstød
+    latex: 'J = \int_{t_1}^{t_2} F\,dt = F_\text{gns}\,\Delta t'
+    calc:
+      equation: 'J = F*dt'
+      vars:
+        - {name: J, q: J, sym: 'J', label: Kraftstød, unit: 'N·s'}
+        - {name: F, q: F_avg, sym: 'F_\text{gns}', label: Gennemsnitlig kraft, unit: N, default: '2000 N'}
+        - {name: dt, q: dt, sym: '\Delta t', label: Stødets varighed, unit: s, default: '5.0 ms'}
+    summary: >-
+      Kraftstødet er kraft gange tid – arealet under kurven i et $F$–$t$-diagram. Det er lig ændringen i
+      impuls.
+    symbols:
+      - { sym: 'J', name: Kraftstød, unit: 'N·s' }
+      - { sym: 'F_\text{gns}', name: Gennemsnitlig kraft, unit: N }
+      - { sym: '\Delta t', name: Varighed, unit: s }
+    use_when:
+      - Kraften er givet som en graf over tiden – find arealet.
+    steps:
+      - 1 N·s = 1 kg·m/s.
+    example:
+      text: En fodbold sparkes med en gennemsnitlig kraft på {F} i {dt}. Hvor stort er kraftstødet?
+      find: J
+      unit: 'N·s'
+      inputs:
+        F: {value: '2000 N'}
+        dt: {value: '5,0 ms'}
+
+  - id: impulse_momentum
+    group: impuls
+    name: Kraftstød og impulsændring
+    latex: 'F_\text{gns}\,\Delta t = \Delta p = m\,(v_2 - v_1)'
+    calc:
+      equation: 'F*dt = m*(v_2 - v_1)'
+      vars:
+        - {name: F, q: F_avg, sym: 'F_\text{gns}', label: Gennemsnitlig kraft, unit: N}
+        - {name: dt, q: dt, sym: '\Delta t', label: Stødets varighed, unit: s, default: '2.0 ms'}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '0.16 kg'}
+        - {name: v_1, q: v_start, sym: 'v_1', label: Hastighed før, unit: m/s, default: '-30 m/s'}
+        - {name: v_2, q: v_end, sym: 'v_2', label: Hastighed efter, unit: m/s, default: '40 m/s'}
+    summary: >-
+      Kraften under et kort stød findes ud fra ændringen i impuls. Et legeme, der springer tilbage, får en
+      større impulsændring end et, der bare stopper.
+    symbols:
+      - { sym: 'F_\text{gns}', name: Gennemsnitlig kraft, unit: N }
+      - { sym: '\Delta t', name: Stødets varighed, unit: s }
+      - { sym: 'v_1,\ v_2', name: 'Hastighed før og efter (med fortegn)', unit: m/s }
+    use_when:
+      - '"Hvor stor er den gennemsnitlige kraft fra battet / væggen / gulvet?"'
+    steps:
+      - 'Vælg en positiv retning. Springer legemet tilbage, har $v_1$ og $v_2$ modsat fortegn.'
+    example:
+      text: En bold på {m} kommer med {v_1} og slås tilbage med {v_2}. Kontakten varer {dt}. Hvor stor er den gennemsnitlige kraft fra battet?
+      find: F
+      unit: N
+      inputs:
+        m: {value: '0,16 kg'}
+        v_1: {value: '-30 m/s'}
+        v_2: {value: '40 m/s'}
+        dt: {value: '2,0 ms'}
+
+  # ------------------------------------------------------------------ Stød
+  - id: momentum_conservation
+    group: stoed
+    name: Impulsbevarelse
+    latex: "m_1v_1 + m_2v_2 = m_1v_1' + m_2v_2'"
+    calc:
+      equation: 'm_1*v_1 + m_2*v_2 = m_1*v_1f + m_2*v_2f'
+      vars:
+        - {name: v_2f, q: v2f, sym: "v_2'", label: Hastighed af legeme 2 efter, unit: m/s}
+        - {name: m_1, q: m1, sym: 'm_1', label: Masse 1, unit: kg, default: '2.0 kg'}
+        - {name: v_1, q: v1, sym: 'v_1', label: Hastighed 1 før, unit: m/s, default: '3.0 m/s'}
+        - {name: m_2, q: m2, sym: 'm_2', label: Masse 2, unit: kg, default: '1.0 kg'}
+        - {name: v_2, q: v2, sym: 'v_2', label: Hastighed 2 før, unit: m/s, default: '0 m/s'}
+        - {name: v_1f, q: v1f, sym: "v_1'", label: Hastighed 1 efter, unit: m/s, default: '1.0 m/s'}
+    summary: >-
+      Uden ydre kraft (eller i et kort stød, hvor de indre kræfter dominerer) er den samlede impuls den samme
+      før og efter. Det gælder alle typer stød.
+    symbols:
+      - { sym: 'm_1,\ m_2', name: Masserne, unit: kg }
+      - { sym: 'v_1,\ v_2', name: 'Hastigheder før (med fortegn)', unit: m/s }
+      - { sym: "v_1',\\ v_2'", name: 'Hastigheder efter (med fortegn)', unit: m/s }
+    use_when:
+      - Stød, sammenkobling, eksplosion, rekyl – én ligning for hver akse.
+    steps:
+      - Kender du kun én hastighed efter, giver impulsbevarelsen den anden.
+      - 'To ubekendte efter stødet kræver en ligning mere: elastisk (energi bevaret) eller "hænger sammen".'
+    example:
+      text: En vogn på {m_1} med {v_1} rammer en vogn på {m_2}, der holder stille ({v_2}). Efter stødet kører den første vogn {v_1f}. Hvor hurtigt kører den anden?
+      find: v_2f
+      unit: m/s
+      inputs:
+        m_1: {value: '2,0 kg'}
+        v_1: {value: '3,0 m/s'}
+        m_2: {value: '1,0 kg'}
+        v_2: {value: '0 m/s'}
+        v_1f: {value: '1,0 m/s'}
+    table: collisions
+
+  - id: perfectly_inelastic
+    group: stoed
+    process: uelastisk
+    name: Fuldstændig uelastisk stød
+    latex: "v' = \\dfrac{m_1v_1 + m_2v_2}{m_1 + m_2}"
+    calc:
+      equation: 'v_f = (m_1*v_1 + m_2*v_2)/(m_1 + m_2)'
+      vars:
+        - {name: v_f, q: v_f, sym: "v'", label: Fælles hastighed efter, unit: m/s}
+        - {name: m_1, q: m1, sym: 'm_1', label: Masse 1, unit: kg, default: '1.0 kg'}
+        - {name: v_1, q: v1, sym: 'v_1', label: Hastighed 1 før, unit: m/s, default: '5.0 m/s'}
+        - {name: m_2, q: m2, sym: 'm_2', label: Masse 2, unit: kg, default: '4.0 kg'}
+        - {name: v_2, q: v2, sym: 'v_2', label: Hastighed 2 før, unit: m/s, default: '-5.0 m/s'}
+    summary: >-
+      Legemerne hænger sammen efter stødet og får en fælles hastighed. Impulsen er bevaret, men mest muligt
+      kinetisk energi går tabt.
+    symbols:
+      - { sym: "v'", name: Fælles hastighed efter, unit: m/s }
+      - { sym: 'm_1,\ m_2', name: Masserne, unit: kg }
+      - { sym: 'v_1,\ v_2', name: 'Hastigheder før (med fortegn)', unit: m/s }
+    use_when:
+      - '"De hænger sammen", "kuglen sætter sig fast", "vognene kobles".'
+      - Ballistisk pendul – derefter energibevarelse for svinget op.
+    steps:
+      - Massemidtpunktets hastighed er netop $v'$ – også før stødet.
+    example:
+      text: To klodser på {m_1} og {m_2} kører mod hinanden med {v_1} og {v_2} og hænger sammen bagefter. Hvad er deres fælles hastighed?
+      find: v_f
+      unit: m/s
+      inputs:
+        m_1: {value: '1,0 kg'}
+        v_1: {value: '5,0 m/s'}
+        m_2: {value: '4,0 kg'}
+        v_2: {value: '-5,0 m/s'}
+    table: collisions
+
+  - id: inelastic_loss
+    group: stoed
+    process: uelastisk
+    name: Energitab i et fuldstændig uelastisk stød
+    latex: '\Delta K_\text{tab} = \dfrac12\,\dfrac{m_1m_2}{m_1+m_2}\,(v_1 - v_2)^2'
+    calc:
+      equation: 'dK = m_1*m_2/(m_1 + m_2)*(v_1 - v_2)**2/2'
+      vars:
+        - {name: dK, q: dK, sym: '\Delta K_\text{tab}', label: Tab af kinetisk energi, unit: J}
+        - {name: m_1, q: m1, sym: 'm_1', label: Masse 1, unit: kg, default: '1.0 kg'}
+        - {name: v_1, q: v1, sym: 'v_1', label: Hastighed 1 før, unit: m/s, default: '5.0 m/s'}
+        - {name: m_2, q: m2, sym: 'm_2', label: Masse 2, unit: kg, default: '4.0 kg'}
+        - {name: v_2, q: v2, sym: 'v_2', label: Hastighed 2 før, unit: m/s, default: '-5.0 m/s'}
+    summary: >-
+      Den kinetiske energi, der går til varme og deformation, når legemerne hænger sammen. Den afhænger kun
+      af den relative fart.
+    symbols:
+      - { sym: '\Delta K_\text{tab}', name: Tabt kinetisk energi, unit: J }
+      - { sym: 'm_1,\ m_2', name: Masserne, unit: kg }
+      - { sym: 'v_1 - v_2', name: Relativ hastighed før stødet, unit: m/s }
+    use_when:
+      - '"Hvor stor en del af energien går tabt?" – del med $K_\text{før}$.'
+    steps:
+      - Alternativt $K_\text{før} - K_\text{efter}$ med $v'$ fra formlen ovenfor.
+    example:
+      text: To klodser på {m_1} og {m_2} kører mod hinanden med {v_1} og {v_2} og hænger sammen. Hvor meget kinetisk energi går tabt?
+      find: dK
+      unit: J
+      inputs:
+        m_1: {value: '1,0 kg'}
+        v_1: {value: '5,0 m/s'}
+        m_2: {value: '4,0 kg'}
+        v_2: {value: '-5,0 m/s'}
+
+  - id: elastic_v1
+    group: stoed
+    process: elastisk
+    name: Elastisk stød – legeme 1 efter
+    latex: "v_1' = \\dfrac{(m_1 - m_2)\\,v_1 + 2m_2v_2}{m_1 + m_2}"
+    calc:
+      equation: 'v_1f = ((m_1 - m_2)*v_1 + 2*m_2*v_2)/(m_1 + m_2)'
+      vars:
+        - {name: v_1f, q: v1f, sym: "v_1'", label: Hastighed 1 efter, unit: m/s}
+        - {name: m_1, q: m1, sym: 'm_1', label: Masse 1, unit: kg, default: '1.0 kg'}
+        - {name: v_1, q: v1, sym: 'v_1', label: Hastighed 1 før, unit: m/s, default: '5.0 m/s'}
+        - {name: m_2, q: m2, sym: 'm_2', label: Masse 2, unit: kg, default: '4.0 kg'}
+        - {name: v_2, q: v2, sym: 'v_2', label: Hastighed 2 før, unit: m/s, default: '-5.0 m/s'}
+    summary: >-
+      I et elastisk centralt stød er både impuls og kinetisk energi bevaret. De to ligninger giver
+      hastighederne efter stødet.
+    symbols:
+      - { sym: "v_1'", name: Hastighed af legeme 1 efter, unit: m/s }
+      - { sym: 'm_1,\ m_2', name: Masserne, unit: kg }
+      - { sym: 'v_1,\ v_2', name: 'Hastigheder før (med fortegn)', unit: m/s }
+    use_when:
+      - '"Elastisk stød" i én dimension.'
+    steps:
+      - 'Lige store masser bytter hastighed.'
+      - 'Den relative hastighed skifter fortegn: $v_2'' - v_1'' = -(v_2 - v_1)$.'
+    example:
+      text: To klodser på {m_1} og {m_2} kører mod hinanden med {v_1} og {v_2} og støder elastisk. Hvad er klods 1's hastighed bagefter?
+      find: v_1f
+      unit: m/s
+      inputs:
+        m_1: {value: '1,0 kg'}
+        v_1: {value: '5,0 m/s'}
+        m_2: {value: '4,0 kg'}
+        v_2: {value: '-5,0 m/s'}
+    table: collisions
+
+  - id: elastic_v2
+    group: stoed
+    process: elastisk
+    name: Elastisk stød – legeme 2 efter
+    latex: "v_2' = \\dfrac{(m_2 - m_1)\\,v_2 + 2m_1v_1}{m_1 + m_2}"
+    calc:
+      equation: 'v_2f = ((m_2 - m_1)*v_2 + 2*m_1*v_1)/(m_1 + m_2)'
+      vars:
+        - {name: v_2f, q: v2f, sym: "v_2'", label: Hastighed 2 efter, unit: m/s}
+        - {name: m_1, q: m1, sym: 'm_1', label: Masse 1, unit: kg, default: '1.0 kg'}
+        - {name: v_1, q: v1, sym: 'v_1', label: Hastighed 1 før, unit: m/s, default: '5.0 m/s'}
+        - {name: m_2, q: m2, sym: 'm_2', label: Masse 2, unit: kg, default: '4.0 kg'}
+        - {name: v_2, q: v2, sym: 'v_2', label: Hastighed 2 før, unit: m/s, default: '-5.0 m/s'}
+    summary: Den anden halvdel af det elastiske stød – samme formel med 1 og 2 byttet om.
+    symbols:
+      - { sym: "v_2'", name: Hastighed af legeme 2 efter, unit: m/s }
+      - { sym: 'm_1,\ m_2', name: Masserne, unit: kg }
+      - { sym: 'v_1,\ v_2', name: 'Hastigheder før (med fortegn)', unit: m/s }
+    use_when:
+      - '"Elastisk stød" i én dimension.'
+    steps:
+      - 'Holder legeme 2 stille og er det meget tungt, springer legeme 1 tilbage med næsten samme fart.'
+    example:
+      text: To klodser på {m_1} og {m_2} kører mod hinanden med {v_1} og {v_2} og støder elastisk. Hvad er klods 2's hastighed bagefter?
+      find: v_2f
+      unit: m/s
+      inputs:
+        m_1: {value: '1,0 kg'}
+        v_1: {value: '5,0 m/s'}
+        m_2: {value: '4,0 kg'}
+        v_2: {value: '-5,0 m/s'}
+
+  - id: explosion
+    group: stoed
+    process: eksplosion
+    name: Eksplosion og rekyl fra hvile
+    latex: "0 = m_1v_1' + m_2v_2'"
+    calc:
+      equation: '0 = m_1*v_1f + m_2*v_2f'
+      vars:
+        - {name: v_2f, q: v2f, sym: "v_2'", label: Rekylhastighed, unit: m/s}
+        - {name: m_1, q: m1, sym: 'm_1', label: Projektilets masse, unit: kg, default: '10 g'}
+        - {name: v_1f, q: v1f, sym: "v_1'", label: Projektilets hastighed, unit: m/s, default: '400 m/s'}
+        - {name: m_2, q: m2, sym: 'm_2', label: Geværets masse, unit: kg, default: '4.0 kg'}
+    summary: >-
+      Står alt stille før, er den samlede impuls nul bagefter: delene flyver fra hinanden med lige store og
+      modsat rettede impulser. Den kinetiske energi kommer fra indre energi.
+    symbols:
+      - { sym: 'm_1,\ m_2', name: Delenes masser, unit: kg }
+      - { sym: "v_1',\\ v_2'", name: Hastigheder efter, unit: m/s }
+    use_when:
+      - Rekyl fra et gevær, en kanon, en person der kaster noget fra en båd eller på is.
+    steps:
+      - Minus i svaret betyder modsat retning.
+    example:
+      text: Et gevær på {m_2} affyrer en kugle på {m_1} med {v_1f}. Hvor hurtigt rekylerer geværet?
+      find: v_2f
+      unit: m/s
+      inputs:
+        m_2: {value: '4,0 kg'}
+        m_1: {value: '10 g'}
+        v_1f: {value: '400 m/s'}
+    table: collisions
+
+  # ------------------------------------------------------------------ Massemidtpunkt
+  - id: center_of_mass
+    group: cm
+    name: Massemidtpunkt for to legemer
+    latex: 'x_\text{cm} = \dfrac{m_1x_1 + m_2x_2}{m_1 + m_2}'
+    calc:
+      equation: 'x_cm = (m_1*x_1 + m_2*x_2)/(m_1 + m_2)'
+      vars:
+        - {name: x_cm, q: x_cm, sym: 'x_\text{cm}', label: Massemidtpunkt, unit: m}
+        - {name: m_1, q: m1, sym: 'm_1', label: Masse 1, unit: kg, default: '2.0 kg'}
+        - {name: x_1, q: x1, sym: 'x_1', label: Position 1, unit: m, default: '0 m'}
+        - {name: m_2, q: m2, sym: 'm_2', label: Masse 2, unit: kg, default: '3.0 kg'}
+        - {name: x_2, q: x2, sym: 'x_2', label: Position 2, unit: m, default: '1.0 m'}
+    summary: >-
+      Massemidtpunktet er det massevægtede gennemsnit af positionerne. Uden ydre kræfter bevæger det sig
+      med konstant hastighed – også gennem et stød eller en eksplosion.
+    symbols:
+      - { sym: 'x_\text{cm}', name: Massemidtpunktets position, unit: m }
+      - { sym: 'm_1,\ m_2', name: Masserne, unit: kg }
+      - { sym: 'x_1,\ x_2', name: Positionerne, unit: m }
+    use_when:
+      - '"Hvor langt flytter båden sig, når personen går fra den ene ende til den anden?"'
+    steps:
+      - 'Flere legemer: $x_\text{cm} = \sum m_ix_i / \sum m_i$, og det samme for $y$.'
+      - 'Hastigheden: $v_\text{cm} = \sum m_iv_i / M = p_\text{samlet}/M$.'
+    example:
+      text: En kugle på {m_1} ligger ved {x_1}, og en kugle på {m_2} ligger ved {x_2}. Hvor ligger massemidtpunktet?
+      find: x_cm
+      unit: m
+      inputs:
+        m_1: {value: '2,0 kg'}
+        x_1: {value: '0 m'}
+        m_2: {value: '3,0 kg'}
+        x_2: {value: '1,0 m'}

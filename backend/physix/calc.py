@@ -121,7 +121,10 @@ def solve(formula: dict, unknown: str, values: dict[str, str], out_unit: str | N
 
     # 4. optional conversion of the answer
     display_value, display_unit = value, si_unit
-    if out_unit and out_unit.strip() and si_unit:
+    if out_unit and out_unit.strip() == "%" and not si_unit:  # a pure number shown in percent
+        display_value, display_unit = value * 100, "%"
+        steps.append({"text": "I procent", "latex": f"{sym_tex} = {fmt_latex(display_value)}\\,\\%"})
+    elif out_unit and out_unit.strip() and si_unit:
         try:
             display_value = convert(f"{value} {si_unit}", out_unit.strip(), delta=bool(target.get("delta")))
             display_unit = out_unit.strip()

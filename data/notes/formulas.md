@@ -171,7 +171,7 @@ V25 q6 (box pulled horizontally on a rough incline while sliding down): the forc
 
 - The last digit of the value and of the uncertainty sit at the same decimal place.
 - Give the uncertainty with **2 significant digits if its first digit is < 4**, otherwise with 1.
-- Examples: $0.573 \pm 0.042$ is correct. $0.7482 \pm 0.04$ and $0.573 \pm 0.0032$ are wrong.
+- Examples: $0.265 \pm 0.031$ and $15.34 \pm 0.08$ follow the rule. $0.7482 \pm 0.04$ (too many digits in the value) and $0.573 \pm 0.042$ (the uncertainty starts with 4, so 1 digit: $0.57 \pm 0.04$) do not.
 
 **Exam examples in [PG]**
 

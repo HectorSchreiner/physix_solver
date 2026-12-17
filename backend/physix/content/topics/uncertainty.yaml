@@ -1,0 +1,397 @@
+# Emne 17 (forårspensum): Usikkerhed og fejlforplantning – middelværdi og spredning, usikkerhed på
+# middelværdien, fejlforplantning for summer og produkter (uafhængige og afhængige), standardscore og
+# afrapportering.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Relative usikkerheder skrives som tal eller i procent ("2 %" = 0,02). Måleserier: brug værktøjet Måleserie.
+
+id: uncertainty
+order: 17
+title: Usikkerhed og fejlforplantning
+summary: >-
+  Middelværdi, spredning og usikkerheden på middelværdien, fejlforplantning for summer og produkter,
+  sammenligning med standardscore og korrekt afrapportering.
+
+quantities:
+  - {id: n, sym: 'n', label: Antal målinger, unit: '', magnitude: true}
+  - {id: s, sym: '\delta x', label: Spredning (standardafvigelse) på én måling, unit: '', magnitude: true}
+  - {id: s_mean, sym: '\delta\bar x', label: Usikkerhed på middelværdien, unit: '', magnitude: true}
+  - {id: x, sym: 'x', label: Måleværdi, unit: ''}
+  - {id: dx, sym: '\delta x', label: Usikkerhed på målingen, unit: '', magnitude: true}
+  - {id: rel, sym: '\delta x/|x|', label: Relativ usikkerhed, unit: '', magnitude: true}
+  - {id: da, sym: '\delta a', label: Usikkerhed på a, unit: '', magnitude: true}
+  - {id: db, sym: '\delta b', label: Usikkerhed på b, unit: '', magnitude: true}
+  - {id: dy_sum, sym: '\delta y', label: Usikkerhed på summen eller differensen, unit: '', magnitude: true}
+  - {id: ra, sym: '\delta a/|a|', label: Relativ usikkerhed på a, unit: '', magnitude: true}
+  - {id: rb, sym: '\delta b/|b|', label: Relativ usikkerhed på b, unit: '', magnitude: true}
+  - {id: rc, sym: '\delta c/|c|', label: Relativ usikkerhed på c, unit: '', magnitude: true}
+  - {id: ry, sym: '\delta y/|y|', label: Relativ usikkerhed på resultatet, unit: '', magnitude: true}
+  - {id: p_exp, sym: 'p', label: Eksponent i potensen, unit: ''}
+  - {id: x0, sym: 'x_0', label: Forventet (kendt) værdi, unit: ''}
+  - {id: z, sym: 'z', label: Standardscore, unit: '', magnitude: true}
+  - {id: y, sym: 'y', label: Den anden måling, unit: ''}
+  - {id: dy, sym: '\delta y', label: Usikkerhed på den anden måling, unit: '', magnitude: true}
+
+rules:
+  - if_given: [ra, rb]
+    text: >-
+      Uafhængige usikkerheder (forskellige instrumenter) lægges sammen i kvadrat. Bruges den samme måling
+      flere gange (fx en side i anden), er de afhængige og lægges sammen direkte.
+  - if_given: [z]
+    text: 'z ≤ 1: fint. 1–2: ok. 2–3: gråzone. Over 3: forkast – der er en systematisk fejl.'
+
+groups:
+  - id: maaleserie
+    title: Måleserier
+  - id: forplantning
+    title: Fejlforplantning
+  - id: sammenligning
+    title: Sammenligning
+  - id: afrapportering
+    title: Afrapportering
+
+tables:
+  zscore:
+    title: Standardscore – hvad betyder z?
+    columns: [z, p, Konklusion]
+    rows:
+      - ['z ≤ 1', 'p > 0,32', fint]
+      - ['1 < z ≤ 2', 'p > 0,05', ok]
+      - ['2 < z ≤ 3', 'p > 0,0027', gråzone]
+      - ['z > 3', 'p < 0,0027', forkast – systematisk fejl]
+  rules:
+    title: Fejlforplantning – oversigt
+    columns: [Resultat, Uafhængige, Afhængige]
+    rows:
+      - ['y = a ± b', 'δy = √(δa² + δb²)', 'δy = δa + δb']
+      - ['y = a·b eller a/b', 'δy/|y| = √((δa/a)² + (δb/b)²)', 'δy/|y| = δa/|a| + δb/|b|']
+      - ['y = aᵖ', 'δy/|y| = |p|·δa/|a|', '–']
+      - ['y = c·a (c eksakt)', 'δy = |c|·δa', '–']
+  report:
+    title: Afrapportering
+    columns: [Regel, Eksempel]
+    rows:
+      - ['Usikkerheden med 2 betydende cifre, hvis første ciffer er 1, 2 eller 3 – ellers 1', '0,0132 → 0,013; 0,0378 → 0,038; 0,042 → 0,04; 0,47 → 0,5']
+      - ['Værdien afrundes til samme decimal som usikkerheden', '2,4718 ± 0,13 → 2,47 ± 0,13; 9,8432 ± 0,05 → 9,84 ± 0,05']
+      - ['Forkert: værdi og usikkerhed slutter ikke på samme decimal', '9,8432 ± 0,05 og 2,47 ± 0,1']
+  precision:
+    title: Præcision og nøjagtighed
+    columns: [Begreb, Ses som, Skyldes]
+    rows:
+      - [Præcision, 'Spredningen på målingerne', Tilfældige fejl]
+      - [Nøjagtighed, 'Middelværdiens afvigelse fra den sande værdi', Systematiske fejl]
+
+formulas:
+  # ------------------------------------------------------------------ Måleserier
+  - id: mean_std
+    group: maaleserie
+    name: Middelværdi og spredning
+    latex: '\bar x = \frac1n\sum_{i=1}^n x_i,\qquad \delta x = \sqrt{\frac{1}{n-1}\sum_{i=1}^n (x_i - \bar x)^2}'
+    summary: >-
+      Middelværdien er det bedste bud på den sande værdi. Spredningen fortæller, hvor meget de enkelte
+      målinger typisk afviger – den måler præcisionen.
+    symbols:
+      - { sym: '\bar x', name: Middelværdi, unit: '' }
+      - { sym: '\delta x', name: Spredning (standardafvigelse) på én måling, unit: '' }
+      - { sym: 'n', name: Antal målinger, unit: '' }
+    use_when:
+      - Du har en række gentagne målinger af den samme størrelse.
+    steps:
+      - Brug værktøjet Måleserie (Værktøjer) – indsæt tallene, så får du middelværdi, spredning og usikkerhed.
+      - Bemærk $n-1$ i nævneren.
+    table: precision
+
+  - id: std_of_mean
+    group: maaleserie
+    name: Usikkerhed på middelværdien
+    latex: '\delta\bar x = \dfrac{\delta x}{\sqrt n}'
+    calc:
+      equation: 's_mean = s/sqrt(n)'
+      vars:
+        - {name: s_mean, q: s_mean, sym: '\delta\bar x', label: Usikkerhed på middelværdien, unit: ''}
+        - {name: s, q: s, sym: '\delta x', label: Spredning på én måling, unit: '', default: '0.12'}
+        - {name: n, q: n, sym: 'n', label: Antal målinger, unit: '', default: '9'}
+    summary: >-
+      Middelværdien af mange målinger er mere sikker end én måling. Usikkerheden falder med $\sqrt n$ – fire
+      gange så mange målinger halverer den.
+    symbols:
+      - { sym: '\delta\bar x', name: Usikkerhed på middelværdien, unit: '' }
+      - { sym: '\delta x', name: Spredning på én måling, unit: '' }
+      - { sym: 'n', name: Antal målinger, unit: '' }
+    use_when:
+      - Resultatet er en middelværdi, og du skal angive dens usikkerhed eller sammenligne den med noget.
+    steps:
+      - Det er $\delta\bar x$ – ikke $\delta x$ – der bruges i standardscoren for en middelværdi.
+    example:
+      text: Ni målinger har spredningen {s} (i samme enhed som målingerne), og $n$ = {n}. Hvad er usikkerheden på middelværdien?
+      find: s_mean
+      unit: ''
+      inputs:
+        s: {value: '0,12'}
+        n: {value: '9'}
+
+  - id: relative_uncertainty
+    group: maaleserie
+    name: Relativ usikkerhed
+    latex: '\dfrac{\delta x}{|x|}'
+    calc:
+      equation: 'rel = dx/x'
+      vars:
+        - {name: rel, q: rel, sym: '\delta x/|x|', label: Relativ usikkerhed, unit: ''}
+        - {name: dx, q: dx, sym: '\delta x', label: Usikkerhed, unit: '', default: '0.042'}
+        - {name: x, q: x, sym: 'x', label: Måleværdi, unit: '', default: '0.573'}
+    summary: Usikkerheden som brøkdel af værdien – ofte i procent. Den bruges, når størrelser ganges eller divideres.
+    symbols:
+      - { sym: '\delta x', name: Usikkerhed, unit: '' }
+      - { sym: 'x', name: Måleværdi, unit: '' }
+    use_when:
+      - Før fejlforplantning i et produkt eller en brøk.
+    steps:
+      - Gang med 100 for at få procent.
+    example:
+      text: En måling giver {x} med usikkerheden {dx}. Hvad er den relative usikkerhed?
+      find: rel
+      unit: '%'
+      inputs:
+        x: {value: '0,573'}
+        dx: {value: '0,042'}
+
+  # ------------------------------------------------------------------ Fejlforplantning
+  - id: sum_independent
+    group: forplantning
+    name: Sum eller differens – uafhængige usikkerheder
+    latex: 'y = a \pm b:\qquad \delta y = \sqrt{\delta a^2 + \delta b^2}'
+    calc:
+      equation: 'dy = sqrt(da**2 + db**2)'
+      vars:
+        - {name: dy, q: dy_sum, sym: '\delta y', label: Usikkerhed på resultatet, unit: ''}
+        - {name: da, q: da, sym: '\delta a', label: Usikkerhed på a, unit: '', default: '0.3'}
+        - {name: db, q: db, sym: '\delta b', label: Usikkerhed på b, unit: '', default: '0.4'}
+    summary: >-
+      Ved plus og minus lægges de absolutte usikkerheder sammen i kvadrat, når de er uafhængige. Også ved
+      en differens – usikkerheder trækkes aldrig fra hinanden.
+    symbols:
+      - { sym: '\delta y', name: Usikkerhed på summen eller differensen, unit: '' }
+      - { sym: '\delta a,\ \delta b', name: Usikkerhederne på leddene, unit: '' }
+    use_when:
+      - To længder lagt sammen, en masse fundet som differens af to vejninger.
+    steps:
+      - Flere led – læg alle kvadrater sammen under kvadratroden.
+    example:
+      text: To uafhængige længder har usikkerhederne {da} cm og {db} cm. Hvad er usikkerheden på summen (i cm)?
+      find: dy
+      unit: ''
+      inputs:
+        da: {value: '0,3'}
+        db: {value: '0,4'}
+    table: rules
+
+  - id: sum_dependent
+    group: forplantning
+    name: Sum eller differens – afhængige usikkerheder
+    latex: 'y = a \pm b:\qquad \delta y = \delta a + \delta b'
+    calc:
+      equation: 'dy = da + db'
+      vars:
+        - {name: dy, q: dy_sum, sym: '\delta y', label: Usikkerhed på resultatet, unit: ''}
+        - {name: da, q: da, sym: '\delta a', label: Usikkerhed på a, unit: '', default: '0.3'}
+        - {name: db, q: db, sym: '\delta b', label: Usikkerhed på b, unit: '', default: '0.4'}
+    summary: >-
+      Hænger fejlene sammen (samme instrument med samme fejl, samme måling brugt to gange), lægges
+      usikkerhederne direkte sammen. Det er også det værste tilfælde.
+    symbols:
+      - { sym: '\delta y', name: Usikkerhed på resultatet, unit: '' }
+      - { sym: '\delta a,\ \delta b', name: Usikkerhederne på leddene, unit: '' }
+    use_when:
+      - Den samme måling indgår flere gange, eller opgaven siger "afhængige".
+    steps:
+      - Er du i tvivl, er de typisk uafhængige.
+    example:
+      text: To afhængige længder har usikkerhederne {da} cm og {db} cm. Hvad er usikkerheden på summen (i cm)?
+      find: dy
+      unit: ''
+      inputs:
+        da: {value: '0,3'}
+        db: {value: '0,4'}
+    table: rules
+
+  - id: product_independent
+    group: forplantning
+    name: Produkt eller brøk – uafhængige usikkerheder
+    latex: 'y = \dfrac{a\,b}{c}:\qquad \dfrac{\delta y}{|y|} = \sqrt{\left(\dfrac{\delta a}{a}\right)^2 + \left(\dfrac{\delta b}{b}\right)^2 + \left(\dfrac{\delta c}{c}\right)^2}'
+    calc:
+      equation: 'ry = sqrt(ra**2 + rb**2 + rc**2)'
+      vars:
+        - {name: ry, q: ry, sym: '\delta y/|y|', label: Relativ usikkerhed på resultatet, unit: ''}
+        - {name: ra, q: ra, sym: '\delta a/|a|', label: Relativ usikkerhed på a, unit: '', default: '1 %'}
+        - {name: rb, q: rb, sym: '\delta b/|b|', label: Relativ usikkerhed på b, unit: '', default: '2 %'}
+        - {name: rc, q: rc, sym: '\delta c/|c|', label: Relativ usikkerhed på c, unit: '', default: '2 %'}
+    summary: >-
+      Ved gange og dividere lægges de relative usikkerheder sammen i kvadrat. Det er lige meget, om
+      størrelsen står i tælleren eller nævneren.
+    symbols:
+      - { sym: '\delta y/|y|', name: Relativ usikkerhed på resultatet, unit: '' }
+      - { sym: '\delta a/|a|,\ \dots', name: Relative usikkerheder på faktorerne, unit: '' }
+    use_when:
+      - 'Fx $R = \rho l/A$, $\rho = m/V$, $P = UI$ – målt med forskellige instrumenter.'
+      - Kun to faktorer – skriv 0 for den tredje.
+    steps:
+      - Skriv procent med %-tegn, fx 2 %.
+      - 'Indgår en størrelse i en potens, tæller den med eksponenten: se potensreglen.'
+      - Brug Usikkerhedsberegneren (Værktøjer) for en bestemt formel.
+    example:
+      text: 'En modstand findes som $R = \rho l/A$. Usikkerhederne er {ra} på $\rho$, {rb} på $l$ og {rc} på $A$, uafhængige. Hvad er den relative usikkerhed på $R$?'
+      find: ry
+      unit: '%'
+      inputs:
+        ra: {value: '1 %'}
+        rb: {value: '2 %'}
+        rc: {value: '2 %'}
+    table: rules
+
+  - id: product_dependent
+    group: forplantning
+    name: Produkt eller brøk – afhængige usikkerheder
+    latex: 'y = \dfrac{a\,b}{c}:\qquad \dfrac{\delta y}{|y|} = \dfrac{\delta a}{|a|} + \dfrac{\delta b}{|b|} + \dfrac{\delta c}{|c|}'
+    calc:
+      equation: 'ry = ra + rb + rc'
+      vars:
+        - {name: ry, q: ry, sym: '\delta y/|y|', label: Relativ usikkerhed på resultatet, unit: ''}
+        - {name: ra, q: ra, sym: '\delta a/|a|', label: Relativ usikkerhed på a, unit: '', default: '1 %'}
+        - {name: rb, q: rb, sym: '\delta b/|b|', label: Relativ usikkerhed på b, unit: '', default: '2 %'}
+        - {name: rc, q: rc, sym: '\delta c/|c|', label: Relativ usikkerhed på c, unit: '', default: '2 %'}
+    summary: Afhængige relative usikkerheder lægges direkte sammen – det giver det største (værste) bud.
+    symbols:
+      - { sym: '\delta y/|y|', name: Relativ usikkerhed på resultatet, unit: '' }
+      - { sym: '\delta a/|a|,\ \dots', name: Relative usikkerheder på faktorerne, unit: '' }
+    use_when:
+      - 'Den samme måling indgår flere gange, fx arealet af et bord som $s\cdot s$ med den samme $s$.'
+    steps:
+      - Kun to faktorer – skriv 0 for den tredje.
+    example:
+      text: 'Usikkerhederne er {ra}, {rb} og {rc} på de tre faktorer, og de er afhængige. Hvad er den relative usikkerhed på resultatet?'
+      find: ry
+      unit: '%'
+      inputs:
+        ra: {value: '1 %'}
+        rb: {value: '2 %'}
+        rc: {value: '2 %'}
+    table: rules
+
+  - id: power_rule
+    group: forplantning
+    name: Potens
+    latex: 'y = a^p:\qquad \dfrac{\delta y}{|y|} = |p|\,\dfrac{\delta a}{|a|}'
+    calc:
+      equation: 'ry = Abs(p)*ra'
+      vars:
+        - {name: ry, q: ry, sym: '\delta y/|y|', label: Relativ usikkerhed på resultatet, unit: ''}
+        - {name: p, q: p_exp, sym: 'p', label: Eksponent, unit: '', default: '3'}
+        - {name: ra, q: ra, sym: '\delta a/|a|', label: Relativ usikkerhed på a, unit: '', default: '1 %'}
+    summary: >-
+      En størrelse i $p$'te potens får $p$ gange den relative usikkerhed. Kvadratrod ($p = \tfrac12$) halverer
+      den.
+    symbols:
+      - { sym: '\delta y/|y|', name: Relativ usikkerhed på resultatet, unit: '' }
+      - { sym: 'p', name: Eksponent, unit: '' }
+      - { sym: '\delta a/|a|', name: Relativ usikkerhed på a, unit: '' }
+    use_when:
+      - 'En kugles volumen $\tfrac43\pi r^3$, kinetisk energi $\tfrac12mv^2$, en periode $2\pi\sqrt{L/g}$.'
+    steps:
+      - Eksakte tal som $\tfrac43\pi$ har ingen usikkerhed.
+      - 'Blandet: $y = a^p b^q$ giver $\sqrt{(p\,\delta a/a)^2 + (q\,\delta b/b)^2}$.'
+    example:
+      text: Radius af en kugle er målt med den relative usikkerhed {ra}. Volumen er radius i potensen {p}. Hvad er den relative usikkerhed på volumen?
+      find: ry
+      unit: '%'
+      inputs:
+        ra: {value: '1 %'}
+        p: {value: '3'}
+    table: rules
+
+  # ------------------------------------------------------------------ Sammenligning
+  - id: z_expected
+    group: sammenligning
+    name: Standardscore mod en kendt værdi
+    latex: 'z = \dfrac{|x - x_0|}{\delta x}'
+    calc:
+      equation: 'z = Abs(x - x0)/dx'
+      vars:
+        - {name: z, q: z, sym: 'z', label: Standardscore, unit: ''}
+        - {name: x, q: x, sym: 'x', label: Måleværdi, unit: '', default: '9.95'}
+        - {name: x0, q: x0, sym: 'x_0', label: Forventet værdi, unit: '', default: '9.82'}
+        - {name: dx, q: dx, sym: '\delta x', label: Usikkerhed på målingen, unit: '', default: '0.05'}
+    summary: >-
+      Hvor mange usikkerheder ligger målingen fra den forventede værdi? Over 3 betyder, at forskellen ikke
+      kan forklares med tilfældige fejl.
+    symbols:
+      - { sym: 'z', name: Standardscore, unit: '' }
+      - { sym: 'x', name: Måleværdi (fx en middelværdi), unit: '' }
+      - { sym: 'x_0', name: Forventet værdi, unit: '' }
+      - { sym: '\delta x', name: Usikkerhed på målingen (på middelværdien), unit: '' }
+    use_when:
+      - '"Er målingen i overensstemmelse med tabelværdien?", "Har instrumentet en systematisk fejl?"'
+    steps:
+      - For en middelværdi er $\delta x$ usikkerheden på middelværdien, $\delta x/\sqrt n$.
+    example:
+      text: Et forsøg giver g = {x} m/s² med usikkerheden {dx} m/s². Den forventede værdi er {x0} m/s². Hvad er standardscoren?
+      find: z
+      unit: ''
+      inputs:
+        x: {value: '9,95'}
+        dx: {value: '0,05'}
+        x0: {value: '9,82'}
+    table: zscore
+
+  - id: z_two
+    group: sammenligning
+    name: Standardscore for to målinger
+    latex: 'z = \dfrac{|x - y|}{\sqrt{\delta x^2 + \delta y^2}}'
+    calc:
+      equation: 'z = Abs(x - y)/sqrt(dx**2 + dy**2)'
+      vars:
+        - {name: z, q: z, sym: 'z', label: Standardscore, unit: ''}
+        - {name: x, q: x, sym: 'x', label: Første måling, unit: '', default: '2.31'}
+        - {name: dx, q: dx, sym: '\delta x', label: Usikkerhed på første måling, unit: '', default: '0.03'}
+        - {name: y, q: y, sym: 'y', label: Anden måling, unit: '', default: '2.42'}
+        - {name: dy, q: dy, sym: '\delta y', label: Usikkerhed på anden måling, unit: '', default: '0.04'}
+    summary: >-
+      To målinger af den samme størrelse sammenlignes ved at se på differensen og dens usikkerhed. Er de
+      afhængige, bruges $\delta x + \delta y$ i nævneren.
+    symbols:
+      - { sym: 'z', name: Standardscore, unit: '' }
+      - { sym: 'x,\ y', name: De to målinger, unit: '' }
+      - { sym: '\delta x,\ \delta y', name: Deres usikkerheder, unit: '' }
+    use_when:
+      - '"Stemmer de to metoder overens?"'
+    steps:
+      - Brug usikkerheden på middelværdierne, hvis det er middelværdier.
+    example:
+      text: Én metode giver {x} ± {dx}, en anden {y} ± {dy} (samme enhed). Hvad er standardscoren for forskellen?
+      find: z
+      unit: ''
+      inputs:
+        x: {value: '2,31'}
+        dx: {value: '0,03'}
+        y: {value: '2,42'}
+        dy: {value: '0,04'}
+    table: zscore
+
+  # ------------------------------------------------------------------ Afrapportering
+  - id: reporting
+    group: afrapportering
+    name: Afrapportering af et resultat
+    latex: 'x = \bar x \pm \delta\bar x'
+    summary: >-
+      Angiv usikkerheden med 2 betydende cifre, hvis første ciffer er 1, 2 eller 3, og ellers med 1.
+      Afrund så værdien til samme decimal som usikkerheden.
+    symbols:
+      - { sym: '\bar x', name: Middelværdi, unit: '' }
+      - { sym: '\delta\bar x', name: Usikkerhed på middelværdien, unit: '' }
+    use_when:
+      - '"Hvilket resultat er korrekt angivet?"'
+    steps:
+      - Rund usikkerheden først, derefter værdien.
+      - '$2{,}47 \pm 0{,}13$ og $9{,}84 \pm 0{,}05$ er korrekte; $9{,}8432 \pm 0{,}05$ og $2{,}47 \pm 0{,}1$ er forkerte.'
+      - Værktøjet Måleserie afrunder for dig.
+    table: report

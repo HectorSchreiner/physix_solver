@@ -10,6 +10,7 @@ import { HeatCurveTool } from "./HeatCurve";
 import { OrbitTool } from "./Orbit";
 import { SlidingLoopTool } from "./SlidingLoop";
 import { RatioTool, UncertaintyTool } from "./FormulaTools";
+import { SeriesTool } from "./Series";
 
 /**
  * The visual tools, each listed under the topics it belongs to (Værktøjer › Simuleringer).
@@ -74,6 +75,11 @@ export const SIMS: SimDef[] = [
     id: "sloejfe", title: "Sløjfe gennem et felt",
     summary: "En rektangulær sløjfe trækkes med konstant fart ind i et magnetfelt, igennem og ud igen. Se fluxen, den inducerede strøm og den bremsende kraft som funktion af tiden – med retning efter Lenz' lov.",
     topics: ["induction"], Component: SlidingLoopTool,
+  },
+  {
+    id: "maaleserie", title: "Måleserie",
+    summary: "Indsæt gentagne målinger og få middelværdi, spredning, usikkerheden på middelværdien og resultatet afrundet efter reglerne – og standardscoren mod en kendt værdi eller en anden måleserie.",
+    topics: ["uncertainty"], Component: SeriesTool,
   },
   {
     id: "forhold", title: "Forholdsregner",

@@ -1703,3 +1703,4 @@ kbd {
 .page-sim .sim-cols { grid-template-columns: minmax(0, 1fr); }
 .page-sim .sim-lead { margin-top: 0; }
 .page-sim .sim-svg { max-width: 620px; }
+.series-in { width: 100%; min-height: 70px; padding: 8px; border: 1px solid #4e5157; border-radius: 4px; background: var(--editor); color: var(--num); font: 13px var(--mono); resize: vertical; }

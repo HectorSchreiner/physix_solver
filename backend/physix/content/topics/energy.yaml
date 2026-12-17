@@ -1,0 +1,533 @@
+# Emne 14 (forårspensum): Arbejde og energi – arbejde fra en kraft, kinetisk og potentiel energi,
+# arbejde-energisætningen, energibevarelse med og uden friktion, og effekt.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Arbejde har fortegn (+ med bevægelsen, − imod). Energier og effekt er størrelser. g = 9,82.
+
+id: energy
+order: 14
+title: Arbejde og energi
+summary: >-
+  Arbejde fra konstante og varierende kræfter, kinetisk og potentiel energi, energibevarelse – også med
+  friktion – og effekt.
+
+quantities:
+  - {id: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', const: '9.82'}
+  - {id: m, sym: 'm', label: Masse, unit: kg, range: [1.0e-30, 1.0e+30]}
+  - {id: F, sym: 'F', label: Kraft, unit: N, magnitude: true}
+  - {id: d, sym: 'd', label: Forskydning (vejlængde), unit: m, magnitude: true}
+  - {id: theta_F, sym: '\theta', label: 'Vinkel mellem kraft og bevægelse (skriv °)', unit: rad, range: [0, 3.15]}
+  - {id: W, sym: 'W', label: Arbejde udført af kraften, unit: J}
+  - {id: v, sym: 'v', label: Fart, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: v1, sym: 'v_1', label: Fart før, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: v2, sym: 'v_2', label: Fart efter, unit: m/s, magnitude: true, range: [0, 3.0e+8]}
+  - {id: K, sym: 'K', label: Kinetisk energi, unit: J, magnitude: true}
+  - {id: W_net, sym: 'W_\text{net}', label: Samlet arbejde på legemet, unit: J}
+  - {id: h, sym: 'h', label: Højde over nulniveauet, unit: m}
+  - {id: h_drop, sym: 'h', label: Faldhøjde, unit: m, magnitude: true}
+  - {id: dy, sym: '\Delta y', label: 'Højdeændring (+ op, − ned)', unit: m}
+  - {id: U_g, sym: 'U_g', label: Potentiel energi i tyngdefeltet, unit: J}
+  - {id: W_g, sym: 'W_g', label: Tyngdekraftens arbejde, unit: J}
+  - id: k
+    sym: 'k'
+    label: Fjederkonstant
+    unit: N/m
+    material: true
+    range: [1.0e-6, 1.0e+9]
+  - {id: x, sym: 'x', label: Fjederens udstrækning eller sammentrykning, unit: m}
+  - {id: x1, sym: 'x_1', label: Udstrækning før, unit: m}
+  - {id: x2, sym: 'x_2', label: Udstrækning efter, unit: m}
+  - {id: U_s, sym: 'U_s', label: Potentiel energi i fjederen, unit: J, magnitude: true}
+  - {id: W_s, sym: 'W_s', label: Fjederkraftens arbejde, unit: J}
+  - id: mu_k
+    sym: '\mu_k'
+    label: Kinetisk friktionskoefficient
+    unit: ''
+    material: true
+    common: [{label: gummi på asfalt, value: '0.8'}, {label: træ på træ, value: '0.3'}, {label: stål på is, value: '0.05'}]
+    range: [0, 2]
+  - {id: l, sym: 'l', label: Glidestrækning, unit: m, magnitude: true}
+  - {id: W_f, sym: 'W_f', label: Friktionens arbejde (negativt), unit: J}
+  - {id: W_nc, sym: 'W_\text{nc}', label: Arbejde fra ikke-konservative kræfter, unit: J}
+  - {id: P, sym: 'P', label: Effekt, unit: W, magnitude: true}
+  - {id: t, sym: 't', label: Tid, unit: s, magnitude: true}
+
+rules:
+  - if_given: [mu_k]
+    text: >-
+      Med friktion er den mekaniske energi ikke bevaret: $W_\text{nc} = \Delta K + \Delta U$, hvor friktionens
+      arbejde er negativt.
+  - if_given: [dy]
+    text: Tyngdekraftens arbejde er $-mg\,\Delta y$ – positivt, når legemet bevæger sig ned.
+  - if_given: [theta_F]
+    text: >-
+      Vinklen er mellem kraften og bevægelsen. Står kraften vinkelret på bevægelsen (90°), udfører den
+      intet arbejde. Skriv ° for grader.
+
+groups:
+  - id: arbejde
+    title: Arbejde
+  - id: energi
+    title: Kinetisk og potentiel energi
+  - id: bevarelse
+    title: Energibevarelse
+  - id: effekt
+    title: Effekt
+
+tables:
+  signs:
+    title: Arbejdets fortegn
+    columns: [Kraften peger …, Arbejde, Eksempel]
+    rows:
+      - [med bevægelsen, positivt, 'Tyngden på et faldende legeme']
+      - [mod bevægelsen, negativt, 'Friktion, luftmodstand, bremser']
+      - [vinkelret på bevægelsen, nul, 'Normalkraft, snorkraft i en cirkelbevægelse, tyngden ved vandret bevægelse']
+  method:
+    title: Energiregnskab – sådan gør du
+    columns: [Trin, Hvad]
+    rows:
+      - ['1', 'Tegn start- og sluttilstand, og vælg et nulniveau for højden']
+      - ['2', 'Sortér kræfterne: konservative (tyngde, fjeder) giver potentiel energi, de andre giver W_nc']
+      - ['3', 'K₁ + U₁ + W_nc = K₂ + U₂']
+      - ['4', 'Uden friktion og luftmodstand er W_nc = 0']
+
+formulas:
+  # ------------------------------------------------------------------ Arbejde
+  - id: work_constant
+    group: arbejde
+    name: Arbejde fra en konstant kraft
+    latex: 'W = \vec F\cdot\vec d = Fd\cos\theta'
+    calc:
+      equation: 'W = F*d*cos(theta)'
+      vars:
+        - {name: W, q: W, sym: 'W', label: Arbejde, unit: J}
+        - {name: F, q: F, sym: 'F', label: Kraft, unit: N, default: '50 N'}
+        - {name: d, q: d, sym: 'd', label: Forskydning, unit: m, default: '10 m'}
+        - {name: theta, q: theta_F, sym: '\theta', label: Vinkel mellem kraft og bevægelse, unit: rad, default: '30°'}
+    summary: >-
+      Arbejde er kraft gange vej – men kun den del af kraften, der peger langs bevægelsen, tæller.
+      Kraften mod bevægelsen giver negativt arbejde.
+    symbols:
+      - { sym: 'W', name: Arbejde, unit: J }
+      - { sym: 'F', name: Kraft, unit: N }
+      - { sym: 'd', name: Forskydning, unit: m }
+      - { sym: '\theta', name: Vinkel mellem kraft og bevægelse, unit: rad }
+    use_when:
+      - En konstant kraft flytter et legeme et stykke.
+      - '"Hvor meget arbejde udfører snorkraften, friktionen, tyngden …?"'
+    steps:
+      - Find vinklen mellem kraften og bevægelsesretningen – ikke vandret.
+      - Vinkelret kraft (90°) udfører intet arbejde.
+    example:
+      text: En slæde trækkes {d} hen ad vandret sne med en snor, der trækker med {F} i vinklen {theta} over vandret. Hvor meget arbejde udfører snorkraften?
+      find: W
+      unit: J
+      inputs:
+        d: {value: '10 m'}
+        F: {value: '50 N'}
+        theta: {value: '30°'}
+    table: signs
+
+  - id: work_variable
+    group: arbejde
+    name: Arbejde fra en varierende kraft
+    latex: 'W = \int_{x_1}^{x_2} F(x)\,dx'
+    summary: >-
+      Når kraften ændrer sig undervejs, er arbejdet arealet under kurven i et $F$–$x$-diagram. Areal under
+      $x$-aksen tæller negativt.
+    symbols:
+      - { sym: 'W', name: Arbejde, unit: J }
+      - { sym: 'F(x)', name: Kraften som funktion af positionen, unit: N }
+      - { sym: 'x_1,\ x_2', name: Start- og slutposition, unit: m }
+    use_when:
+      - Kraften er givet som en graf eller en funktion af positionen.
+    steps:
+      - Del arealet op i rektangler og trekanter, og læg dem sammen med fortegn.
+      - 'For en funktion: integrér, fx $\int_0^{x} kx\,dx = \tfrac12 kx^2$.'
+
+  - id: work_gravity
+    group: arbejde
+    name: Tyngdekraftens arbejde
+    latex: 'W_g = -mg\,\Delta y'
+    calc:
+      equation: 'W_g = -m*g*dy'
+      vars:
+        - {name: W_g, q: W_g, sym: 'W_g', label: Tyngdekraftens arbejde, unit: J}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '2.0 kg'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: dy, q: dy, sym: '\Delta y', label: Højdeændring, unit: m, default: '3.0 m'}
+    summary: >-
+      Tyngdekraftens arbejde afhænger kun af højdeændringen, ikke af vejen. Det er negativt, når legemet
+      løftes, og positivt, når det falder.
+    symbols:
+      - { sym: 'W_g', name: Tyngdekraftens arbejde, unit: J }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: '\Delta y', name: 'Højdeændring (+ op)', unit: m }
+    use_when:
+      - Et legeme løftes, falder eller glider ned ad en bakke ad en vilkårlig vej.
+    steps:
+      - Ved vandret bevægelse er $W_g = 0$.
+      - 'Rundt i en lukket bane er arbejdet fra en konservativ kraft nul.'
+    example:
+      text: En kasse på {m} løftes {dy} op på en hylde. Hvor meget arbejde udfører tyngdekraften?
+      find: W_g
+      unit: J
+      inputs:
+        m: {value: '2,0 kg'}
+        dy: {value: '3,0 m'}
+
+  - id: work_spring
+    group: arbejde
+    name: Fjederkraftens arbejde
+    latex: 'W_s = -\tfrac12 k\,(x_2^2 - x_1^2)'
+    calc:
+      equation: 'W_s = -k*(x_2**2 - x_1**2)/2'
+      vars:
+        - {name: W_s, q: W_s, sym: 'W_s', label: Fjederkraftens arbejde, unit: J}
+        - {name: k, q: k, sym: 'k', label: Fjederkonstant, unit: N/m, default: '250 N/m'}
+        - {name: x_1, q: x1, sym: 'x_1', label: Udstrækning før, unit: m, default: '0 m'}
+        - {name: x_2, q: x2, sym: 'x_2', label: Udstrækning efter, unit: m, default: '4.0 cm'}
+    summary: >-
+      Fjederen udfører negativt arbejde, når den strækkes eller trykkes længere væk fra ligevægt, og
+      positivt arbejde, når den går tilbage mod ligevægt.
+    symbols:
+      - { sym: 'W_s', name: Fjederkraftens arbejde, unit: J }
+      - { sym: 'k', name: Fjederkonstant, unit: N/m }
+      - { sym: 'x_1,\ x_2', name: Udstrækning før og efter, unit: m }
+    use_when:
+      - En fjeder strækkes fra en udstrækning til en anden.
+    steps:
+      - Udstrækningen måles fra fjederens ligevægtslængde.
+      - 'Det arbejde, du selv udfører for at strække fjederen, er $+\tfrac12 k(x_2^2 - x_1^2)$.'
+    example:
+      text: En fjeder med {k} strækkes fra {x_1} til {x_2}. Hvor meget arbejde udfører fjederkraften?
+      find: W_s
+      unit: J
+      inputs:
+        k: {value: '250 N/m'}
+        x_1: {value: '0 m'}
+        x_2: {value: '4,0 cm'}
+
+  - id: friction_work
+    group: arbejde
+    name: Friktionens arbejde på vandret underlag
+    latex: 'W_f = -\mu_k N\,l = -\mu_k mg\,l'
+    calc:
+      equation: 'W_f = -mu_k*m*g*l'
+      vars:
+        - {name: W_f, q: W_f, sym: 'W_f', label: Friktionens arbejde, unit: J}
+        - {name: mu_k, q: mu_k, sym: '\mu_k', label: Kinetisk friktionskoefficient, unit: '', default: '0.30'}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '10 kg'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: l, q: l, sym: 'l', label: Glidestrækning, unit: m, default: '5.0 m'}
+    summary: >-
+      Friktionen peger altid mod bevægelsen, så dens arbejde er negativt. Det afhænger af vejens længde –
+      friktion er ikke en konservativ kraft.
+    symbols:
+      - { sym: 'W_f', name: Friktionens arbejde, unit: J }
+      - { sym: '\mu_k', name: Kinetisk friktionskoefficient, unit: '' }
+      - { sym: 'N', name: Normalkraft, unit: N }
+      - { sym: 'l', name: Glidestrækning, unit: m }
+    use_when:
+      - Et legeme glider og bremses af friktion – fx en bremselængde.
+    steps:
+      - 'På et skråplan er $N = mg\cos\theta$ i stedet for $mg$.'
+      - Sæt $W_f$ ind som $W_\text{nc}$ i energiregnskabet.
+    example:
+      text: 'En kasse på {m} glider {l} hen ad et gulv med $\mu_k$ = {mu_k}. Hvor meget arbejde udfører friktionen?'
+      find: W_f
+      unit: J
+      inputs:
+        m: {value: '10 kg'}
+        l: {value: '5,0 m'}
+        mu_k: {value: '0,30'}
+
+  # ------------------------------------------------------------------ Energi
+  - id: kinetic_energy
+    group: energi
+    name: Kinetisk energi
+    latex: 'K = \tfrac12 mv^2 = \dfrac{p^2}{2m}'
+    calc:
+      equation: 'K = m*v**2/2'
+      vars:
+        - {name: K, q: K, sym: 'K', label: Kinetisk energi, unit: J}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '1200 kg'}
+        - {name: v, q: v, sym: 'v', label: Fart, unit: m/s, default: '20 m/s'}
+    summary: Bevægelsesenergi. Den vokser med kvadratet på farten – dobbelt fart giver fire gange så meget energi.
+    symbols:
+      - { sym: 'K', name: Kinetisk energi, unit: J }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'v', name: Fart, unit: m/s }
+      - { sym: 'p', name: Impuls, unit: 'kg·m/s' }
+    use_when:
+      - Energien i et legeme i bevægelse; fart ud fra energi.
+    steps:
+      - Regn km/h om til m/s (divider med 3,6).
+    example:
+      text: Hvor stor kinetisk energi har en bil på {m}, der kører {v}?
+      find: K
+      unit: kJ
+      inputs:
+        m: {value: '1200 kg'}
+        v: {value: '20 m/s'}
+
+  - id: work_energy_theorem
+    group: energi
+    name: Arbejde-energisætningen
+    latex: 'W_\text{net} = \Delta K = \tfrac12 mv_2^2 - \tfrac12 mv_1^2'
+    calc:
+      equation: 'W_net = m*v_2**2/2 - m*v_1**2/2'
+      vars:
+        - {name: W_net, q: W_net, sym: 'W_\text{net}', label: Samlet arbejde, unit: J}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '2.0 kg'}
+        - {name: v_1, q: v1, sym: 'v_1', label: Fart før, unit: m/s, default: '3.0 m/s'}
+        - {name: v_2, q: v2, sym: 'v_2', label: Fart efter, unit: m/s, default: '5.0 m/s'}
+    summary: >-
+      Det samlede arbejde fra alle kræfter på legemet er lig ændringen i dets kinetiske energi.
+    symbols:
+      - { sym: 'W_\text{net}', name: Samlet arbejde fra alle kræfter, unit: J }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'v_1,\ v_2', name: Fart før og efter, unit: m/s }
+    use_when:
+      - Kræfterne og vejen er kendt, og farten skal findes (eller omvendt) – uden at kende tiden.
+    steps:
+      - Læg arbejdet fra alle kræfter sammen med fortegn.
+    example:
+      text: En kugle på {m} sættes op fra {v_1} til {v_2}. Hvor meget arbejde er der udført på den i alt?
+      find: W_net
+      unit: J
+      inputs:
+        m: {value: '2,0 kg'}
+        v_1: {value: '3,0 m/s'}
+        v_2: {value: '5,0 m/s'}
+
+  - id: potential_gravity
+    group: energi
+    name: Potentiel energi i tyngdefeltet
+    latex: 'U_g = mgh'
+    calc:
+      equation: 'U_g = m*g*h'
+      vars:
+        - {name: U_g, q: U_g, sym: 'U_g', label: Potentiel energi, unit: J}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '2.0 kg'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: h, q: h, sym: 'h', label: Højde over nulniveauet, unit: m, default: '5.0 m'}
+    summary: >-
+      Energien gemt i højden. Kun ændringen betyder noget, så du vælger selv nulniveauet. For et udstrakt
+      legeme bruges massemidtpunktets højde.
+    symbols:
+      - { sym: 'U_g', name: Potentiel energi, unit: J }
+      - { sym: 'm', name: Masse, unit: kg }
+      - { sym: 'h', name: Højde over nulniveauet, unit: m }
+    use_when:
+      - Nær jordoverfladen. Langt fra Jorden bruges $U = -GMm/r$.
+    steps:
+      - Læg nulniveauet ved det laveste punkt, så bliver alle højder positive.
+    example:
+      text: Hvor meget potentiel energi har en sten på {m}, der ligger {h} over jorden?
+      find: U_g
+      unit: J
+      inputs:
+        m: {value: '2,0 kg'}
+        h: {value: '5,0 m'}
+
+  - id: spring_energy
+    group: energi
+    name: Potentiel energi i en fjeder
+    latex: 'U_s = \tfrac12 kx^2'
+    calc:
+      equation: 'U_s = k*x**2/2'
+      vars:
+        - {name: U_s, q: U_s, sym: 'U_s', label: Potentiel energi i fjederen, unit: J}
+        - {name: k, q: k, sym: 'k', label: Fjederkonstant, unit: N/m, default: '250 N/m'}
+        - {name: x, q: x, sym: 'x', label: Udstrækning, unit: m, default: '4.0 cm'}
+    summary: Energien gemt i en strakt eller sammentrykt fjeder. Den er den samme for $+x$ og $-x$.
+    symbols:
+      - { sym: 'U_s', name: Potentiel energi i fjederen, unit: J }
+      - { sym: 'k', name: Fjederkonstant, unit: N/m }
+      - { sym: 'x', name: Udstrækning fra ligevægt, unit: m }
+    use_when:
+      - En fjeder skyder et legeme af sted, eller et legeme trykker en fjeder sammen.
+    steps:
+      - Regn cm om til m – $x$ indgår i anden potens.
+    example:
+      text: En fjeder med {k} trykkes {x} sammen. Hvor meget energi er der gemt i den?
+      find: U_s
+      unit: J
+      inputs:
+        k: {value: '250 N/m'}
+        x: {value: '4,0 cm'}
+
+  # ------------------------------------------------------------------ Bevarelse
+  - id: energy_conservation
+    group: bevarelse
+    name: Mekanisk energibevarelse
+    latex: 'K_1 + U_1 = K_2 + U_2'
+    summary: >-
+      Uden friktion og luftmodstand er summen af kinetisk og potentiel energi konstant. Energien skifter
+      bare form.
+    symbols:
+      - { sym: 'K_1,\ K_2', name: Kinetisk energi før og efter, unit: J }
+      - { sym: 'U_1,\ U_2', name: Potentiel energi før og efter, unit: J }
+    use_when:
+      - Rutsjebaner, pendler, kast og fjedre – når farten i ét punkt skal findes ud fra et andet.
+    steps:
+      - Vælg nulniveau, skriv energien i de to punkter op og sæt dem lig hinanden.
+      - Massen går ofte ud.
+    table: method
+
+  - id: speed_from_drop
+    group: bevarelse
+    name: Fart efter et fald (uden friktion)
+    latex: 'v_2^2 = v_1^2 + 2gh'
+    calc:
+      equation: 'v_2**2 = v_1**2 + 2*g*h'
+      vars:
+        - {name: v_2, q: v2, sym: 'v_2', label: Fart nederst, unit: m/s}
+        - {name: v_1, q: v1, sym: 'v_1', label: Fart øverst, unit: m/s, default: '0 m/s'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: h, q: h_drop, sym: 'h', label: Faldhøjde, unit: m, default: '5.0 m'}
+    summary: >-
+      Energibevarelse $\tfrac12mv_1^2 + mgh = \tfrac12mv_2^2$ – massen går ud. Gælder uanset banens form, så
+      længe der ikke er friktion.
+    symbols:
+      - { sym: 'v_1,\ v_2', name: Fart øverst og nederst, unit: m/s }
+      - { sym: 'h', name: Lodret faldhøjde, unit: m }
+    use_when:
+      - Rutsjebane, glat bakke, pendul eller frit fald – farten i bunden.
+    steps:
+      - Kun den lodrette højdeforskel tæller, ikke vejens længde.
+      - 'For et rullende legeme går noget af energien til rotation: se emnet Rotation.'
+    example:
+      text: Et barn starter fra hvile og glider ned ad en glat rutsjebane med højden {h}. Hvor hurtigt kører det nederst?
+      find: v_2
+      unit: m/s
+      inputs:
+        h: {value: '5,0 m'}
+        v_1: {value: '0 m/s'}
+    table: method
+
+  - id: spring_launch
+    group: bevarelse
+    name: Fjeder skyder et legeme af sted
+    latex: 'v = x\sqrt{\dfrac{k}{m}}\qquad(\tfrac12kx^2 = \tfrac12mv^2)'
+    calc:
+      equation: 'k*x**2/2 = m*v**2/2'
+      vars:
+        - {name: v, q: v, sym: 'v', label: Fart, unit: m/s}
+        - {name: k, q: k, sym: 'k', label: Fjederkonstant, unit: N/m, default: '400 N/m'}
+        - {name: x, q: x, sym: 'x', label: Sammentrykning, unit: m, default: '10 cm'}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '0.20 kg'}
+    summary: Fjederens energi bliver til kinetisk energi, når den slipper legemet (på vandret, glat underlag).
+    symbols:
+      - { sym: 'v', name: Fart når fjederen slipper, unit: m/s }
+      - { sym: 'k', name: Fjederkonstant, unit: N/m }
+      - { sym: 'x', name: Sammentrykning, unit: m }
+      - { sym: 'm', name: Masse, unit: kg }
+    use_when:
+      - Fjederpistoler, en klods skudt af en fjeder, eller en klods der kører ind i en fjeder.
+    steps:
+      - Skydes legemet lodret op, skal $mgh$ med i regnskabet.
+    example:
+      text: En fjeder med {k} er trykket {x} sammen og skyder en klods på {m} af sted på et glat bord. Hvor hurtigt kører klodsen?
+      find: v
+      unit: m/s
+      inputs:
+        k: {value: '400 N/m'}
+        x: {value: '10 cm'}
+        m: {value: '0,20 kg'}
+
+  - id: nonconservative_work
+    group: bevarelse
+    name: Energiregnskab med friktion
+    latex: 'W_\text{nc} = \Delta K + \Delta U = \tfrac12 m(v_2^2 - v_1^2) + mg\,\Delta y'
+    calc:
+      equation: 'W_nc = m*(v_2**2 - v_1**2)/2 + m*g*dy'
+      vars:
+        - {name: W_nc, q: W_nc, sym: 'W_\text{nc}', label: Arbejde fra ikke-konservative kræfter, unit: J}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '10 kg'}
+        - {name: v_1, q: v1, sym: 'v_1', label: Fart før, unit: m/s, default: '0 m/s'}
+        - {name: v_2, q: v2, sym: 'v_2', label: Fart efter, unit: m/s, default: '8.0 m/s'}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: dy, q: dy, sym: '\Delta y', label: Højdeændring, unit: m, default: '-5.0 m'}
+    summary: >-
+      Friktion, luftmodstand og uelastiske stød ændrer den mekaniske energi. Deres samlede arbejde er
+      forskellen mellem slut- og startenergien – negativt, når energi går tabt til varme.
+    symbols:
+      - { sym: 'W_\text{nc}', name: Arbejde fra ikke-konservative kræfter, unit: J }
+      - { sym: '\Delta K', name: Ændring i kinetisk energi, unit: J }
+      - { sym: '\Delta U', name: Ændring i potentiel energi, unit: J }
+      - { sym: '\Delta y', name: 'Højdeændring (+ op, − ned)', unit: m }
+    use_when:
+      - '"Hvor meget energi er gået tabt?", "Hvor meget arbejde udførte luftmodstanden?"'
+      - Bremselængde med friktion.
+    steps:
+      - Et fald har negativ $\Delta y$.
+      - Med kendt friktion er $W_\text{nc} = -\mu_k N l$; løs så for farten eller vejen.
+    example:
+      text: En kælk på {m} starter fra hvile og kører ned ad en bakke ({dy} i højde). Nederst kører den {v_2}. Hvor meget arbejde har friktionen udført?
+      find: W_nc
+      unit: J
+      inputs:
+        m: {value: '10 kg'}
+        dy: {value: '-5,0 m'}
+        v_1: {value: '0 m/s'}
+        v_2: {value: '8,0 m/s'}
+    table: method
+
+  # ------------------------------------------------------------------ Effekt
+  - id: power_average
+    group: effekt
+    name: Gennemsnitlig effekt
+    latex: 'P = \dfrac{W}{t}'
+    calc:
+      equation: 'P = W/t'
+      vars:
+        - {name: P, q: P, sym: 'P', label: Effekt, unit: W}
+        - {name: W, q: W, sym: 'W', label: Arbejde, unit: J, default: '6000 J'}
+        - {name: t, q: t, sym: 't', label: Tid, unit: s, default: '12 s'}
+    summary: Effekt er arbejde pr. tid – hvor hurtigt energien omsættes. 1 W = 1 J/s.
+    symbols:
+      - { sym: 'P', name: Effekt, unit: W }
+      - { sym: 'W', name: Arbejde, unit: J }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - '"Hvor stor effekt skal motoren yde for at løfte … på … sekunder?"'
+    steps:
+      - 'Arbejdet til et løft er $mgh$; til en acceleration $\tfrac12mv^2$.'
+    example:
+      text: En kran udfører {W} arbejde på {t}. Hvor stor er effekten?
+      find: P
+      unit: W
+      inputs:
+        W: {value: '6000 J'}
+        t: {value: '12 s'}
+
+  - id: power_force
+    group: effekt
+    name: Effekt ud fra kraft og fart
+    latex: 'P = \vec F\cdot\vec v = Fv'
+    calc:
+      equation: 'P = F*v'
+      vars:
+        - {name: P, q: P, sym: 'P', label: Effekt, unit: W}
+        - {name: F, q: F, sym: 'F', label: Kraft langs bevægelsen, unit: N, default: '500 N'}
+        - {name: v, q: v, sym: 'v', label: Fart, unit: m/s, default: '20 m/s'}
+    summary: >-
+      Øjeblikkelig effekt fra en kraft på et legeme i bevægelse. Ved konstant fart er motorens kraft lig
+      modstanden.
+    symbols:
+      - { sym: 'P', name: Effekt, unit: W }
+      - { sym: 'F', name: Kraft langs bevægelsen, unit: N }
+      - { sym: 'v', name: Fart, unit: m/s }
+    use_when:
+      - En bil eller cykel kører med konstant fart mod luftmodstand og friktion.
+    steps:
+      - Står kraften skævt på bevægelsen, brug $Fv\cos\theta$.
+    example:
+      text: En bil kører med konstant fart {v} mod en samlet modstand på {F}. Hvor stor effekt yder motoren?
+      find: P
+      unit: kW
+      inputs:
+        v: {value: '20 m/s'}
+        F: {value: '500 N'}

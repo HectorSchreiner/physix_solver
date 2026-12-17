@@ -1,0 +1,615 @@
+# Emne 16 (forårspensum): Rotation – vinkelkinematik, inertimoment (standardlegemer og Steiner),
+# rotationsenergi og rulning, kraftmoment, Newtons 2. lov for rotation, effekt og impulsmoment.
+# Tekstfelter er Markdown med $KaTeX$. LaTeX står i enkelt-citerede strenge (ingen escapes).
+#
+# Vinkler i radianer (skriv ° eller rpm, så regnes de om). Vinkelacceleration har fortegn. g = 9,82.
+
+id: rotation
+order: 16
+title: Rotation
+summary: >-
+  Vinkelhastighed og vinkelacceleration, inertimoment og Steiners sætning, rotationsenergi og rulning,
+  kraftmoment og impulsmomentbevarelse.
+
+quantities:
+  - {id: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', const: '9.82'}
+  - {id: omega, sym: '\omega', label: 'Vinkelhastighed (skriv evt. rpm)', unit: rad/s}
+  - {id: omega0, sym: '\omega_0', label: Vinkelhastighed ved start, unit: rad/s}
+  - {id: alpha, sym: '\alpha', label: Vinkelacceleration, unit: 'rad/s²'}
+  - {id: t, sym: 't', label: Tid, unit: s, magnitude: true}
+  - {id: dtheta, sym: '\Delta\theta', label: Vinkel drejet (rad – én omgang er 2π), unit: rad}
+  - {id: r, sym: 'r', label: Afstand fra aksen, unit: m, magnitude: true}
+  - {id: v_t, sym: 'v', label: Fart for et punkt på det roterende legeme, unit: m/s}
+  - {id: a_t, sym: 'a_t', label: Tangentialacceleration, unit: 'm/s²'}
+  - {id: M, sym: 'M', label: Legemets masse, unit: kg, range: [1.0e-30, 1.0e+30]}
+  - {id: R, sym: 'R', label: Radius (eller stangens længde L), unit: m, magnitude: true}
+  - id: c
+    sym: 'c'
+    label: 'Formfaktor (I = cMR²)'
+    unit: ''
+    material: true
+    common: [{label: massiv skive, value: '0.5'}, {label: ring, value: '1'}, {label: massiv kugle, value: '0.4'}]
+    range: [0, 1.01]
+  - {id: I, sym: 'I', label: Inertimoment, unit: 'kg·m²', magnitude: true}
+  - {id: I_cm, sym: 'I_\text{cm}', label: Inertimoment om en akse gennem massemidtpunktet, unit: 'kg·m²', magnitude: true}
+  - {id: d_axis, sym: 'd', label: Afstand mellem de to parallelle akser, unit: m, magnitude: true}
+  - {id: K_rot, sym: 'K_\text{rot}', label: Rotationsenergi, unit: J, magnitude: true}
+  - {id: h, sym: 'h', label: Lodret højde rullet ned, unit: m, magnitude: true}
+  - {id: v_cm, sym: 'v_\text{cm}', label: Massemidtpunktets fart (rullende legeme), unit: m/s, magnitude: true}
+  - {id: F, sym: 'F', label: Kraft, unit: N, magnitude: true}
+  - {id: phi, sym: '\varphi', label: 'Vinkel mellem r og F (skriv °)', unit: rad, range: [0, 3.15]}
+  - {id: tau, sym: '\tau', label: Kraftmoment, unit: 'N·m'}
+  - {id: P, sym: 'P', label: Effekt, unit: W}
+  - {id: W, sym: 'W', label: Arbejde udført af kraftmomentet, unit: J}
+  - {id: L, sym: 'L', label: Impulsmoment, unit: 'kg·m²/s'}
+  - {id: m, sym: 'm', label: Punktmassens masse, unit: kg, range: [1.0e-30, 1.0e+30]}
+  - {id: v, sym: 'v', label: Punktmassens fart, unit: m/s, magnitude: true}
+  - {id: I1, sym: 'I_1', label: Inertimoment før, unit: 'kg·m²', magnitude: true}
+  - {id: I2, sym: 'I_2', label: Inertimoment efter, unit: 'kg·m²', magnitude: true}
+  - {id: omega1, sym: '\omega_1', label: Vinkelhastighed før, unit: rad/s}
+  - {id: omega2, sym: '\omega_2', label: Vinkelhastighed efter, unit: rad/s}
+
+rules:
+  - if_given: [omega]
+    text: Skriv rpm for omdrejninger pr. minut – det regnes om til rad/s ($1\ \text{rpm} = 2\pi/60\ \text{rad/s}$).
+  - if_given: [dtheta]
+    text: Én omgang er $2\pi$ rad. Antal omgange $n$ giver $\Delta\theta = 2\pi n$.
+  - if_given: [c]
+    text: >-
+      Formfaktoren hører til en bestemt akse: massiv skive ½, ring 1, massiv kugle 2/5, kugleskal 2/3, stang
+      om midten 1/12 og om enden 1/3 (med $R = L$). Står aksen et andet sted, brug Steiners sætning.
+
+groups:
+  - id: kinematik
+    title: Vinkelkinematik
+  - id: inerti
+    title: Inertimoment
+  - id: energi
+    title: Rotationsenergi og rulning
+  - id: moment
+    title: Kraftmoment
+  - id: impulsmoment
+    title: Impulsmoment
+
+tables:
+  inertia:
+    title: Inertimomenter for standardlegemer
+    columns: [Legeme, Akse, I, 'c i I = cMR²']
+    rows:
+      - [Punktmasse eller tynd ring, gennem centrum, 'MR²', '1']
+      - [Massiv skive eller cylinder, symmetriaksen, '½MR²', '0,5']
+      - [Hul cylinder (R₁ og R₂), symmetriaksen, '½M(R₁² + R₂²)', '–']
+      - [Massiv kugle, gennem centrum, '⅖MR²', '0,4']
+      - [Tynd kugleskal, gennem centrum, '⅔MR²', '0,667']
+      - [Tynd stang (længde L), gennem midten, '¹⁄₁₂ML²', '0,0833 (R = L)']
+      - [Tynd stang (længde L), gennem enden, '⅓ML²', '0,333 (R = L)']
+      - [Rektangulær plade a × b, gennem midten ⊥ pladen, '¹⁄₁₂M(a² + b²)', '–']
+  analog:
+    title: Rotation og lineær bevægelse
+    columns: [Rotation, Lineær]
+    rows:
+      - ['θ, ω, α', 'x, v, a']
+      - ['ω = ω₀ + αt', 'v = v₀ + at']
+      - ['Δθ = ω₀t + ½αt²', 'Δx = v₀t + ½at²']
+      - ['ω² = ω₀² + 2αΔθ', 'v² = v₀² + 2aΔx']
+      - ['I', 'm']
+      - ['τ = Iα', 'F = ma']
+      - ['K = ½Iω²', 'K = ½mv²']
+      - ['L = Iω', 'p = mv']
+      - ['P = τω', 'P = Fv']
+
+formulas:
+  # ------------------------------------------------------------------ Kinematik
+  - id: omega_time
+    group: kinematik
+    name: Vinkelhastighed ved konstant vinkelacceleration
+    latex: '\omega = \omega_0 + \alpha t'
+    calc:
+      equation: 'omega = omega_0 + alpha*t'
+      vars:
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s}
+        - {name: omega_0, q: omega0, sym: '\omega_0', label: Vinkelhastighed ved start, unit: rad/s, default: '0 rad/s'}
+        - {name: alpha, q: alpha, sym: '\alpha', label: Vinkelacceleration, unit: 'rad/s²', default: '4.0 rad/s²'}
+        - {name: t, q: t, sym: 't', label: Tid, unit: s, default: '3.0 s'}
+    summary: Svarer til $v = v_0 + at$. Ved opbremsning er $\alpha$ negativ.
+    symbols:
+      - { sym: '\omega,\ \omega_0', name: Vinkelhastighed nu og ved start, unit: rad/s }
+      - { sym: '\alpha', name: Vinkelacceleration, unit: 'rad/s²' }
+      - { sym: 't', name: Tid, unit: s }
+    use_when:
+      - Et hjul, en motor eller en skive speeder op eller bremser jævnt.
+    steps:
+      - Regn rpm om til rad/s.
+    example:
+      text: Et hjul starter fra hvile ({omega_0}) og har vinkelaccelerationen {alpha}. Hvor stor er vinkelhastigheden efter {t}?
+      find: omega
+      unit: rad/s
+      inputs:
+        omega_0: {value: '0 rad/s'}
+        alpha: {value: '4,0 rad/s²'}
+        t: {value: '3,0 s'}
+    table: analog
+
+  - id: angle_time
+    group: kinematik
+    name: Vinkel drejet ved konstant vinkelacceleration
+    latex: '\Delta\theta = \omega_0 t + \tfrac12\alpha t^2'
+    calc:
+      equation: 'dtheta = omega_0*t + alpha*t**2/2'
+      vars:
+        - {name: dtheta, q: dtheta, sym: '\Delta\theta', label: Vinkel drejet, unit: rad}
+        - {name: omega_0, q: omega0, sym: '\omega_0', label: Vinkelhastighed ved start, unit: rad/s, default: '0 rad/s'}
+        - {name: alpha, q: alpha, sym: '\alpha', label: Vinkelacceleration, unit: 'rad/s²', default: '4.0 rad/s²'}
+        - {name: t, q: t, sym: 't', label: Tid, unit: s, default: '3.0 s'}
+    summary: Svarer til $\Delta x = v_0t + \tfrac12at^2$. Divider med $2\pi$ for at få antal omgange.
+    symbols:
+      - { sym: '\Delta\theta', name: Vinkel drejet, unit: rad }
+      - { sym: '\omega_0', name: Vinkelhastighed ved start, unit: rad/s }
+      - { sym: '\alpha', name: Vinkelacceleration, unit: 'rad/s²' }
+    use_when:
+      - '"Hvor mange omgange når hjulet at dreje?"'
+    steps:
+      - Antal omgange $= \Delta\theta/2\pi$.
+    example:
+      text: Et hjul starter fra hvile ({omega_0}) med vinkelaccelerationen {alpha}. Hvor stor en vinkel drejer det på {t}?
+      find: dtheta
+      unit: rad
+      inputs:
+        omega_0: {value: '0 rad/s'}
+        alpha: {value: '4,0 rad/s²'}
+        t: {value: '3,0 s'}
+    table: analog
+
+  - id: omega_angle
+    group: kinematik
+    name: Vinkelhastighed ud fra vinklen (uden tid)
+    latex: '\omega^2 = \omega_0^2 + 2\alpha\,\Delta\theta'
+    calc:
+      equation: 'omega**2 = omega_0**2 + 2*alpha*dtheta'
+      vars:
+        - {name: dtheta, q: dtheta, sym: '\Delta\theta', label: Vinkel drejet, unit: rad}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed til sidst, unit: rad/s, default: '0 rad/s'}
+        - {name: omega_0, q: omega0, sym: '\omega_0', label: Vinkelhastighed ved start, unit: rad/s, default: '10 rad/s'}
+        - {name: alpha, q: alpha, sym: '\alpha', label: Vinkelacceleration, unit: 'rad/s²', default: '-2.0 rad/s²'}
+    summary: Svarer til $v^2 = v_0^2 + 2a\Delta x$ – brug den, når tiden hverken er kendt eller spurgt om.
+    symbols:
+      - { sym: '\omega,\ \omega_0', name: Vinkelhastighed til sidst og ved start, unit: rad/s }
+      - { sym: '\alpha', name: Vinkelacceleration, unit: 'rad/s²' }
+      - { sym: '\Delta\theta', name: Vinkel drejet, unit: rad }
+    use_when:
+      - '"Hjulet stopper efter 50 omgange – hvor stor er vinkelaccelerationen?"'
+    steps:
+      - Ved opbremsning til stilstand er $\omega = 0$ og $\alpha < 0$.
+    example:
+      text: En skive drejer med {omega_0} og bremses med {alpha}, til den står stille ({omega}). Hvor stor en vinkel drejer den imens?
+      find: dtheta
+      unit: rad
+      inputs:
+        omega_0: {value: '10 rad/s'}
+        alpha: {value: '-2,0 rad/s²'}
+        omega: {value: '0 rad/s'}
+
+  - id: tangential_speed
+    group: kinematik
+    name: Fart for et punkt på et roterende legeme
+    latex: 'v = \omega r,\qquad s = \theta r,\qquad a_t = \alpha r'
+    calc:
+      equation: 'v = omega*r'
+      vars:
+        - {name: v, q: v_t, sym: 'v', label: Fart, unit: m/s}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '1200 rpm'}
+        - {name: r, q: r, sym: 'r', label: Afstand fra aksen, unit: m, default: '0.30 m'}
+    summary: >-
+      Alle punkter har samme vinkelhastighed, men punkter længere ude bevæger sig hurtigere. Det samme gælder
+      vej og tangentialacceleration.
+    symbols:
+      - { sym: 'v', name: Fart for punktet, unit: m/s }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+      - { sym: 'r', name: Afstand fra aksen, unit: m }
+      - { sym: 'a_t', name: Tangentialacceleration, unit: 'm/s²' }
+    use_when:
+      - Fra rotation til lineær bevægelse og tilbage – en snor viklet om en trisse, et hjul der ruller.
+    steps:
+      - Vinkler i radianer – ellers passer formlerne ikke.
+    example:
+      text: En rundsav på {omega} har radius {r}. Hvor hurtigt bevæger tænderne sig?
+      find: v
+      unit: m/s
+      inputs:
+        omega: {value: '1200 rpm'}
+        r: {value: '0,30 m'}
+
+  - id: tangential_acceleration_rot
+    group: kinematik
+    name: Tangentialacceleration
+    latex: 'a_t = \alpha r'
+    calc:
+      equation: 'a_t = alpha*r'
+      vars:
+        - {name: a_t, q: a_t, sym: 'a_t', label: Tangentialacceleration, unit: 'm/s²'}
+        - {name: alpha, q: alpha, sym: '\alpha', label: Vinkelacceleration, unit: 'rad/s²', default: '4.0 rad/s²'}
+        - {name: r, q: r, sym: 'r', label: Afstand fra aksen, unit: m, default: '0.50 m'}
+    summary: >-
+      Accelerationen langs banen for et punkt på et legeme, der speeder op. Den kommer oven i
+      centripetalaccelerationen $\omega^2r$, der peger ind mod aksen.
+    symbols:
+      - { sym: 'a_t', name: Tangentialacceleration, unit: 'm/s²' }
+      - { sym: '\alpha', name: Vinkelacceleration, unit: 'rad/s²' }
+      - { sym: 'r', name: Afstand fra aksen, unit: m }
+    use_when:
+      - Et lod hænger i en snor viklet om en trisse – loddets acceleration er trissens $\alpha r$.
+    steps:
+      - 'Samlet acceleration: $a = \sqrt{a_t^2 + (\omega^2r)^2}$.'
+    example:
+      text: Et hjul med radius {r} har vinkelaccelerationen {alpha}. Hvor stor er tangentialaccelerationen på kanten?
+      find: a_t
+      unit: 'm/s²'
+      inputs:
+        alpha: {value: '4,0 rad/s²'}
+        r: {value: '0,50 m'}
+
+  # ------------------------------------------------------------------ Inertimoment
+  - id: inertia_point
+    group: inerti
+    name: Inertimoment for punktmasser
+    latex: 'I = \sum m_ir_i^2 = \int r^2\,dm'
+    summary: >-
+      Inertimomentet er rotationens "masse": jo længere massen sidder fra aksen, jo sværere er legemet at
+      sætte i rotation.
+    symbols:
+      - { sym: 'I', name: Inertimoment, unit: 'kg·m²' }
+      - { sym: 'm_i', name: Punktmassernes masser, unit: kg }
+      - { sym: 'r_i', name: Deres afstand fra aksen (vinkelret), unit: m }
+    use_when:
+      - Små lodder på en stang, en hantel – læg bidragene sammen.
+    steps:
+      - Afstanden er vinkelret til aksen, ikke til et punkt.
+      - Sammensatte legemer – læg inertimomenterne sammen; et hul trækkes fra.
+    table: inertia
+
+  - id: inertia_standard
+    group: inerti
+    name: Inertimoment for standardlegemer
+    latex: 'I = cMR^2'
+    calc:
+      equation: 'I = c*M*R**2'
+      vars:
+        - {name: I, q: I, sym: 'I', label: Inertimoment, unit: 'kg·m²'}
+        - {name: c, q: c, sym: 'c', label: Formfaktor, unit: '', default: '0.5'}
+        - {name: M, q: M, sym: 'M', label: Masse, unit: kg, default: '2.0 kg'}
+        - {name: R, q: R, sym: 'R', label: Radius (eller længde L), unit: m, default: '0.20 m'}
+    summary: >-
+      Alle standardlegemer har formen $I = cMR^2$ – kun tallet $c$ afhænger af formen og aksen. Jo mere
+      masse ude ved kanten, jo større $c$.
+    symbols:
+      - { sym: 'I', name: Inertimoment, unit: 'kg·m²' }
+      - { sym: 'c', name: Formfaktor (se tabellen), unit: '' }
+      - { sym: 'M', name: Masse, unit: kg }
+      - { sym: 'R', name: Radius (for en stang længden L), unit: m }
+    use_when:
+      - Skive, ring, kugle eller stang om en akse gennem massemidtpunktet (eller en stang om enden).
+    steps:
+      - Vælg $c$ ud fra legemet og aksen.
+    example:
+      text: Hvad er inertimomentet for en {c} med massen {M} og radius {R}?
+      find: I
+      unit: 'kg·m²'
+      inputs:
+        c:
+          choices:
+            - {label: massiv skive, value: '0.5', hint: 'I = ½MR²'}
+            - {label: tynd ring, value: '1', hint: 'I = MR²'}
+            - {label: massiv kugle, value: '0.4', hint: 'I = ⅖MR²'}
+            - {label: kugleskal, value: '0.6667', hint: 'I = ⅔MR²'}
+          default: massiv skive
+        M: {value: '2,0 kg'}
+        R: {value: '0,20 m'}
+    table: inertia
+
+  - id: parallel_axis
+    group: inerti
+    name: Steiners sætning (parallelakse)
+    latex: 'I = I_\text{cm} + Md^2'
+    calc:
+      equation: 'I = I_cm + M*d**2'
+      vars:
+        - {name: I, q: I, sym: 'I', label: Inertimoment om den nye akse, unit: 'kg·m²'}
+        - {name: I_cm, q: I_cm, sym: 'I_\text{cm}', label: Inertimoment om massemidtpunktet, unit: 'kg·m²', default: '0.040 kg*m^2'}
+        - {name: M, q: M, sym: 'M', label: Masse, unit: kg, default: '2.0 kg'}
+        - {name: d, q: d_axis, sym: 'd', label: Afstand mellem akserne, unit: m, default: '0.20 m'}
+    summary: >-
+      Om en akse parallel med en akse gennem massemidtpunktet er inertimomentet større med $Md^2$. Det er
+      altid mindst om massemidtpunktet.
+    symbols:
+      - { sym: 'I', name: Inertimoment om den nye akse, unit: 'kg·m²' }
+      - { sym: 'I_\text{cm}', name: Inertimoment om massemidtpunktet, unit: 'kg·m²' }
+      - { sym: 'd', name: Afstand mellem de parallelle akser, unit: m }
+    use_when:
+      - En skive om en akse ved kanten, en stang om et punkt, der ikke er midten, et hul der ikke sidder i centrum.
+    steps:
+      - 'Stang om enden: $\tfrac1{12}ML^2 + M(L/2)^2 = \tfrac13ML^2$.'
+      - 'Skive med hul i afstanden $a$: $I = \tfrac12MR_1^2 - M_2(\tfrac12R_2^2 + a^2)$, hvor $M_2 = (R_2/R_1)^2M$.'
+    example:
+      text: En skive på {M} har {I_cm} om sin midte. Hvad er inertimomentet om en parallel akse {d} fra midten (ved kanten)?
+      find: I
+      unit: 'kg·m²'
+      inputs:
+        M: {value: '2,0 kg'}
+        I_cm: {value: '0,040 kg·m²'}
+        d: {value: '0,20 m'}
+    table: inertia
+
+  # ------------------------------------------------------------------ Energi
+  - id: rotational_energy
+    group: energi
+    name: Rotationsenergi
+    latex: 'K_\text{rot} = \tfrac12 I\omega^2'
+    calc:
+      equation: 'K = I*omega**2/2'
+      vars:
+        - {name: K, q: K_rot, sym: 'K_\text{rot}', label: Rotationsenergi, unit: J}
+        - {name: I, q: I, sym: 'I', label: Inertimoment, unit: 'kg·m²', default: '0.040 kg*m^2'}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '1200 rpm'}
+    summary: Den kinetiske energi i et roterende legeme – svarer til $\tfrac12mv^2$ med $I$ og $\omega$.
+    symbols:
+      - { sym: 'K_\text{rot}', name: Rotationsenergi, unit: J }
+      - { sym: 'I', name: Inertimoment, unit: 'kg·m²' }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+    use_when:
+      - Svinghjul, energi lagret i en roterende skive, energibevarelse med en trisse.
+    steps:
+      - 'Et legeme, der både flytter sig og roterer: $K = \tfrac12Mv_\text{cm}^2 + \tfrac12I_\text{cm}\omega^2$.'
+    example:
+      text: En skive med inertimomentet {I} roterer med {omega}. Hvor meget rotationsenergi har den?
+      find: K
+      unit: J
+      inputs:
+        I: {value: '0,040 kg·m²'}
+        omega: {value: '1200 rpm'}
+
+  - id: rolling_speed
+    group: energi
+    name: Fart for et legeme, der ruller ned ad en bakke
+    latex: 'v_\text{cm} = \sqrt{\dfrac{2gh}{1 + c}}\qquad(Mgh = \tfrac12Mv^2 + \tfrac12cMR^2\omega^2,\ v = \omega R)'
+    calc:
+      equation: 'v**2 = 2*g*h/(1 + c)'
+      vars:
+        - {name: v, q: v_cm, sym: 'v_\text{cm}', label: Massemidtpunktets fart, unit: m/s}
+        - {name: g, q: g, sym: 'g', label: Tyngdeaccelerationen, unit: 'm/s²', default: '9.82'}
+        - {name: h, q: h, sym: 'h', label: Lodret højde, unit: m, default: '1.0 m'}
+        - {name: c, q: c, sym: 'c', label: Formfaktor, unit: '', default: '0.4'}
+    summary: >-
+      Ruller legemet uden at glide, deles energien mellem translation og rotation. Legemer med lille $c$
+      (kugle) kommer hurtigst ned; masse og radius er ligegyldige.
+    symbols:
+      - { sym: 'v_\text{cm}', name: Massemidtpunktets fart, unit: m/s }
+      - { sym: 'h', name: Lodret højde, unit: m }
+      - { sym: 'c', name: 'Formfaktor (I = cMR²)', unit: '' }
+    use_when:
+      - '"Hvilket legeme kommer først ned?" – kugle, cylinder, ring.'
+    steps:
+      - 'Rulning uden glidning: $v_\text{cm} = \omega R$; kontaktpunktet står stille, toppen kører $2v_\text{cm}$.'
+      - Glider legemet uden friktion (ingen rotation), er $c = 0$.
+    example:
+      text: En {c} ruller fra hvile ned ad en bakke, der er {h} høj. Hvor hurtigt kører den nederst?
+      find: v
+      unit: m/s
+      inputs:
+        c:
+          choices:
+            - {label: massiv kugle, value: '0.4', hint: 'c = 2/5'}
+            - {label: massiv cylinder, value: '0.5', hint: 'c = 1/2'}
+            - {label: tynd ring, value: '1', hint: 'c = 1'}
+          default: massiv kugle
+        h: {value: '1,0 m'}
+    table: inertia
+
+  # ------------------------------------------------------------------ Kraftmoment
+  - id: torque
+    group: moment
+    name: Kraftmoment
+    latex: '\vec\tau = \vec r\times\vec F,\qquad \tau = rF\sin\varphi'
+    calc:
+      equation: 'tau = r*F*sin(phi)'
+      vars:
+        - {name: tau, q: tau, sym: '\tau', label: Kraftmoment, unit: 'N·m'}
+        - {name: r, q: r, sym: 'r', label: Afstand fra aksen til kraftens angrebspunkt, unit: m, default: '0.40 m'}
+        - {name: F, q: F, sym: 'F', label: Kraft, unit: N, default: '50 N'}
+        - {name: phi, q: phi, sym: '\varphi', label: Vinkel mellem r og F, unit: rad, default: '90°'}
+    summary: >-
+      En krafts evne til at dreje et legeme om en akse. Kun den del af kraften, der står vinkelret på
+      armen, tæller; en kraft gennem aksen giver intet moment.
+    symbols:
+      - { sym: '\tau', name: Kraftmoment, unit: 'N·m' }
+      - { sym: 'r', name: Arm (fra aksen til angrebspunktet), unit: m }
+      - { sym: 'F', name: Kraft, unit: N }
+      - { sym: '\varphi', name: Vinkel mellem arm og kraft, unit: rad }
+    use_when:
+      - Skruenøgler, døre, vippere, en stang der holdes i ligevægt.
+    steps:
+      - 'Ligevægt: summen af momenter (med fortegn for med/mod uret) er nul, og summen af kræfter er nul.'
+      - Tyngden virker i massemidtpunktet.
+    example:
+      text: Du trækker med {F} i en skruenøgle {r} fra møtrikken, i vinklen {phi} med nøglen. Hvor stort er kraftmomentet?
+      find: tau
+      unit: 'N·m'
+      inputs:
+        F: {value: '50 N'}
+        r: {value: '0,40 m'}
+        phi: {value: '90°'}
+
+  - id: newton_rotation
+    group: moment
+    name: Newtons 2. lov for rotation
+    latex: '\sum\tau = I\alpha'
+    calc:
+      equation: 'tau = I*alpha'
+      vars:
+        - {name: alpha, q: alpha, sym: '\alpha', label: Vinkelacceleration, unit: 'rad/s²'}
+        - {name: tau, q: tau, sym: '\tau', label: Samlet kraftmoment, unit: 'N·m', default: '20 N*m'}
+        - {name: I, q: I, sym: 'I', label: Inertimoment, unit: 'kg·m²', default: '0.40 kg*m^2'}
+    summary: Det samlede kraftmoment giver en vinkelacceleration – svarer til $F = ma$.
+    symbols:
+      - { sym: '\tau', name: Samlet kraftmoment om aksen, unit: 'N·m' }
+      - { sym: 'I', name: Inertimoment om samme akse, unit: 'kg·m²' }
+      - { sym: '\alpha', name: Vinkelacceleration, unit: 'rad/s²' }
+    use_when:
+      - En trisse med et lod i en snor, en stang der vipper om et punkt, en motor der speeder et hjul op.
+    steps:
+      - 'Trisse med lod: $mg - T = ma$ for loddet, $TR = I\alpha$ for trissen og $a = \alpha R$.'
+      - Moment og inertimoment skal være om den samme akse.
+    example:
+      text: Et kraftmoment på {tau} virker på et hjul med inertimomentet {I}. Hvor stor er vinkelaccelerationen?
+      find: alpha
+      unit: 'rad/s²'
+      inputs:
+        tau: {value: '20 N·m'}
+        I: {value: '0,40 kg·m²'}
+    table: analog
+
+  - id: rotational_work
+    group: moment
+    name: Arbejde fra et kraftmoment
+    latex: 'W = \tau\,\Delta\theta = \Delta K_\text{rot}'
+    calc:
+      equation: 'W = tau*dtheta'
+      vars:
+        - {name: W, q: W, sym: 'W', label: Arbejde, unit: J}
+        - {name: tau, q: tau, sym: '\tau', label: Kraftmoment, unit: 'N·m', default: '20 N*m'}
+        - {name: dtheta, q: dtheta, sym: '\Delta\theta', label: Vinkel drejet, unit: rad, default: '10 rad'}
+    summary: Et konstant kraftmoment udfører arbejdet moment gange vinkel. Arbejdet bliver til rotationsenergi.
+    symbols:
+      - { sym: 'W', name: Arbejde, unit: J }
+      - { sym: '\tau', name: Kraftmoment, unit: 'N·m' }
+      - { sym: '\Delta\theta', name: Vinkel drejet, unit: rad }
+    use_when:
+      - '"Hvor meget arbejde skal der til for at sætte svinghjulet i gang?"'
+    steps:
+      - 'Varierende moment: $W = \int\tau\,d\theta$.'
+    example:
+      text: Et kraftmoment på {tau} drejer et hjul {dtheta}. Hvor meget arbejde udføres?
+      find: W
+      unit: J
+      inputs:
+        tau: {value: '20 N·m'}
+        dtheta: {value: '10 rad'}
+
+  - id: rotational_power
+    group: moment
+    name: Effekt ved rotation
+    latex: 'P = \tau\omega'
+    calc:
+      equation: 'P = tau*omega'
+      vars:
+        - {name: P, q: P, sym: 'P', label: Effekt, unit: W}
+        - {name: tau, q: tau, sym: '\tau', label: Kraftmoment, unit: 'N·m', default: '20 N*m'}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '3000 rpm'}
+    summary: Svarer til $P = Fv$. En motors effekt er dens moment gange omdrejningshastigheden.
+    symbols:
+      - { sym: 'P', name: Effekt, unit: W }
+      - { sym: '\tau', name: Kraftmoment, unit: 'N·m' }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+    use_when:
+      - Motorer, gear, cykelkæder.
+    steps:
+      - Regn rpm om til rad/s.
+    example:
+      text: En motor yder et moment på {tau} ved {omega}. Hvor stor er effekten?
+      find: P
+      unit: kW
+      inputs:
+        tau: {value: '20 N·m'}
+        omega: {value: '3000 rpm'}
+
+  # ------------------------------------------------------------------ Impulsmoment
+  - id: angular_momentum
+    group: impulsmoment
+    name: Impulsmoment for et stift legeme
+    latex: 'L = I\omega'
+    calc:
+      equation: 'L = I*omega'
+      vars:
+        - {name: L, q: L, sym: 'L', label: Impulsmoment, unit: 'kg·m²/s'}
+        - {name: I, q: I, sym: 'I', label: Inertimoment, unit: 'kg·m²', default: '0.040 kg*m^2'}
+        - {name: omega, q: omega, sym: '\omega', label: Vinkelhastighed, unit: rad/s, default: '10 rad/s'}
+    summary: Svarer til $p = mv$. Retningen følger højrehåndsreglen langs aksen.
+    symbols:
+      - { sym: 'L', name: Impulsmoment, unit: 'kg·m²/s' }
+      - { sym: 'I', name: Inertimoment, unit: 'kg·m²' }
+      - { sym: '\omega', name: Vinkelhastighed, unit: rad/s }
+    use_when:
+      - Før impulsmomentbevarelse – find $L$ før og efter.
+    steps:
+      - '$dL/dt = \sum\tau_\text{ydre}$.'
+    example:
+      text: En skive med inertimomentet {I} roterer med {omega}. Hvor stort er impulsmomentet?
+      find: L
+      unit: 'kg·m²/s'
+      inputs:
+        I: {value: '0,040 kg·m²'}
+        omega: {value: '10 rad/s'}
+
+  - id: angular_momentum_point
+    group: impulsmoment
+    name: Impulsmoment for en punktmasse
+    latex: '\vec L = \vec r\times m\vec v,\qquad L = mvr\sin\varphi'
+    calc:
+      equation: 'L = m*v*r*sin(phi)'
+      vars:
+        - {name: L, q: L, sym: 'L', label: Impulsmoment, unit: 'kg·m²/s'}
+        - {name: m, q: m, sym: 'm', label: Masse, unit: kg, default: '10 g'}
+        - {name: v, q: v, sym: 'v', label: Fart, unit: m/s, default: '400 m/s'}
+        - {name: r, q: r, sym: 'r', label: Afstand fra aksen, unit: m, default: '0.50 m'}
+        - {name: phi, q: phi, sym: '\varphi', label: Vinkel mellem r og v, unit: rad, default: '90°'}
+    summary: >-
+      En punktmasse, der bevæger sig forbi en akse, har impulsmoment om aksen – også i en ret linje. Det er
+      det, der bliver overført, når en kugle rammer en stang.
+    symbols:
+      - { sym: 'L', name: Impulsmoment om aksen, unit: 'kg·m²/s' }
+      - { sym: 'm,\ v', name: Masse og fart, unit: 'kg, m/s' }
+      - { sym: 'r\sin\varphi', name: Vinkelret afstand fra aksen til bevægelseslinjen, unit: m }
+    use_when:
+      - En kugle rammer og sætter sig fast i en stang eller en dør, der kan dreje.
+    steps:
+      - 'Efter stødet: $mvr = (I_\text{stang} + mr^2)\,\omega$.'
+    example:
+      text: En kugle på {m} med {v} rammer en dør {r} fra hængslet, vinkelret på døren ({phi}). Hvor stort er kuglens impulsmoment om hængslet?
+      find: L
+      unit: 'kg·m²/s'
+      inputs:
+        m: {value: '10 g'}
+        v: {value: '400 m/s'}
+        r: {value: '0,50 m'}
+        phi: {value: '90°'}
+
+  - id: angular_momentum_conservation
+    group: impulsmoment
+    name: Impulsmomentbevarelse
+    latex: 'I_1\omega_1 = I_2\omega_2'
+    calc:
+      equation: 'I_1*omega_1 = I_2*omega_2'
+      vars:
+        - {name: omega_2, q: omega2, sym: '\omega_2', label: Vinkelhastighed efter, unit: rad/s}
+        - {name: I_1, q: I1, sym: 'I_1', label: Inertimoment før, unit: 'kg·m²', default: '4.0 kg*m^2'}
+        - {name: omega_1, q: omega1, sym: '\omega_1', label: Vinkelhastighed før, unit: rad/s, default: '2.0 rad/s'}
+        - {name: I_2, q: I2, sym: 'I_2', label: Inertimoment efter, unit: 'kg·m²', default: '1.6 kg*m^2'}
+    summary: >-
+      Uden ydre kraftmoment er impulsmomentet bevaret. Trækker en skøjteløber armene ind, bliver $I$ mindre
+      og $\omega$ større.
+    symbols:
+      - { sym: 'I_1,\ I_2', name: Inertimoment før og efter, unit: 'kg·m²' }
+      - { sym: '\omega_1,\ \omega_2', name: Vinkelhastighed før og efter, unit: rad/s }
+    use_when:
+      - Skøjteløber, kontorstol, to skiver der kobles, en kugle der sætter sig fast i en stang.
+    steps:
+      - 'To skiver kobles: $I_1\omega_1 + I_2\omega_2 = (I_1 + I_2)\,\omega$.'
+      - Den kinetiske energi er ikke bevaret, når skiver kobles (det er et uelastisk stød).
+    example:
+      text: En skøjteløber har inertimomentet {I_1} og drejer med {omega_1}. Hun trækker armene ind til {I_2}. Hvor hurtigt drejer hun nu?
+      find: omega_2
+      unit: rad/s
+      inputs:
+        I_1: {value: '4,0 kg·m²'}
+        omega_1: {value: '2,0 rad/s'}
+        I_2: {value: '1,6 kg·m²'}
+    table: analog
