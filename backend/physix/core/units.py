@@ -50,9 +50,12 @@ def _normalize(text: str) -> str:
     s = str(text).strip()
     for a, b in _REPLACEMENTS:
         s = s.replace(a, b)
+    # Danish speed shorthand: km/t, m/t -> km/h, m/h (before pint interprets 't' as metric ton)
+    s = re.sub(r"\b(km|m|cm|mm)\s*/\s*t\b", r"\1/h", s)
     # astronomy: AU is the astronomical unit here, not pint's absorbance unit; Danish time and angle words
     for word, unit in (("AU", "au"), ("døgn", "day"), ("dage", "day"), ("dag", "day"), ("år", "year"),
-                       ("timer", "hour"), ("time", "hour"), ("grader", "deg"), ("grad", "deg")):
+                       ("timer", "hour"), ("time", "hour"), ("minutter", "min"), ("minut", "min"),
+                       ("sekunder", "s"), ("sekund", "s"), ("sek", "s"), ("grader", "deg"), ("grad", "deg")):
         s = re.sub(rf"(?<![A-Za-zæøåÆØÅ]){word}(?![A-Za-zæøåÆØÅ])", unit, s)
     s = re.sub(r"(\d),(\d)", r"\1.\2", s)                          # Danish decimal comma
     s = re.sub(r"(\d)\s*\*\s*10\s*\^\s*([+-]?\d+)", r"\1e\2", s)   # 1.07*10^24 -> 1.07e24

@@ -62,6 +62,21 @@ def test_analyze_falling_charge_detects_topics_and_values():
     assert any(q in qs for q in ("q", "Q_ch"))
 
 
+def test_danish_kmt_and_braking_to_stop():
+    txt = (
+        "En bil kører med en fart af 220 km/t og kommer til standsning på 4.60 sekunder "
+        "med konstant acceleration. Hvor langt kommer bilen?\n"
+        "A) 70.8 m\n"
+        "B) 103. m\n"
+        "C) 141. m\n"
+        "D) 195. m\n"
+    )
+    res = analyze.analyze_text(txt)
+    assert "kinematics" in res["chosen_topics"]
+    matched = [o["letter"] for o in res["options"] if o["matched"]]
+    assert "C" in matched
+
+
 def _minimal_pdf_with_text(lines: list[str]) -> bytes:
     """Create a valid 1-page PDF with real selectable text lines."""
     stream_lines = ["BT", "/F1 12 Tf", "72 720 Td", "18 TL"]

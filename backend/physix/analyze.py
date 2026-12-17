@@ -132,7 +132,7 @@ SIM_HINTS: list[tuple[str, str, str, list[str]]] = [
 UNIT_TOKENS = [
     "kJ/(kg*K)", "J/(kg*K)", "kJ/(kg·K)", "J/(kg·K)", "J/(kgK)", "kJ/(kgK)",
     "W/(m*K)", "W/(m·K)", "W/(mK)",
-    "km/h", "m/s^2", "m/s²", "m/s2", "m/s", "cm/s", "rad/s^2", "rad/s²", "rad/s",
+    "km/h", "km/t", "m/s^2", "m/s²", "m/s2", "m/s", "cm/s", "rad/s^2", "rad/s²", "rad/s",
     "kg*m^2", "kg·m²", "kg m^2", "kg/m^3", "kg/m³", "g/cm^3", "g/cm³",
     "kJ/kg", "J/kg", "V/m", "kV/m", "N/C", "N/m", "N·m", "N*m",
     "Pa", "kPa", "MPa", "atm", "bar",
@@ -140,7 +140,7 @@ UNIT_TOKENS = [
     "km", "cm", "mm", "µm", "um", "nm", "m",
     "kg", "mg", "µg", "ug", "g", "tons", "ton",
     "mL", "ml", "dL", "L",
-    "ms", "µs", "us", "ns", "min", "h", "s",
+    "sekunder", "sekund", "sek", "minutter", "minut", "timer", "ms", "µs", "us", "ns", "min", "h", "s",
     "mC", "µC", "uC", "nC", "pC", "C",
     "mA", "µA", "uA", "kA", "A",
     "kV", "mV", "V",
@@ -174,7 +174,7 @@ _CONTEXT_HINTS: list[tuple[str, list[str]]] = [
     ("T2", ["sluttemperatur", "koger", "final temperature", "varmes til", "afkøles til", "kogepladen er"]),
     ("T_h", ["kogepladen er", "varm side", "varme reservoir"]),
     ("T_c", ["vandet er", "kold side", "kolde reservoir"]),
-    ("v0", ["startfart", "starthastighed", "initial speed", "initial velocity"]),
+    ("v0", ["startfart", "starthastighed", "initial speed", "initial velocity", "med en fart", "fart af", "kører med"]),
     ("v", ["slutfart", "hastighed", "fart", "speed", "velocity"]),
     ("P_el", ["elektrisk effekt", "kompressor", "køleskab", "fryser", "varmepumpe"]),
     ("P", ["effekt", "varmestrøm", "leverer", "gasblus", "power"]),
@@ -586,6 +586,10 @@ def extract_values(question_text: str, selected_topics: list[dict]) -> tuple[lis
         if "v0" in q_ids and "v0" not in used_qs:
             rows.append({"q": "v0", "value": "0 m/s"})
             used_qs.add("v0")
+    if any(w in full_low for w in ("kommer til standsning", "til standsning", "står stille", "comes to a stop", "comes to rest", "until it stops")):
+        if "v" in q_ids and "v" not in used_qs:
+            rows.append({"q": "v", "value": "0 m/s"})
+            used_qs.add("v")
     if any(w in full_low for w in ("vand", "water")):
         if "V" in used_qs and "m" not in used_qs and "rho" in q_ids and "rho" not in used_qs:
             rows.append({"q": "rho", "value": "1000 kg/m^3"})
