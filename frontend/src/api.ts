@@ -281,6 +281,7 @@ export const toolsApi = {
   machines: <T,>(body: unknown) => request<T>("/api/tools/machines", { method: "POST", body: JSON.stringify(body) }),
   ratio: <T,>(body: unknown) => request<T>("/api/tools/ratio", { method: "POST", body: JSON.stringify(body) }),
   uncertainty: <T,>(body: unknown) => request<T>("/api/tools/uncertainty", { method: "POST", body: JSON.stringify(body) }),
+  scales: <T,>(body: unknown) => request<T>("/api/tools/scales", { method: "POST", body: JSON.stringify(body) }),
 };
 
 export const unitsApi = {

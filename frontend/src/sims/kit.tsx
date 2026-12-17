@@ -199,3 +199,21 @@ export function useSolve<T>(fn: () => Promise<T>, deps: unknown[], wait = 300): 
   }, deps);
   return { data, error, busy };
 }
+
+/** A plain number field for tables (decimal comma), red when it cannot be read. */
+export function NumIn({ value, onChange, label, width }: { value: number; onChange: (v: number) => void; label: string; width?: number }) {
+  const [text, setText] = useState(String(value).replace(".", ","));
+  const [prev, setPrev] = useState(value);
+  if (prev !== value) { setPrev(value); setText(String(value).replace(".", ",")); }
+  const bad = text.trim() !== "" && !Number.isFinite(Number(text.replace(",", ".").replace(/−/g, "-")));
+  return (
+    <input className={`cyc-in${bad ? " is-bad" : ""}`} value={text} aria-label={label} spellCheck={false}
+      style={width ? { width: `${width}ch` } : undefined}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = Number(e.target.value.replace(",", ".").replace(/−/g, "-"));
+        if (e.target.value.trim() && Number.isFinite(n)) onChange(n);
+      }}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") (e.target as HTMLInputElement).blur(); }} />
+  );
+}

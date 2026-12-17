@@ -1704,3 +1704,38 @@ kbd {
 .page-sim .sim-lead { margin-top: 0; }
 .page-sim .sim-svg { max-width: 620px; }
 .series-in { width: 100%; min-height: 70px; padding: 8px; border: 1px solid #4e5157; border-radius: 4px; background: var(--editor); color: var(--num); font: 13px var(--mono); resize: vertical; }
+/* collision */
+.col-label { fill: var(--text-soft); font: 600 12px var(--ui); }
+.col-ground { stroke: #4e5157; stroke-width: 2; }
+.col-b1 { fill: rgba(86, 168, 245, 0.35); stroke: #56a8f5; }
+.col-b2 { fill: rgba(224, 108, 117, 0.35); stroke: #e06c75; }
+.col-m { fill: var(--text); font: 600 12px var(--ui); }
+.col-v { fill: var(--num); font: 12px var(--mono); }
+.col-arrow { stroke: #e0bb65; stroke-width: 2.4; }
+.col-p1 { stroke: #56a8f5; stroke-width: 2.4; } .col-p2 { stroke: #e06c75; stroke-width: 2.4; } .col-pt { stroke: #e0bb65; stroke-width: 2.6; stroke-dasharray: 6 3; }
+/* graph area */
+.ga-fill { fill: rgba(224, 187, 101, 0.22); }
+.ga-line { fill: none; stroke: #e0bb65; stroke-width: 2.4; }
+.ga-pt { fill: #dfe1e5; stroke: #1e1f22; stroke-width: 2; cursor: grab; }
+/* energy track */
+.et-ground { stroke: #4e5157; stroke-width: 1.5; }
+.et-track { stroke: #bcbec4; stroke-width: 3; }
+.et-track--rough { stroke: #c77d55; stroke-dasharray: 6 3; }
+.et-pt { fill: #56a8f5; } .et-pt--no { fill: #6f737a; }
+.et-stop { fill: none; stroke: #e06c75; stroke-width: 2.4; }
+.et-label { fill: var(--text-soft); font: 600 12px var(--ui); }
+.et-U { fill: #56a8f5; } .et-K { fill: #e0bb65; } .et-Q { fill: #c77d55; }
+.et-legend text { fill: var(--text-soft); font: 11px var(--ui); }
+/* inertia + pulley */
+.in-body { fill: rgba(86, 168, 245, 0.3); stroke: #56a8f5; }
+.in-ring { fill: none; stroke: #56a8f5; stroke-width: 3; }
+.in-hole { fill: var(--editor); stroke: #6f737a; stroke-dasharray: 4 3; }
+.in-pt { fill: #e0bb65; } .in-rod { stroke: #e0bb65; stroke-width: 5; stroke-linecap: round; }
+.in-axis { fill: #e06c75; font: 700 16px var(--ui); }
+.pl-string { stroke: #bcbec4; stroke-width: 1.5; } .pl-ceil { stroke: #6f737a; stroke-width: 4; }
+.pl-wheel { fill: rgba(86, 168, 245, 0.25); stroke: #56a8f5; stroke-width: 2; } .pl-hub { fill: #dfe1e5; }
+.pl-table { fill: #4e5157; }
+.pl-m1 { fill: rgba(224, 108, 117, 0.35); stroke: #e06c75; } .pl-m2 { fill: rgba(224, 187, 101, 0.3); stroke: #e0bb65; }
+.pl-t { fill: var(--text); font: 600 12px var(--ui); }
+/* scales */
+.scales-list { margin: 0; padding-left: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 16px; }

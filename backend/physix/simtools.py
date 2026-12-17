@@ -555,3 +555,99 @@ def uncertainty(formula: dict, unknown: str, rel: dict, values: dict) -> dict:
     quad = math.sqrt(sum(t["contrib"] ** 2 for t in terms))
     lin = sum(t["contrib"] for t in terms)
     return {"terms": terms, "rel": quad, "rel_max": lin}
+
+
+# ---------------------------------------------------------------- natural scales (dimensional analysis)
+
+_BASE = [("[mass]", "M"), ("[length]", "L"), ("[time]", "T"), ("[temperature]", "Θ"), ("[current]", "I"), ("[substance]", "N")]
+_TARGETS = {"masse": {"M": 1}, "laengde": {"L": 1}, "tid": {"T": 1}, "dimensionsloes": {}}
+_EXPONENTS = [sp.Rational(x, 2) for x in (-4, -3, -2, -1, 1, 2, 3, 4)]
+
+
+def _dims(unit: str) -> dict[str, sp.Rational]:
+    """Exponents of M, L, T … of a unit ("N", "kg/s", "m/s²")."""
+    from .core.units import _normalize, ureg
+
+    text = (unit or "").strip()
+    if not text or text == "1":
+        return {}
+    try:
+        d = ureg.Quantity(1, _normalize(text)).dimensionality
+    except Exception as exc:  # noqa: BLE001
+        raise CalcError(f"Kunne ikke læse enheden '{unit}'.") from exc
+    out = {}
+    for key, short in _BASE:
+        if key in d and d[key]:
+            out[short] = sp.nsimplify(d[key], rational=True)
+    return out
+
+
+def _dim_text(d: dict) -> str:
+    """{'M': 1, 'T': -1} → 'M T⁻¹' (1 for dimensionless)."""
+    sup = str.maketrans("-0123456789/", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹ᐟ")
+    parts = [k + ("" if d[k] == 1 else str(d[k]).translate(sup)) for _, k in _BASE if d.get(k)]
+    return " ".join(parts) or "1 (dimensionsløs)"
+
+
+def _add(a: dict, b: dict, k=1) -> dict:
+    out = dict(a)
+    for key, v in b.items():
+        out[key] = out.get(key, 0) + k * v
+        if out[key] == 0:
+            del out[key]
+    return out
+
+
+def scales(variables: list[dict], target: str, candidate: str) -> dict:
+    """Combinations m^a g^b … with the dimension of a mass, length or time (or a given unit)."""
+    names = [str(v.get("name", "")).strip() for v in variables]
+    if len(set(names)) != len(names) or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", n) for n in names):
+        raise CalcError("Giv hver variabel et kort navn med bogstaver (fx m, g, h, k), og brug hvert navn én gang.")
+    if len(names) > 8:
+        raise CalcError("Højst 8 variable.")
+    dims = {n: _dims(str(v.get("unit", ""))) for n, v in zip(names, variables)}
+    goal = _TARGETS.get(target) if target in _TARGETS else _dims(target)
+
+    # search over half-integer exponents with integer vectors (exponent × 2 against dimension × 2)
+    from itertools import combinations, product
+    keys = [k for _, k in _BASE]
+    vec = {n: tuple(int(2 * dims[n].get(k, 0)) for k in keys) for n in names}
+    halves = [int(2 * e) for e in _EXPONENTS]
+    want = tuple(int(4 * goal.get(k, 0)) for k in keys)  # (2e)·(2d) = 4·e·d
+    found = []
+    for size in ((1, 2, 3, 4) if len(names) <= 6 else (1, 2, 3)):
+        for subset in combinations(names, size):
+            vs = [vec[n] for n in subset]
+            for exps in product(halves, repeat=size):
+                if all(sum(e * v[i] for e, v in zip(exps, vs)) == want[i] for i in range(len(keys))):
+                    found.append({n: sp.Rational(e, 2) for n, e in zip(subset, exps)})
+    found.sort(key=lambda c: (len(c), sum(abs(e) for e in c.values()), sum(1 for e in c.values() if e.q != 1)))
+    syms = {n: sp.Symbol(n, positive=True) for n in names}
+    out = [{"latex": sp.latex(sp.Mul(*[syms[n] ** e for n, e in c.items()])),
+            "powers": {n: str(e) for n, e in c.items()}} for c in found[:14]]
+
+    check = None
+    if (candidate or "").strip():
+        try:
+            expr = parse_expr(candidate.replace("^", "**"), local_dict=syms)
+        except Exception as exc:  # noqa: BLE001
+            raise CalcError(f"Kunne ikke læse udtrykket '{candidate}'.") from exc
+        term_dims = []
+        for term in sp.Add.make_args(sp.expand(expr)):
+            d = {}
+            for base, e in term.as_powers_dict().items():
+                if base.is_number:
+                    continue
+                if not (base.is_Symbol and str(base) in dims and e.is_number):
+                    raise CalcError("Udtrykket må kun bestå af produkter og potenser af variablene.")
+                d = _add(d, dims[str(base)], sp.nsimplify(e))
+            term_dims.append(d)
+        same = all(t == term_dims[0] for t in term_dims)
+        check = {"latex": sp.latex(expr), "dim": _dim_text(term_dims[0]) if same else None,
+                 "consistent": same, "match": same and term_dims[0] == goal}
+
+    return {
+        "matrix": {"rows": [s for _, s in _BASE if any(s in d for d in dims.values()) or s in goal],
+                   "cols": names, "dims": {n: {k: str(v) for k, v in d.items()} for n, d in dims.items()}},
+        "goal": _dim_text(goal), "scales": out, "check": check,
+    }

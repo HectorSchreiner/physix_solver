@@ -11,6 +11,11 @@ import { OrbitTool } from "./Orbit";
 import { SlidingLoopTool } from "./SlidingLoop";
 import { RatioTool, UncertaintyTool } from "./FormulaTools";
 import { SeriesTool } from "./Series";
+import { EnergyTrackTool } from "./EnergyTrack";
+import { GraphAreaTool } from "./GraphArea";
+import { CollisionTool } from "./Collision";
+import { InertiaTool, PulleyTool } from "./Rotation";
+import { ScalesTool } from "./Scales";
 
 /**
  * The visual tools, each listed under the topics it belongs to (Værktøjer › Simuleringer).
@@ -75,6 +80,36 @@ export const SIMS: SimDef[] = [
     id: "sloejfe", title: "Sløjfe gennem et felt",
     summary: "En rektangulær sløjfe trækkes med konstant fart ind i et magnetfelt, igennem og ud igen. Se fluxen, den inducerede strøm og den bremsende kraft som funktion af tiden – med retning efter Lenz' lov.",
     topics: ["induction"], Component: SlidingLoopTool,
+  },
+  {
+    id: "energibane", title: "Energiregnskab",
+    summary: "Byg en bane af punkter med højder, friktion og fjedre. Se farten og energien i hvert punkt, hvor meget der bliver til varme – og hvor legemet stopper, hvis det ikke når frem.",
+    topics: ["energy"], Component: EnergyTrackTool,
+  },
+  {
+    id: "grafareal", title: "Graf-areal",
+    summary: "Tegn kraften som en graf over vejen eller tiden. Arealet giver arbejdet eller kraftstødet – og med en masse farten bagefter.",
+    topics: ["energy", "momentum"], Component: GraphAreaTool,
+  },
+  {
+    id: "stoed", title: "Stød",
+    summary: "To legemer støder sammen på en linje – elastisk, uelastisk eller derimellem – eller i planen, hvor de hænger sammen. Hastigheder, impuls og energitab før og efter.",
+    topics: ["momentum"], Component: CollisionTool,
+  },
+  {
+    id: "inertimoment", title: "Inertimomentbygger",
+    summary: "Sæt et legeme sammen af skiver, ringe, stænger, punktmasser og huller i afstanden d fra aksen. Steiners sætning giver det samlede inertimoment.",
+    topics: ["rotation"], Component: InertiaTool,
+  },
+  {
+    id: "trisse", title: "Trisse og lod",
+    summary: "En snor over en trisse med masse: ét lod, to lodder eller en klods på et bord. Acceleration, snorkræfter, og fart og vinkelhastighed efter et fald.",
+    topics: ["rotation"], Component: PulleyTool,
+  },
+  {
+    id: "dimensioner", title: "Dimensionsanalyse",
+    summary: "Skriv modellens variable med enheder. Få dimensionsmatricen, de naturlige skalaer for masse, længde og tid, dimensionsløse grupper – og tjek dit eget udtryk.",
+    topics: "all", Component: ScalesTool,
   },
   {
     id: "maaleserie", title: "Måleserie",

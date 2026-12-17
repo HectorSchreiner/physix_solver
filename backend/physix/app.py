@@ -169,6 +169,11 @@ def tool_ratio(body: dict) -> dict:
     return _tool(simtools.ratio, f, body.get("unknown", ""), body.get("factors") or {}, body.get("values") or {})
 
 
+@app.post("/api/tools/scales")
+def tool_scales(body: dict) -> dict:
+    return _tool(simtools.scales, body.get("variables") or [], str(body.get("target", "laengde")), str(body.get("candidate", "")))
+
+
 @app.post("/api/tools/uncertainty")
 def tool_uncertainty(body: dict) -> dict:
     f = _formula(body.get("topic", ""), body.get("formula", ""))
