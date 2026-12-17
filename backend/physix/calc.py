@@ -19,7 +19,7 @@ import math
 import sympy as sp
 from sympy.parsing.sympy_parser import parse_expr
 
-from .core.units import convert, fmt, fmt_latex, parse_quantity
+from .core.units import convert, fmt, fmt_latex, parse_quantity, parse_quantity_with_uncertainty
 
 
 class CalcError(ValueError):
@@ -54,6 +54,33 @@ def _pick_root(roots: list[sp.Expr], var: dict) -> sp.Expr:
     return real[0]
 
 
+def _report_unc(value: float, unc: float, unit: str = "") -> str:
+    """Format 'value ± unc unit' by DTU's rounding rule (2 sig figs if unc starts with 1–3, else 1)."""
+    if not math.isfinite(unc) or unc <= 0:
+        return f"{fmt(value)} {unit}".strip()
+    if abs(value) >= 1e5 or (value != 0 and abs(value) < 1e-3) or unc >= 1e5 or unc < 1e-4:
+        return f"({fmt(value, 4)} ± {fmt(unc, 2)}) {unit}".strip()
+
+    def dec_for(u: float) -> int:
+        e = math.floor(math.log10(u))
+        first = int(math.floor(u / (10 ** e) + 1e-9))
+        return -(e - (1 if first < 4 else 0))
+
+    dec = dec_for(unc)
+    u_r = round(unc, dec)
+    if u_r > 0:
+        again = dec_for(u_r)
+        if again < dec:
+            dec = again
+            u_r = round(unc, dec)
+    v_r = round(value, dec)
+    if dec > 0:
+        s_v, s_u = f"{v_r:.{dec}f}", f"{u_r:.{dec}f}"
+    else:
+        s_v, s_u = str(int(round(v_r))), str(int(round(u_r)))
+    return f"{s_v} ± {s_u} {unit}".strip()
+
+
 def solve(formula: dict, unknown: str, values: dict[str, str], out_unit: str | None = None) -> dict:
     spec = formula.get("calc")
     if not spec:
@@ -65,8 +92,9 @@ def solve(formula: dict, unknown: str, values: dict[str, str], out_unit: str | N
     eq = _equation(spec, syms)
     target = by_name[unknown]
 
-    # 1. parse the known values into SI numbers
+    # 1. parse the known values (and optional ± uncertainties) into SI numbers
     known: dict[sp.Symbol, float] = {}
+    uncs: dict[sp.Symbol, float] = {}
     for name, var in by_name.items():
         if name == unknown:
             continue
@@ -74,7 +102,10 @@ def solve(formula: dict, unknown: str, values: dict[str, str], out_unit: str | N
         if not raw:
             raise CalcError(f"Udfyld {var['label'].lower()} ({name}).")
         try:
-            known[syms[name]] = parse_quantity(raw, var.get("unit", ""), delta=bool(var.get("delta")))
+            val, u_val = parse_quantity_with_uncertainty(raw, var.get("unit", ""), delta=bool(var.get("delta")))
+            known[syms[name]] = val
+            if u_val is not None and u_val > 0:
+                uncs[syms[name]] = u_val
         except Exception as exc:  # noqa: BLE001 - pint/parse errors become a readable message
             unit = var.get("unit", "")
             raise CalcError(
@@ -103,6 +134,22 @@ def solve(formula: dict, unknown: str, values: dict[str, str], out_unit: str | N
     except TypeError as exc:
         raise CalcError("Resultatet er ikke et reelt tal – tjek fortegn og enheder.") from exc
 
+    # 2b. exact symbolic Gaussian error propagation when any input has ± uncertainty
+    unc_si: float | None = None
+    unc_max_si: float | None = None
+    raw_contribs: list[tuple[str, float]] = []
+    if uncs:
+        for s, dx in uncs.items():
+            try:
+                deriv = abs(float(sp.N(sp.diff(expr, s).subs(exact))))
+            except (TypeError, ValueError):
+                deriv = 0.0
+            if math.isfinite(deriv):
+                raw_contribs.append((str(s), deriv * dx))
+        if raw_contribs:
+            unc_si = math.hypot(*(c for _, c in raw_contribs))
+            unc_max_si = sum(c for _, c in raw_contribs)
+
     # 3. steps as LaTeX
     sub_names = {
         s: rf"\left({fmt_latex(known[s])}{_unit_tex(by_name[str(s)].get('unit', ''))}\right)"
@@ -119,28 +166,73 @@ def solve(formula: dict, unknown: str, values: dict[str, str], out_unit: str | N
         {"text": "Resultat", "latex": f"{sym_tex} = {fmt_latex(value)}{_unit_tex(si_unit)}"},
     ]
 
-    # 4. optional conversion of the answer
+    # 4. optional conversion of the answer (and uncertainty)
     display_value, display_unit = value, si_unit
+    display_unc = unc_si
+    display_unc_max = unc_max_si
+    conv_scale = 1.0
     if out_unit and out_unit.strip() == "%" and not si_unit:  # a pure number shown in percent
         display_value, display_unit = value * 100, "%"
+        conv_scale = 100.0
+        if display_unc is not None:
+            display_unc *= 100.0
+        if display_unc_max is not None:
+            display_unc_max *= 100.0
         steps.append({"text": "I procent", "latex": f"{sym_tex} = {fmt_latex(display_value)}\\,\\%"})
     elif out_unit and out_unit.strip() and si_unit:
         try:
             display_value = convert(f"{value} {si_unit}", out_unit.strip(), delta=bool(target.get("delta")))
             display_unit = out_unit.strip()
+            conv_scale = abs(convert(f"1 {si_unit}", display_unit, delta=True))
+            if display_unc is not None:
+                display_unc = unc_si * conv_scale
+            if display_unc_max is not None:
+                display_unc_max = unc_max_si * conv_scale
             steps.append({"text": f"Omregnet til {display_unit}",
                           "latex": f"{sym_tex} = {fmt_latex(display_value)}{_unit_tex(display_unit)}"})
         except Exception as exc:  # noqa: BLE001
             raise CalcError(f"Kan ikke omregne {si_unit} til '{out_unit}'.") from exc
 
-    return {
+    contributions = []
+    if display_unc is not None and display_unc > 0:
+        steps.append({
+            "text": "Usikkerhedsforplantning",
+            "latex": rf"\delta({sym_tex}) = {fmt_latex(display_unc)}{_unit_tex(display_unit)}"
+                     rf" \;\Rightarrow\; {sym_tex} = {fmt_latex(display_value)} \pm {fmt_latex(display_unc)}{_unit_tex(display_unit)}",
+        })
+        total_sq = sum(c * c for _, c in raw_contribs)
+        for name, c_si in sorted(raw_contribs, key=lambda item: -item[1]):
+            var = by_name[name]
+            c_disp = c_si * conv_scale
+            contributions.append({
+                "name": name,
+                "q": var.get("q", name),
+                "sym": var.get("sym", name),
+                "label": var["label"],
+                "delta": c_disp,
+                "display": f"{fmt(c_disp, 3)} {display_unit}".strip(),
+                "share_pct": round(100.0 * (c_si * c_si) / total_sq, 1) if total_sq > 0 else 0.0,
+            })
+
+    shown = (
+        _report_unc(display_value, display_unc, display_unit)
+        if display_unc is not None and display_unc > 0
+        else f"{fmt(display_value)} {display_unit}".strip()
+    )
+    out = {
         "unknown": unknown,
         "label": target["label"],
         "value": value,
         "unit": si_unit,
-        "display": f"{fmt(display_value)} {display_unit}".strip(),
+        "display": shown,
         "steps": steps,
     }
+    if unc_si is not None and unc_si > 0:
+        out["unc"] = unc_si
+        out["unc_max"] = unc_max_si
+        out["unc_max_display"] = f"{fmt(display_unc_max, 3)} {display_unit}".strip()
+        out["contributions"] = contributions
+    return out
 
 
 def convert_quantity(value: str, to: str, delta: bool = False) -> dict:
@@ -203,9 +295,12 @@ def explore(topic: dict, known: dict[str, str], target: str | None = None, max_r
     for qid in given:  # heat, time, ΔT … are used as positive sizes, like the answer options
         q = catalog[qid]
         if q.get("magnitude"):
-            si = parse_quantity(values[qid], q.get("unit", ""), delta=bool(q.get("delta")))
+            si, u_si = parse_quantity_with_uncertainty(values[qid], q.get("unit", ""), delta=bool(q.get("delta")))
             if si < 0:
-                values[qid] = f"{abs(si)} {q.get('unit', '')}".strip()
+                if u_si is not None and u_si > 0:
+                    values[qid] = f"{abs(si)} +- {u_si} {q.get('unit', '')}".strip()
+                else:
+                    values[qid] = f"{abs(si)} {q.get('unit', '')}".strip()
     for rule in topic.get("rules", []):  # combinations that suggest a mix-up
         if all(x in given for x in rule.get("if_given", [])) and not any(x in given for x in rule.get("unless_given", [])):
             warnings.append({"q": rule["if_given"][-1], "text": rule["text"].strip()})
@@ -270,13 +365,20 @@ def explore(topic: dict, known: dict[str, str], target: str | None = None, max_r
                 res["display"] = res["display"].lstrip("-")
                 res["steps"].append({"text": "Brug størrelsen", "latex": f"|{q['sym']}| = {fmt_latex(res['value'])}"
                                      + (rf"\,\text{{{u.get('unit')}}}" if u.get("unit") else "")})
-            values[u["q"]] = f"{res['value']} {u.get('unit', '')}".strip()
-            derived.append({
+            if res.get("unc"):
+                values[u["q"]] = f"{res['value']} +- {res['unc']} {u.get('unit', '')}".strip()
+            else:
+                values[u["q"]] = f"{res['value']} {u.get('unit', '')}".strip()
+            entry = {
                 "q": u["q"], "sym": q["sym"], "label": q["label"], "display": res["display"],
                 "formula_id": f["id"], "formula": f["name"], "topic_id": f.get("_topic", topic.get("id")),
                 "uses": [catalog[v["q"]]["sym"] for v in vars_ if v is not u],
                 "steps": res["steps"],
-            })
+            }
+            if res.get("contributions"):
+                entry["contributions"] = res["contributions"]
+                entry["unc_max_display"] = res.get("unc_max_display")
+            derived.append(entry)
             progress = True
         if not progress:
             break

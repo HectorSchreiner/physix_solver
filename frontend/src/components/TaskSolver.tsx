@@ -221,6 +221,18 @@ export function TaskSolver({ topic: topicProp, session, onSession, link }: {
                       <>{d.label.toLowerCase()}: givet af processen ({d.formula.toLowerCase()})</>
                     )}
                   </span>
+                  {d.contributions?.length ? (
+                    <span className="task-via task-unc-contrib">
+                      Usikkerhedsbidrag:{" "}
+                      {d.contributions.map((c, i) => (
+                        <span key={c.name}>
+                          {i > 0 ? " · " : ""}
+                          <Tex tex={c.sym} />: {daNumber(c.display)} ({daNumber(String(c.share_pct))} %)
+                        </span>
+                      ))}
+                      {d.unc_max_display && d.contributions.length > 1 ? <> · værste tilfælde: ± {daNumber(d.unc_max_display)}</> : null}
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>

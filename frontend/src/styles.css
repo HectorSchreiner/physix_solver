@@ -1103,6 +1103,29 @@ kbd {
 .pane-handle:hover::after, .pane-handle.is-dragging::after {
   left: 1px; width: 3px; background: var(--accent);
 }
+
+/* Auto analyze bar, region-marking boxes and result card on a question figure */
+.qview-figure-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.qview-figure-actions { display: flex; align-items: center; gap: 6px; }
+.analyze-mark-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; padding: 6px 8px; border-radius: 5px; background: var(--editor); }
+.qview-img-wrap { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+.qview-img-wrap.is-marking { cursor: crosshair; touch-action: none; user-select: none; }
+.qview-img-wrap img { display: block; max-width: 100%; }
+.analyze-box { position: absolute; pointer-events: none; border-radius: 3px; box-sizing: border-box; }
+.analyze-box > span { position: absolute; top: 2px; left: 4px; padding: 1px 5px; border-radius: 3px; font: 600 10px/1.3 var(--ui); color: #fff; }
+.analyze-box--q { border: 2px solid #61afef; background: rgba(97, 175, 239, 0.14); }
+.analyze-box--q > span { background: #3574f0; }
+.analyze-box--a { border: 2px solid #6aab73; background: rgba(106, 171, 115, 0.14); }
+.analyze-box--a > span { background: #499c54; }
+.analyze-box.is-live { border-style: dashed; }
+.analyze-result { margin-top: 8px; padding: 8px 10px; border-radius: 5px; background: var(--editor); border: 1px solid var(--divider); font-size: 12px; display: flex; flex-direction: column; gap: 5px; }
+.analyze-result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-soft); }
+.analyze-match { margin: 0; color: #6aab73; font-weight: 600; }
+.analyze-warn { margin: 0; color: var(--warn); }
+.analyze-details { color: var(--muted); }
+.analyze-details summary { cursor: pointer; }
+.analyze-text-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px; }
+.analyze-text-grid pre { margin: 4px 0 0; padding: 6px 8px; border-radius: 4px; background: var(--panel); color: var(--text-soft); white-space: pre-wrap; font: 11px/1.4 var(--mono); max-height: 140px; overflow: auto; }
 .navpanel-head { flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; font-weight: 600; }
 .navpanel .tree { flex: 1; min-height: 0; overflow: auto; }
 .tab-lead { align-self: center; margin: 0 4px 0 -2px; width: 26px; height: 26px; }

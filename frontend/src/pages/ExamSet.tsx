@@ -1,6 +1,6 @@
 import { KeyboardEvent, MouseEvent as ReactMouseEvent, MutableRefObject, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Block, Box, Draft, ExamQuestion, ExamSet, ExamWork, Topic, examsetsApi, topicsApi } from "../api";
+import { AnalyzeResult, Block, Box, Draft, ExamQuestion, ExamSet, ExamWork, Topic, examsetsApi, topicsApi } from "../api";
 import { FolderIcon, LockIcon, OpenExamButton, useExamOpener } from "../components/ExamOpen";
 import { Ask, Confirm, FileMenu, FileView } from "../components/FileMenu";
 import { Loading, MainToolbar } from "../components/Layout";
@@ -1670,15 +1670,9 @@ function QuestionPage(props: PageCommon & {
           ) : null}
 
           {q.crop ? (
-            <figure className="qview-figure">
-              <span className="qview-figure-label">Opgaven</span>
-              <img src={examsetsApi.img(setId, q.crop)} alt={`Opgave ${q.n}, klippet ud af side ${q.page}`} />
-              <figcaption>
-                Udsnit fra side {q.page} ·{" "}
-                <button type="button" className="link-btn" onClick={props.onShowInPdf}>Vis i PDF</button> ·{" "}
-                <button type="button" className="link-btn" onClick={props.onRecut}>Klip ud igen</button>
-              </figcaption>
-            </figure>
+            <QuestionFigure setId={setId} q={q} topics={topics} onTopics={props.onTopics}
+              blocks={blocks} onBlocks={onBlocks}
+              onShowInPdf={props.onShowInPdf} onRecut={props.onRecut} />
           ) : null}
 
           <PageEditor blocks={blocks.filter((b) => !isPin(b) && !isSimBlock(b))} onChange={(b) => onBlocks([...blocks.filter((x) => isPin(x) || isSimBlock(x)), ...b])}
@@ -1699,6 +1693,192 @@ function QuestionPage(props: PageCommon & {
 }
 
 /** "Mit svar" A–J, in the bar at the bottom of a question page. Only whether you answered is shown, not right or wrong. */
+function QuestionFigure(props: {
+  setId: string; q: ExamQuestion; topics: Topic[];
+  onTopics: (ids: string[]) => void;
+  blocks: Block[]; onBlocks: (b: Block[]) => void;
+  onShowInPdf: () => void; onRecut: () => void;
+}) {
+  const { setId, q, topics, onTopics, blocks, onBlocks } = props;
+  const storeKey = `physix.analyze.boxes.${setId}.${q.n}`;
+  const [boxes, setBoxes] = useState<{ q?: Box; a?: Box }>(() => {
+    try { return JSON.parse(localStorage.getItem(storeKey) ?? "{}"); } catch { return {}; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(storeKey, JSON.stringify(boxes)); } catch { /* ignore */ }
+  }, [storeKey, boxes]);
+
+  const [markMode, setMarkMode] = useState<"off" | "q" | "a">("off");
+  const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<AnalyzeResult | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  const relPoint = (e: { clientX: number; clientY: number }) => {
+    const r = wrapRef.current?.getBoundingClientRect();
+    if (!r || !r.width || !r.height) return { x: 0, y: 0 };
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+    };
+  };
+
+  const runAnalyze = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await examsetsApi.analyzeQuestion(setId, q.n, {
+        question_box: boxes.q,
+        answer_box: boxes.a,
+        topic_ids: topics.length ? topics.map((t) => t.id) : undefined,
+      });
+      setResult(res);
+      if (!topics.length && res.chosen_topics.length) {
+        onTopics(res.chosen_topics);
+      }
+      if (res.rows.length) {
+        const existingIdx = blocks.findIndex((b) => b.kind === "solver");
+        if (existingIdx >= 0) {
+          const cur = blocks[existingIdx];
+          if (cur.kind === "solver") {
+            const next = blocks.map((b, i) =>
+              i === existingIdx ? { ...cur, session: { ...cur.session, rows: res.rows } } : b
+            );
+            onBlocks(next);
+          }
+        } else {
+          onBlocks(normalize([...blocks, solverBlock({ rows: res.rows, target: "" })]));
+        }
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Kunne ikke analysere opgaven.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const boxStyle = (b: Box) => ({
+    left: `${b[0] * 100}%`,
+    top: `${b[1] * 100}%`,
+    width: `${(b[2] - b[0]) * 100}%`,
+    height: `${(b[3] - b[1]) * 100}%`,
+  });
+
+  const liveBox: Box | null = drag
+    ? [Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.max(drag.x0, drag.x1), Math.max(drag.y0, drag.y1)]
+    : null;
+  const matched = (result?.options ?? []).filter((o) => o.matched);
+
+  return (
+    <figure className="qview-figure">
+      <div className="qview-figure-bar">
+        <span className="qview-figure-label">Opgaven</span>
+        <span className="qview-figure-actions">
+          <button type="button" className="btn btn--small btn--primary" disabled={busy} onClick={() => void runAnalyze()}>
+            {busy ? "Analyserer …" : "Auto analyze"}
+          </button>
+          <button type="button" className={`btn btn--small${markMode !== "off" ? " btn--on" : ""}`}
+            aria-pressed={markMode !== "off"}
+            onClick={() => setMarkMode((m) => (m === "off" ? "q" : "off"))}>
+            Markér spørgsmål / svar
+          </button>
+        </span>
+      </div>
+
+      {markMode !== "off" ? (
+        <div className="analyze-mark-bar" role="toolbar" aria-label="Markér områder på opgaven">
+          <div className="sim-tabs" role="group" aria-label="Områdetype">
+            <button type="button" className={markMode === "q" ? "is-on" : ""} onClick={() => setMarkMode("q")}>Spørgsmål</button>
+            <button type="button" className={markMode === "a" ? "is-on" : ""} onClick={() => setMarkMode("a")}>Svar</button>
+          </div>
+          <span className="muted small">Træk med musen på billedet for at markere {markMode === "q" ? "spørgsmålet" : "svarmulighederne"}.</span>
+          {boxes.q || boxes.a ? (
+            <button type="button" className="link-btn" onClick={() => setBoxes({})}>Ryd markering</button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div ref={wrapRef}
+        className={`qview-img-wrap${markMode !== "off" ? " is-marking" : ""}`}
+        onPointerDown={(e) => {
+          if (markMode === "off" || e.button !== 0) return;
+          e.preventDefault();
+          const pt = relPoint(e);
+          setDrag({ x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y });
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (!drag) return;
+          const pt = relPoint(e);
+          setDrag((d) => (d ? { ...d, x1: pt.x, y1: pt.y } : null));
+        }}
+        onPointerUp={(e) => {
+          if (!drag || markMode === "off") return;
+          const b: Box = [
+            Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1),
+            Math.max(drag.x0, drag.x1), Math.max(drag.y0, drag.y1),
+          ];
+          setDrag(null);
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+          if (b[2] - b[0] >= 0.03 && b[3] - b[1] >= 0.02) {
+            setBoxes((old) => (markMode === "q" ? { ...old, q: b } : { ...old, a: b }));
+          }
+        }}
+        onPointerCancel={() => setDrag(null)}>
+        <img src={examsetsApi.img(setId, q.crop!)} alt={`Opgave ${q.n}, klippet ud af side ${q.page}`} draggable={false} />
+        {boxes.q ? <div className="analyze-box analyze-box--q" style={boxStyle(boxes.q)}><span>Spørgsmål</span></div> : null}
+        {boxes.a ? <div className="analyze-box analyze-box--a" style={boxStyle(boxes.a)}><span>Svar</span></div> : null}
+        {liveBox ? <div className={`analyze-box analyze-box--${markMode} is-live`} style={boxStyle(liveBox)} /> : null}
+      </div>
+
+      {error ? <p className="cut-pop-error" role="alert">{error}</p> : null}
+
+      {result ? (
+        <div className="analyze-result" role="status">
+          <div className="analyze-result-head">
+            <span>
+              {result.topics.length
+                ? <>Emne: <strong>{result.topics.map((t) => t.title).join(", ")}</strong></>
+                : "Intet emne genkendt"}
+              {" · "}
+              {result.rows.length} {result.rows.length === 1 ? "værdi" : "værdier"} sat ind i Opgave-solveren
+            </span>
+            <button type="button" className="link-btn" onClick={() => setResult(null)}>Skjul</button>
+          </div>
+          {matched.length ? (
+            <p className="analyze-match">
+              Mulige svar-match: {matched.map((o) => `${o.letter}) ${o.match_label}`).join(" · ")}
+            </p>
+          ) : null}
+          {result.sim ? (
+            <p className="analyze-sim">
+              Foreslået simulering:{" "}
+              <Link to={`/vaerktoejer/${result.sim.topic}?sim=${result.sim.id}`} className="link-btn">
+                Åbn {result.sim.title}
+              </Link>
+            </p>
+          ) : null}
+          {result.warnings.map((w, i) => <p key={i} className="analyze-warn">{w}</p>)}
+          <details className="analyze-details">
+            <summary>Vis aflæst tekst</summary>
+            <div className="analyze-text-grid">
+              <div><strong>Spørgsmål</strong><pre>{result.question_text || "(tom)"}</pre></div>
+              {result.answer_text ? <div><strong>Svar</strong><pre>{result.answer_text}</pre></div> : null}
+            </div>
+          </details>
+        </div>
+      ) : null}
+
+      <figcaption>
+        Udsnit fra side {q.page} ·{" "}
+        <button type="button" className="link-btn" onClick={props.onShowInPdf}>Vis i PDF</button> ·{" "}
+        <button type="button" className="link-btn" onClick={props.onRecut}>Klip ud igen</button>
+      </figcaption>
+    </figure>
+  );
+}
+
 function AnswerLine({ n, answer, onAnswer }: { n: number; answer: string; onAnswer: (a: string) => void }) {
   const picked = answer ? answer.split(",") : [];
   const toggle = useCallback(

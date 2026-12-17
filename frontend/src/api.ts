@@ -230,10 +230,15 @@ export type Quantity = {
   delta?: boolean; const?: string; material?: boolean;
   dim?: string | null; common?: { label: string; value: string }[]; range?: [number, number];
 };
+export type UncContribution = {
+  name: string; q: string; sym: string; label: string; delta: number; display: string; share_pct: number;
+};
 export type Derived = {
   q: string; sym: string; label: string; display: string;
   formula_id: string | null; formula: string; topic_id?: string; uses: string[]; // null: given by the process
   steps: { text: string; latex: string }[];
+  contributions?: UncContribution[];
+  unc_max_display?: string;
 };
 export type ExploreResult = {
   derived: Derived[];
@@ -328,6 +333,21 @@ export type ExamSet = {
   questions: ExamQuestion[]; work: ExamWork;
 };
 export type Box = [number, number, number, number];
+export type AnalyzeOption = {
+  letter: string; text: string; sym: string | null; value: string | null;
+  matched: boolean; match_label: string | null;
+};
+export type AnalyzeResult = {
+  question_text: string;
+  answer_text: string;
+  topics: { id: string; title: string; score: number }[];
+  chosen_topics: string[];
+  rows: SolverRow[];
+  options: AnalyzeOption[];
+  derived_count: number;
+  sim?: { id: string; title: string; topic: string } | null;
+  warnings: string[];
+};
 
 export const examsetsApi = {
   list: () => request<ExamSetSummary[]>("/api/examsets"),
@@ -346,6 +366,8 @@ export const examsetsApi = {
     request<ExamQuestion>(`/api/examsets/${id}/questions`, { method: "POST", body: JSON.stringify(q) }),
   updateQuestion: (id: string, n: number, q: { n?: number; title?: string; page?: number; box?: Box; clear_box?: boolean }) =>
     request<ExamQuestion>(`/api/examsets/${id}/questions/${n}`, { method: "PATCH", body: JSON.stringify(q) }),
+  analyzeQuestion: (id: string, n: number, body: { question_box?: Box; answer_box?: Box; topic_ids?: string[] } = {}) =>
+    request<AnalyzeResult>(`/api/examsets/${id}/questions/${n}/analyze`, { method: "POST", body: JSON.stringify(body) }),
   addImage: (id: string, n: number, image: Blob) =>
     request<ExamQuestion>(`/api/examsets/${id}/questions/${n}/images`, {
       method: "POST", body: image, headers: { "Content-Type": image.type || "application/octet-stream" },

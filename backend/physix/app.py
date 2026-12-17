@@ -21,8 +21,7 @@ from .calc import CalcError, convert_quantity, explore
 from .calc import explore_many
 from .calc import solve as solve_formula
 from .topics import topic, topic_summaries
-from . import examsets
-from . import simtools
+from . import analyze, examsets, simtools
 
 load_all()
 app = FastAPI(title="Physix solver", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -385,6 +384,24 @@ async def examsets_add_image(set_id: str, n: int, request: Request) -> dict:
 @app.delete("/api/examsets/{set_id}/questions/{n}/images/{name}")
 def examsets_delete_image(set_id: str, n: int, name: str) -> dict:
     return _examset(examsets.delete_image, set_id, n, name)
+
+
+class AnalyzeRequest(BaseModel):
+    question_box: list[float] | None = None
+    answer_box: list[float] | None = None
+    topic_ids: list[str] | None = None
+
+
+@app.post("/api/examsets/{set_id}/questions/{n}/analyze")
+def examsets_analyze_question(set_id: str, n: int, req: AnalyzeRequest) -> dict:
+    return _examset(
+        analyze.analyze_question,
+        set_id,
+        n,
+        question_box=req.question_box,
+        answer_box=req.answer_box,
+        topic_ids=req.topic_ids,
+    )
 
 
 @app.delete("/api/examsets/{set_id}/questions/{n}")

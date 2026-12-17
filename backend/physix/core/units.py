@@ -84,6 +84,8 @@ def _quantity(text: str | float | int, delta: bool = False):
 
 
 _BARE_C = re.compile(r"(\d|\s)\s*[cC]\s*$")
+_PM_RE = re.compile(r"\s*(?:±|\+/-|\+-)\s*")
+_LEADING_NUM_RE = re.compile(r"^\s*[+-]?(?:\d+(?:[.,]\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*")
 
 
 def _celsius(text, unit: str):
@@ -93,17 +95,79 @@ def _celsius(text, unit: str):
     return text
 
 
-def parse_quantity(text: str | float | int, unit: str = "", delta: bool = False) -> float:
-    """Parse a value with optional unit and return its magnitude in ``unit``.
+def _split_num_unit(text: str) -> tuple[str, str]:
+    """Split '1,4 s' -> ('1,4', 's') or '1,4' -> ('1,4', '')."""
+    m = _LEADING_NUM_RE.match(text.strip())
+    if not m:
+        return text.strip(), ""
+    return m.group(0).strip(), text.strip()[m.end():].strip()
 
-    A bare number is assumed to already be in ``unit``.
-    """
+
+def _parse_single(text: str | float | int, unit: str = "", delta: bool = False) -> float:
     q = _quantity(_celsius(text, unit), delta)
     if isinstance(q, float):
         return q
     if not unit:
         return float(q.to_base_units().magnitude)
-    return float(q.to(_normalize(unit)).magnitude)
+    target = _normalize(unit)
+    if delta:
+        target = re.sub(r"^deg([CF])$", r"delta_deg\1", target)
+    return float(q.to(target).magnitude)
+
+
+def parse_quantity_with_uncertainty(
+    text: str | float | int, unit: str = "", delta: bool = False
+) -> tuple[float, float | None]:
+    """Parse a value with optional uncertainty and unit into (magnitude, unc) in ``unit``.
+
+    Accepts:
+      - '1,4 +- 0,001 s' / '1,4 ± 0,001 s' (unit on uncertainty applies to both)
+      - '1,4 s +- 0,01 s' (units on both; even mixed like '1,60 m +- 5 cm')
+      - '1,4 s +- 0,01' (uncertainty inherits value's unit)
+      - '1,4 s +- 2 %' (relative percent uncertainty)
+      - '1,4 +- 0,01' (bare numbers in ``unit``)
+    """
+    if not isinstance(text, str) or not _PM_RE.search(text):
+        return _parse_single(text, unit, delta), None
+
+    parts = _PM_RE.split(text.strip(), maxsplit=1)
+    if len(parts) != 2 or not parts[0].strip() or not parts[1].strip():
+        raise ValueError(f"ugyldig usikkerhed: '{text}'")
+    left, right = parts[0].strip(), parts[1].strip()
+    l_num, l_unit = _split_num_unit(left)
+    r_num, r_unit = _split_num_unit(right)
+
+    # Relative percentage uncertainty: '1,4 s +- 2 %'
+    if r_unit == "%":
+        val = _parse_single(left, unit, delta)
+        pct = float(r_num.replace(",", "."))
+        if pct < 0:
+            raise ValueError("usikkerheden skal være positiv")
+        return val, abs(val) * (pct / 100.0)
+
+    # Share unit when only one side carries it
+    if not l_unit and r_unit:
+        left_eff = f"{l_num} {r_unit}"
+        right_eff = right
+    elif l_unit and not r_unit:
+        left_eff = left
+        right_eff = f"{r_num} {l_unit}"
+    else:
+        left_eff = left
+        right_eff = right
+
+    val = _parse_single(left_eff, unit, delta)
+    # Uncertainty is always a difference (so 20 °C ± 0.5 °C -> unc = 0.5 K, not 273.65 K)
+    unc = abs(_parse_single(right_eff, unit, delta=True))
+    return val, unc
+
+
+def parse_quantity(text: str | float | int, unit: str = "", delta: bool = False) -> float:
+    """Parse a value with optional unit (and optional ± uncertainty) and return its magnitude in ``unit``.
+
+    A bare number is assumed to already be in ``unit``.
+    """
+    return parse_quantity_with_uncertainty(text, unit, delta)[0]
 
 
 def convert(text: str, to: str, delta: bool = False) -> float:
@@ -133,10 +197,17 @@ def dimensionality(unit: str) -> str:
 
 
 def dimension_of(text: str) -> tuple[str | None, bool]:
-    """Physical dimension of what the user typed ("1,5 kW", "kW", "°C") and whether it has a number.
+    """Physical dimension of what the user typed ("1,5 kW", "1,4 +- 0,01 s", "kW", "°C") and whether it has a number.
 
     A bare number has no unit, so its dimension is unknown (None) rather than dimensionless.
     """
+    if text and _PM_RE.search(text):
+        left, right = _PM_RE.split(text.strip(), maxsplit=1)
+        d1, n1 = dimension_of(left)
+        if d1 is not None:
+            return d1, n1
+        d2, _ = dimension_of(right)
+        return d2, n1
     if _BARE_C.search(text or "") and re.search(r"\d", text or ""):  # "20 C": a temperature here
         return str(ureg.Quantity(1, "degC").dimensionality), True
     s = _normalize(text)
