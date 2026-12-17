@@ -1671,7 +1671,7 @@ function QuestionPage(props: PageCommon & {
 
           {q.crop ? (
             <QuestionFigure setId={setId} q={q} topics={topics} onTopics={props.onTopics}
-              blocks={blocks} onBlocks={onBlocks}
+              blocks={blocks} onBlocks={onBlocks} answer={answer} onAnswer={props.onAnswer}
               onShowInPdf={props.onShowInPdf} onRecut={props.onRecut} />
           ) : null}
 
@@ -1697,9 +1697,10 @@ function QuestionFigure(props: {
   setId: string; q: ExamQuestion; topics: Topic[];
   onTopics: (ids: string[]) => void;
   blocks: Block[]; onBlocks: (b: Block[]) => void;
+  answer: string; onAnswer: (a: string) => void;
   onShowInPdf: () => void; onRecut: () => void;
 }) {
-  const { setId, q, topics, onTopics, blocks, onBlocks } = props;
+  const { setId, q, topics, onTopics, blocks, onBlocks, answer, onAnswer } = props;
   const storeKey = `physix.analyze.boxes.${setId}.${q.n}`;
   const [boxes, setBoxes] = useState<{ q?: Box; a?: Box }>(() => {
     try { return JSON.parse(localStorage.getItem(storeKey) ?? "{}"); } catch { return {}; }
@@ -1713,7 +1714,27 @@ function QuestionFigure(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzeResult | null>(null);
+  const [liveOptions, setLiveOptions] = useState<AnalyzeResult["options"] | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  // Re-match parsed answer options whenever the student edits and re-runs the page's Opgave-solver
+  const solverResults = useMemo(
+    () => blocks.flatMap((b) => (b.kind === "solver" ? (b.session.results ?? []) : [])),
+    [blocks],
+  );
+  const solverSig = useMemo(
+    () => solverResults.map((r) => `${r.q}=${r.display}`).join("|"),
+    [solverResults],
+  );
+  useEffect(() => {
+    if (!result?.options?.length || !solverResults.length) return;
+    let alive = true;
+    examsetsApi.matchOptions(result.options, solverResults)
+      .then((r) => { if (alive) setLiveOptions(r.options); })
+      .catch(() => {});
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [solverSig, result]);
 
   const relPoint = (e: { clientX: number; clientY: number }) => {
     const r = wrapRef.current?.getBoundingClientRect();
@@ -1734,6 +1755,7 @@ function QuestionFigure(props: {
         topic_ids: topics.length ? topics.map((t) => t.id) : undefined,
       });
       setResult(res);
+      setLiveOptions(res.options);
       if (!topics.length && res.chosen_topics.length) {
         onTopics(res.chosen_topics);
       }
@@ -1768,7 +1790,13 @@ function QuestionFigure(props: {
   const liveBox: Box | null = drag
     ? [Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.max(drag.x0, drag.x1), Math.max(drag.y0, drag.y1)]
     : null;
-  const matched = (result?.options ?? []).filter((o) => o.matched);
+  const matched = (liveOptions ?? result?.options ?? []).filter((o) => o.matched);
+  const pickedSet = new Set(answer ? answer.split(",") : []);
+  const pickSuggested = (letter: string) => {
+    const next = new Set(pickedSet);
+    if (next.has(letter)) next.delete(letter); else next.add(letter);
+    onAnswer(LETTERS.filter((l) => next.has(l)).join(","));
+  };
 
   return (
     <figure className="qview-figure">
@@ -1848,7 +1876,16 @@ function QuestionFigure(props: {
           </div>
           {matched.length ? (
             <p className="analyze-match">
-              Mulige svar-match: {matched.map((o) => `${o.letter}) ${o.match_label}`).join(" · ")}
+              Foreslået svar:{" "}
+              {matched.map((o, i) => (
+                <span key={o.letter}>
+                  {i > 0 ? " · " : ""}
+                  <strong>{o.letter})</strong> {o.match_label}{" "}
+                  <button type="button" className="btn btn--small" onClick={() => pickSuggested(o.letter)}>
+                    {pickedSet.has(o.letter) ? `✓ ${o.letter}` : `Vælg ${o.letter}`}
+                  </button>
+                </span>
+              ))}
             </p>
           ) : null}
           {result.sim ? (

@@ -620,6 +620,63 @@ def extract_values(question_text: str, selected_topics: list[dict]) -> tuple[lis
             rows.append({"q": "gamma", "value": "1.4"})
             used_qs.add("gamma")
 
+    # Expand safe alias groups so duplicate fields (e.g. t/t_fall, dx/h_fall/y0, a/a_t, Q_ch/q)
+    # are all populated by default and the user doesn't have to guess which one a formula uses.
+    is_fridge = any(w in full_low for w in ("køleskab", "fryser", "varmepumpe", "cop", "k_r"))
+    alias_groups: list[tuple[str, ...]] = [
+        ("t", "t_fall", "t_f"),
+        ("dx", "h_fall", "h", "y0"),
+        ("v0", "v0p"),
+        ("a", "a_t", "a_tot"),
+        ("Q_ch", "q", "q_t"),
+        ("R", "R_el"),
+    ]
+    if not is_fridge:
+        alias_groups.append(("P", "P_el"))
+    by_q_cur = {r["q"]: r["value"] for r in rows}
+    for grp in alias_groups:
+        present = [g for g in grp if g in by_q_cur]
+        if len(present) == 1:
+            val = by_q_cur[present[0]]
+            for g in grp:
+                if g in q_ids and g not in used_qs:
+                    rows.append({"q": g, "value": val})
+                    used_qs.add(g)
+                    by_q_cur[g] = val
+
+    # Temperature expansion: if two distinct temperatures are given, fill all temperature pairs
+    # (T_start/T_end, T_h/T_c, T_body/T_surr) so every thermal formula works automatically.
+    temp_qs = [r for r in rows if r["q"] in ("T", "T_start", "T_end", "T_h", "T_c", "T_body", "T_surr")]
+    uniq_temps: list[tuple[float, str]] = []
+    for r in temp_qs:
+        try:
+            tk = parse_quantity(r["value"], "K")
+        except Exception:
+            continue
+        if all(abs(tk - k0) > 1e-6 for k0, _ in uniq_temps):
+            uniq_temps.append((tk, r["value"]))
+    if len(uniq_temps) >= 2:
+        t_first, t_second = uniq_temps[0][1], uniq_temps[1][1]
+        t_cool, t_warm = (uniq_temps[0][1], uniq_temps[1][1]) if uniq_temps[0][0] <= uniq_temps[1][0] else (uniq_temps[1][1], uniq_temps[0][1])
+        for a_id, b_id, a_val, b_val in (
+            ("T_start", "T_end", t_first, t_second),
+            ("T_h", "T_c", t_warm, t_cool),
+            ("T_body", "T_surr", t_warm, t_cool),
+        ):
+            if a_id in q_ids and b_id in q_ids:
+                if a_id not in used_qs:
+                    rows.append({"q": a_id, "value": a_val})
+                    used_qs.add(a_id)
+                if b_id not in used_qs:
+                    rows.append({"q": b_id, "value": b_val})
+                    used_qs.add(b_id)
+    elif len(uniq_temps) == 1:
+        t_only = uniq_temps[0][1]
+        for tid in ("T", "T_start", "T_body"):
+            if tid in q_ids and tid not in used_qs:
+                rows.append({"q": tid, "value": t_only})
+                used_qs.add(tid)
+
     if not rows:
         warnings.append("Fandt ingen genkendelige værdier i spørgsmålsteksten. Prøv at markere spørgsmålet med musen.")
     return rows, warnings
@@ -647,36 +704,47 @@ def parse_options(answer_text: str) -> list[dict]:
     return out
 
 
-def match_options_with_derived(options: list[dict], derived: list[dict], q_units: dict[str, str]) -> list[dict]:
+def match_options_with_derived(
+    options: list[dict], derived: list[dict], q_units: dict[str, str] | None = None
+) -> list[dict]:
     """Annotate parsed options that numerically match any solver-derived quantity (within 3.5%)."""
     if not options or not derived:
         return options
+    q_units = q_units or {}
     parsed_derived: list[tuple[dict, str, float]] = []
     sup = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
     for d in derived:
-        unit = q_units.get(d["q"], "")
         disp = d.get("display", "")
-        clean_disp = re.sub(r"·10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)", lambda m: "e" + m.group(1).translate(sup), disp)
+        # If result has ± uncertainty ("20,0 ± 0,6 V"), extract central value + unit
+        disp_core = re.sub(r"\s*±\s*[0-9.,eE+-]+", "", disp).strip("() ")
+        clean_disp = re.sub(r"·10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)", lambda m: "e" + m.group(1).translate(sup), disp_core)
+        unit = q_units.get(d.get("q", ""), "")
+        if not unit:
+            # Infer unit from display string ("1114 s" -> "s", "0,9467 m/s²" -> "m/s²")
+            m_u = re.match(r"^\s*[+-]?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?\s*(.*)$", clean_disp)
+            unit = m_u.group(1).strip() if m_u else ""
         try:
             d_mag = parse_quantity(clean_disp, unit)
             parsed_derived.append((d, unit, d_mag))
         except Exception:
             continue
 
-    for opt in options:
-        if not opt.get("value"):
-            continue
-        for d, unit, d_mag in parsed_derived:
-            try:
-                o_mag = parse_quantity(opt["value"], unit)
-            except Exception:
-                continue
-            denom = max(abs(d_mag), 1e-12)
-            if abs(o_mag - d_mag) / denom <= 0.035 or abs(abs(o_mag) - abs(d_mag)) / denom <= 0.035:
-                opt["matched"] = True
-                opt["match_label"] = f"{d['label']} ({d['display']})"
-                break
-    return options
+    out = []
+    for raw_opt in options:
+        opt = {**raw_opt, "matched": False, "match_label": None}
+        if opt.get("value"):
+            for d, unit, d_mag in parsed_derived:
+                try:
+                    o_mag = parse_quantity(opt["value"], unit)
+                except Exception:
+                    continue
+                denom = max(abs(d_mag), 1e-12)
+                if abs(o_mag - d_mag) / denom <= 0.035 or abs(abs(o_mag) - abs(d_mag)) / denom <= 0.035:
+                    opt["matched"] = True
+                    opt["match_label"] = f"{d['label']} ({d['display']})"
+                    break
+        out.append(opt)
+    return out
 
 
 def _run_simtool_extras(question_text: str, rows: list[dict], chosen_topics: list[str]) -> list[dict]:

@@ -71,6 +71,16 @@ export function TaskSolver({ topic: topicProp, session, onSession, link }: {
     setRows((r) => [...r, { id: nextId++, q: qid, value, unit }]);
     setResult(null);
   }
+  function addMany(items: { qid: string; value?: string; unit?: string }[]) {
+    setRows((cur) => {
+      const have = new Set(cur.map((r) => r.q));
+      const extra = items
+        .filter((it) => it.qid && !have.has(it.qid))
+        .map((it) => ({ id: nextId++, q: it.qid, value: it.value ?? "", unit: it.unit }));
+      return extra.length ? [...cur, ...extra] : cur;
+    });
+    setResult(null);
+  }
 
   /** a typical value from a hint: add it and solve again straight away */
   const formRef = useRef<HTMLFormElement>(null);
@@ -149,7 +159,7 @@ export function TaskSolver({ topic: topicProp, session, onSession, link }: {
         </ul>
       ) : null}
 
-      <SymbolInput options={free} onAdd={add} />
+      <SymbolInput options={free} onAdd={add} onAddMany={addMany} />
 
       {processes.length ? (
         <label className="field">
@@ -282,7 +292,11 @@ export function TaskSolver({ topic: topicProp, session, onSession, link }: {
  * Type a symbol ("m", "ΔT", "dT = 80 °C"), a unit ("kW") or a value with unit ("1,5 kW"),
  * or open the list. A unit brings up the quantities measured in it.
  */
-function SymbolInput({ options, onAdd }: { options: Quantity[]; onAdd: (qid: string, value?: string, unit?: string) => void }) {
+function SymbolInput({ options, onAdd, onAddMany }: {
+  options: Quantity[];
+  onAdd: (qid: string, value?: string, unit?: string) => void;
+  onAddMany: (items: { qid: string; value?: string; unit?: string }[]) => void;
+}) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -345,13 +359,35 @@ function SymbolInput({ options, onAdd }: { options: Quantity[]; onAdd: (qid: str
     setOpen(false);
   }
 
+  const multiTargets = useMemo(
+    () => (text.trim() ? hits.filter((q) => !q.material && !q.const) : []),
+    [hits, text],
+  );
+
+  function commitAll() {
+    if (multiTargets.length < 2) return;
+    const t = text.trim();
+    const items = multiTargets.map((q) => {
+      let value = "";
+      let unit: string | undefined;
+      if (t.includes("=")) value = t.split("=").slice(1).join("=").trim();
+      else if (fromUnit.has(q.id) && info?.has_number) value = t;
+      else if (fromUnit.has(q.id)) unit = t;
+      return { qid: q.id, value, unit };
+    });
+    onAddMany(items);
+    setText("");
+    setOpen(false);
+  }
+
   function onKey(e: KeyboardEvent) {
     if (e.key === "ArrowDown") { setOpen(true); setActive((i) => Math.min(i + 1, hits.length - 1)); }
     else if (e.key === "ArrowUp") setActive((i) => Math.max(i - 1, 0));
     else if (e.key === "Enter") {
       if (!text.trim()) { setOpen(false); return; } // empty field: let Enter submit the form ("Find svar")
       if (!hits.length) return void e.preventDefault(); // nothing matches: keep the text, show the message
-      commit(hits[active]);
+      if (e.shiftKey && multiTargets.length >= 2) commitAll();
+      else commit(hits[active]);
     }
     else if (e.key === "Escape") setOpen(false);
     else return;
@@ -401,6 +437,19 @@ function SymbolInput({ options, onAdd }: { options: Quantity[]; onAdd: (qid: str
               </span>
             </li>
           ))}
+          {multiTargets.length >= 2 ? (
+            <li
+              key="__all__"
+              role="option"
+              aria-selected={false}
+              className="choice-item"
+              style={{ borderTop: "1px solid var(--divider)" }}
+              onMouseDown={(e) => { e.preventDefault(); commitAll(); }}
+            >
+              <span className="symbol-opt"><strong>Indsæt i alle matchende ({multiTargets.length})</strong></span>
+              <span className="choice-hint">Shift+Enter</span>
+            </li>
+          ) : null}
         </ul>
       ) : open && text.trim() ? (
         <p className="symbol-none">

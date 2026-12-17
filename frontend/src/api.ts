@@ -368,6 +368,8 @@ export const examsetsApi = {
     request<ExamQuestion>(`/api/examsets/${id}/questions/${n}`, { method: "PATCH", body: JSON.stringify(q) }),
   analyzeQuestion: (id: string, n: number, body: { question_box?: Box; answer_box?: Box; topic_ids?: string[] } = {}) =>
     request<AnalyzeResult>(`/api/examsets/${id}/questions/${n}/analyze`, { method: "POST", body: JSON.stringify(body) }),
+  matchOptions: (options: AnalyzeOption[], results: { q: string; label: string; display: string }[]) =>
+    request<{ options: AnalyzeOption[] }>("/api/analyze/match", { method: "POST", body: JSON.stringify({ options, results }) }),
   addImage: (id: string, n: number, image: Blob) =>
     request<ExamQuestion>(`/api/examsets/${id}/questions/${n}/images`, {
       method: "POST", body: image, headers: { "Content-Type": image.type || "application/octet-stream" },

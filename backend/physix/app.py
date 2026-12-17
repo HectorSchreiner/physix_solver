@@ -404,6 +404,16 @@ def examsets_analyze_question(set_id: str, n: int, req: AnalyzeRequest) -> dict:
     )
 
 
+class MatchOptionsRequest(BaseModel):
+    options: list[dict[str, Any]] = []
+    results: list[dict[str, Any]] = []
+
+
+@app.post("/api/analyze/match")
+def analyze_match_options(req: MatchOptionsRequest) -> dict:
+    return {"options": analyze.match_options_with_derived(req.options, req.results)}
+
+
 @app.delete("/api/examsets/{set_id}/questions/{n}")
 def examsets_delete_question(set_id: str, n: int) -> dict:
     _examset(examsets.delete_question, set_id, n)
