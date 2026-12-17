@@ -883,6 +883,43 @@ def scenario_views(r: Run, base: str) -> None:
             lambda: expect(p).to_have_url(re.compile(r"/emne/heat/linear_expansion$"), timeout=TIMEOUT))
 
 
+def scenario_new_sims(r: Run, base: str) -> None:
+    """Exercise the four generic simulators: Skråplan, Bevægelsesgrafer, Kraftmoment, Lineær regression."""
+    p = r.page
+    # 1. Skråplan og friktion (forces): m=2 kg, theta=30°, mus=0.40, muk=0.30, F=0 -> slides down with a = -g*(sin30 - 0.30*cos30) = -2.359 m/s²
+    go(p, base, "/vaerktoejer/forces")
+    p.get_by_role("option", name="Skråplan og friktion").click()
+    r.check("Skråplan beregner acceleration ned ad planet (−2,359 m/s²)",
+            lambda: expect(p.locator(".sim")).to_contain_text("2,359", timeout=TIMEOUT))
+    p.get_by_role("button", name="To klodser oven på hinanden").click()
+    r.check("To klodser viser fælles acceleration (5,000 m/s²)",
+            lambda: expect(p.locator(".sim")).to_contain_text("5,000 m/s²", timeout=TIMEOUT))
+
+    # 2. Bevægelsesgrafer og mødepunkt (kinematics): a=1 for 1s, a=0.5 for 1s -> x(2)=1.75 m, v(2)=1.5 m/s
+    go(p, base, "/vaerktoejer/kinematics")
+    p.get_by_role("option", name="Bevægelsesgrafer og mødepunkt").click()
+    r.check("Stykvis bevægelse finder x(2 s) = 1,750 m",
+            lambda: expect(p.locator(".sim")).to_contain_text("1,750 m", timeout=TIMEOUT))
+    p.get_by_role("button", name="To legemer (mødepunkt)").click()
+    r.check("To legemer finder mødetid 24,00 s (cykel vs. motorcykel)",
+            lambda: expect(p.locator(".sim")).to_contain_text("24,00 s", timeout=TIMEOUT))
+
+    # 3. Kraftmoment og impulsmoment (rotation): F1=-20N at x=-1.5m (+30 N·m), F2=-30N at x=1.0m (-30 N·m) -> sum = 0 (ligevægt)
+    go(p, base, "/vaerktoejer/rotation")
+    p.get_by_role("option", name="Kraftmoment og impulsmoment").click()
+    r.check("Kraftmoment genkender ligevægt (Στ = 0 N·m)",
+            lambda: expect(p.locator(".sim")).to_contain_text("ligevægt", timeout=TIMEOUT))
+    p.get_by_role("button", name="Impulsmomentbevarelse").click()
+    r.check("Impulsmomentbevarelse finder ω_efter = 5,000 rad/s",
+            lambda: expect(p.locator(".sim")).to_contain_text("5,000 rad/s", timeout=TIMEOUT))
+
+    # 4. Lineær regression og linearisering (uncertainty): pendulum T² vs l -> slope ≈ 4.04
+    go(p, base, "/vaerktoejer/uncertainty")
+    p.get_by_role("option", name="Lineær regression og linearisering").click()
+    r.check("Lineær regression finder hældning for T² mod l (≈ 4,04)",
+            lambda: expect(p.locator(".sim")).to_contain_text("4,0", timeout=TIMEOUT))
+
+
 SCENARIOS = {
     "skrivebord": scenario_desktop,
     "søg": scenario_search,
@@ -897,6 +934,7 @@ SCENARIOS = {
     "førstelov": scenario_first_law,
     "skrivefelt": scenario_writing_field,
     "visning": scenario_views,
+    "simuleringer": scenario_new_sims,
 }
 
 

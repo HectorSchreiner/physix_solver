@@ -55,11 +55,12 @@ export function ToolWindow(props: {
   onOpenFormula: (key: string) => void;
   searchFocus: number; // changes when "Søg overalt" asks for the search field
   prefill: SolverRow[]; // values typed in the open page's pinned formulas
+  width?: number;
 }) {
-  const { tool, onClose, target } = props;
+  const { tool, onClose, target, width } = props;
   const label = TOOLS.find((t) => t.id === tool)!.label;
   return (
-    <aside className="toolwin" aria-label={label}>
+    <aside className="toolwin" aria-label={label} style={width ? { flexBasis: width } : undefined}>
       <div className="toolwin-head">
         <span className="toolwin-title">{label}</span>
         <button type="button" className="icon-btn" aria-label={`Skjul ${label}`} title="Skjul (Alt+2)" onClick={onClose}>

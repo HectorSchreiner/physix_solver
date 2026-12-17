@@ -1092,6 +1092,17 @@ kbd {
   flex: 0 0 280px; min-width: 0; display: flex; flex-direction: column;
   background: var(--panel); border-right: 1px solid var(--border);
 }
+.pane-handle {
+  flex: 0 0 5px; width: 5px; margin: 0 -2px; position: relative; z-index: 12;
+  cursor: col-resize; touch-action: none; user-select: none;
+}
+.pane-handle::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 1px;
+  background: transparent; transition: background 0.12s;
+}
+.pane-handle:hover::after, .pane-handle.is-dragging::after {
+  left: 1px; width: 3px; background: var(--accent);
+}
 .navpanel-head { flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; font-weight: 600; }
 .navpanel .tree { flex: 1; min-height: 0; overflow: auto; }
 .tab-lead { align-self: center; margin: 0 4px 0 -2px; width: 26px; height: 26px; }

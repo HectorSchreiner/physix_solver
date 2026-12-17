@@ -16,6 +16,10 @@ import { GraphAreaTool } from "./GraphArea";
 import { CollisionTool } from "./Collision";
 import { InertiaTool, PulleyTool } from "./Rotation";
 import { ScalesTool } from "./Scales";
+import { InclineTool } from "./Incline";
+import { MotionTool } from "./Motion";
+import { TorqueTool } from "./Torque";
+import { FitTool } from "./Fit";
 
 /**
  * The visual tools, each listed under the topics it belongs to (Værktøjer › Simuleringer).
@@ -105,6 +109,26 @@ export const SIMS: SimDef[] = [
     id: "trisse", title: "Trisse og lod",
     summary: "En snor over en trisse med masse: ét lod, to lodder eller en klods på et bord. Acceleration, snorkræfter, og fart og vinkelhastighed efter et fald.",
     topics: ["rotation"], Component: PulleyTool,
+  },
+  {
+    id: "skraaplan", title: "Skråplan og friktion",
+    summary: "Frit-legeme-diagram for en klods på et vandret eller skråt plan med statisk og kinetisk friktion og vilkårlig trækkraft – samt to klodser oven på hinanden.",
+    topics: ["forces"], Component: InclineTool,
+  },
+  {
+    id: "bevaegelse", title: "Bevægelsesgrafer og mødepunkt",
+    summary: "Stykvis 1D-bevægelse ud fra a(t) eller v(t) med synkrone grafer for x(t), v(t) og a(t) – samt to legemer langs samme akse med eksakt mødetid og mødepunkt.",
+    topics: ["kinematics"], Component: MotionTool,
+  },
+  {
+    id: "kraftmoment", title: "Kraftmoment og impulsmoment",
+    summary: "Vilkårlige kræfter i planen omkring et drejepunkt: kraftmoment, ligevægt, vinkelacceleration og reaktionskraft – samt impulsmomentbevarelse ved rotationsstød.",
+    topics: ["rotation"], Component: TorqueTool,
+  },
+  {
+    id: "regression", title: "Lineær regression og linearisering",
+    summary: "Indsæt måledata (x, y og evt. δy), linearisér (y², x², 1/x, log-log potenslov eller eksponentiel), og få hældning, skæring, usikkerheder, R² og graf.",
+    topics: ["uncertainty"], Component: FitTool,
   },
   {
     id: "dimensioner", title: "Dimensionsanalyse",

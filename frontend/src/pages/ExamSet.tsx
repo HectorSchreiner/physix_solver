@@ -695,6 +695,11 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
     setRightFocus(true);
   };
 
+  const [navW, setNavW] = usePaneSize("physix.pane.left", 280, 180, 520);
+  const [toolW, setToolW] = usePaneSize("physix.pane.right", 320, 220, 640);
+  const [splitPct, setSplitPct] = usePaneSize("physix.pane.split", 50, 20, 80);
+  const splitRef = useRef<HTMLElement>(null);
+
   return (
     <div className="examws">
       <MainToolbar>
@@ -714,35 +719,39 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
 
       <div className="examws-row">
         {navOpen ? (
-          <nav className="navpanel" aria-label="Navigation">
-            <div className="navpanel-head">
-              <span className="navpanel-label">Eksamenssæt</span>
-              <button type="button" className="icon-btn" aria-label="Skjul navigation (Alt+1)" title="Skjul navigation (Alt+1)"
-                onClick={() => setNavOpen(null)}><PanelIcon side="left" /></button>
-            </div>
-            <SetTree questions={questions} work={work} sel={sel} setSel={setSel} onOpen={openTab} hasPdf={hasPdf}
-              pdfLabel={label("pdf")} pdfPages={initialSet.pages} isDirty={isDirtyTab}
-              onNewQuestion={() => void newQuestion()}
-              onSnip={() => { openTab("pdf"); setSnip({ on: true, target: null }); }}
-              onNewDraft={(q) => newDraft(q)}
-              onRecut={(n) => {
-                const q = byN.get(n);
-                openTab("pdf");
-                if (q?.page) setPdfJump({ page: q.page, t: Date.now() });
-                setSnip({ on: true, target: { n } });
-              }}
-              onRenameQuestion={(n, t) => editQuestion(n, { title: t }).catch((e: Error) => setNotice(e.message))}
-              onDeleteQuestion={(n) => deleteQuestion(n).catch((e: Error) => setNotice(e.message))}
-              onRenameDraft={(id, t) => setWork((w) => ({ ...w, drafts: w.drafts.map((d) => (d.id === id ? { ...d, title: t } : d)) }))}
-              onDeleteDraft={deleteDraft}
-              onDropFormula={(k, fkey) => { if (k) { pinFormula(k, fkey); openTab(k); } else formulaDraft(fkey); }} />
-          </nav>
+          <>
+            <nav className="navpanel" aria-label="Navigation" style={{ flexBasis: navW }}>
+              <div className="navpanel-head">
+                <span className="navpanel-label">Eksamenssæt</span>
+                <button type="button" className="icon-btn" aria-label="Skjul navigation (Alt+1)" title="Skjul navigation (Alt+1)"
+                  onClick={() => setNavOpen(null)}><PanelIcon side="left" /></button>
+              </div>
+              <SetTree questions={questions} work={work} sel={sel} setSel={setSel} onOpen={openTab} hasPdf={hasPdf}
+                pdfLabel={label("pdf")} pdfPages={initialSet.pages} isDirty={isDirtyTab}
+                onNewQuestion={() => void newQuestion()}
+                onSnip={() => { openTab("pdf"); setSnip({ on: true, target: null }); }}
+                onNewDraft={(q) => newDraft(q)}
+                onRecut={(n) => {
+                  const q = byN.get(n);
+                  openTab("pdf");
+                  if (q?.page) setPdfJump({ page: q.page, t: Date.now() });
+                  setSnip({ on: true, target: { n } });
+                }}
+                onRenameQuestion={(n, t) => editQuestion(n, { title: t }).catch((e: Error) => setNotice(e.message))}
+                onDeleteQuestion={(n) => deleteQuestion(n).catch((e: Error) => setNotice(e.message))}
+                onRenameDraft={(id, t) => setWork((w) => ({ ...w, drafts: w.drafts.map((d) => (d.id === id ? { ...d, title: t } : d)) }))}
+                onDeleteDraft={deleteDraft}
+                onDropFormula={(k, fkey) => { if (k) { pinFormula(k, fkey); openTab(k); } else formulaDraft(fkey); }} />
+            </nav>
+            <PaneHandle label="Træk for at ændre bredden på venstre panel" onDelta={(dx) => setNavW((w) => w + dx)} onReset={() => setNavW(280)} />
+          </>
         ) : null}
 
-        <main className={`editor editor-split${splitOpen ? " editor-split--two" : ""}`} aria-label={active ? label(active) : "Editor"}
+        <main ref={splitRef} className={`editor editor-split${splitOpen ? " editor-split--two" : ""}`} aria-label={active ? label(active) : "Editor"}
           {...editorDrag} onDragEnd={() => setDropSide(null)}>
           {dropSide ? <div className={`split-drop split-drop--${dropSide}`} aria-hidden /> : null}
           <div className={`editor-pane${splitOpen && !rightFocus ? " editor-pane--focus" : ""}`}
+            style={splitOpen ? { flex: `0 0 ${splitPct}%` } : undefined}
             onMouseDownCapture={() => setRightFocus(false)} onFocusCapture={() => setRightFocus(false)}>
           <TabBar tabs={shownTabs} active={active} label={label} isDirty={isDirtyTab} preview={preview}
             onMove={moveTab} onActivate={openTab} onClose={closeTab}
@@ -759,19 +768,30 @@ function ExamWorkspace({ set: initialSet }: { set: ExamSet }) {
           {renderPane(active, "left")}
           </div>
           {splitOpen ? (
-            <div className={`editor-pane${rightFocus ? " editor-pane--focus" : ""}`} aria-label="Højre side"
-              onMouseDownCapture={() => setRightFocus(true)} onFocusCapture={() => setRightFocus(true)}>
-              <SplitTabs tabs={splitTabs} current={splitKey} taken={active} label={label}
-                onPick={setSplitKey} onClose={() => { setSplitOpen(false); setRightFocus(false); }} />
-              {renderPane(splitKey, "right")}
-            </div>
+            <>
+              <PaneHandle label="Træk for at ændre fordelingen mellem venstre og højre side"
+                onDelta={(dx) => {
+                  const total = splitRef.current?.clientWidth || 1;
+                  setSplitPct((p) => p + (dx / total) * 100);
+                }}
+                onReset={() => setSplitPct(50)} />
+              <div className={`editor-pane${rightFocus ? " editor-pane--focus" : ""}`} aria-label="Højre side"
+                onMouseDownCapture={() => setRightFocus(true)} onFocusCapture={() => setRightFocus(true)}>
+                <SplitTabs tabs={splitTabs} current={splitKey} taken={active} label={label}
+                  onPick={setSplitKey} onClose={() => { setSplitOpen(false); setRightFocus(false); }} />
+                {renderPane(splitKey, "right")}
+              </div>
+            </>
           ) : null}
         </main>
 
         {tool ? (
-          <ToolWindow tool={tool} onClose={() => openTool(null)} topics={allTopics} pageTopics={pageTopics} target={target}
-            free={free} setFree={setFree} solverPages={solverPages} onOpenPage={openTab} onOpenFormula={openTab}
-            searchFocus={searchFocus} prefill={pinnedRows(focusKey ? pageOf(focusKey) : [], allTopics)} />
+          <>
+            <PaneHandle label="Træk for at ændre bredden på højre panel" onDelta={(dx) => setToolW((w) => w - dx)} onReset={() => setToolW(320)} />
+            <ToolWindow tool={tool} onClose={() => openTool(null)} topics={allTopics} pageTopics={pageTopics} target={target}
+              free={free} setFree={setFree} solverPages={solverPages} onOpenPage={openTab} onOpenFormula={openTab}
+              searchFocus={searchFocus} prefill={pinnedRows(focusKey ? pageOf(focusKey) : [], allTopics)} width={toolW} />
+          </>
         ) : null}
         <ToolStrip open={tool} onToggle={toggleTool} />
       </div>
@@ -816,11 +836,63 @@ function LocalFooter() {
   return <div className="tw-footer"><LockIcon />Gemmes kun på denne computer</div>;
 }
 
-/** Ring = not answered; filled = answered, with the chosen letter. */
+/** Ring = not answered; filled = answered, with the chosen letter (or '+' if multiple). */
 function StatusIcon({ answer }: { answer?: string }) {
+  const badge = answer ? (answer.length > 1 ? "+" : answer) : "";
   return answer
-    ? <span className="q-status q-status--done" title={`Besvaret ${answer}`}>{answer}</span>
+    ? <span className="q-status q-status--done" title={`Besvaret ${answer}`}>{badge}</span>
     : <span className="q-status q-status--new" title="Ikke besvaret" />;
+}
+
+function usePaneSize(key: string, initial: number, min: number, max: number): [number, (v: number | ((old: number) => number)) => void] {
+  const clamp = (n: number) => Math.max(min, Math.min(max, n));
+  const [size, setSize] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem(key));
+      return Number.isFinite(saved) && saved > 0 ? clamp(saved) : initial;
+    } catch { return initial; }
+  });
+  const set = useCallback((v: number | ((old: number) => number)) => {
+    setSize((old) => {
+      const next = clamp(typeof v === "function" ? v(old) : v);
+      try { localStorage.setItem(key, String(Math.round(next))); } catch { /* ignore */ }
+      return next;
+    });
+  }, [key, min, max]);
+  return [size, set];
+}
+
+function PaneHandle({ label, onDelta, onReset }: { label: string; onDelta: (dx: number) => void; onReset: () => void }) {
+  const [dragging, setDragging] = useState(false);
+  const lastX = useRef(0);
+  return (
+    <div
+      className={`pane-handle${dragging ? " is-dragging" : ""}`}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      title={`${label} (dobbeltklik for at nulstille)`}
+      onDoubleClick={onReset}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        lastX.current = e.clientX;
+        setDragging(true);
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX.current;
+        if (dx !== 0) { lastX.current = e.clientX; onDelta(dx); }
+      }}
+      onPointerUp={(e) => {
+        if (!dragging) return;
+        setDragging(false);
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      }}
+      onPointerCancel={() => setDragging(false)}
+    />
+  );
 }
 
 type TreeGroup = "q" | "d" | "pdf";
