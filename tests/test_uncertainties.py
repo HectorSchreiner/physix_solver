@@ -22,6 +22,8 @@ from physix.core.units import dimension_of, parse_quantity_with_uncertainty
         ("20,0 ± 0,5 °C", "K", 293.15, 0.5),
         ("1,4 s +- 2 %", "s", 1.4, 0.028),
         ("1,4 +- 0,02", "m", 1.4, 0.02),
+        ("12 ± 1 m/s2", "m/s^2", 12.0, 1.0),
+        ("(1,7 ± 0,1) · 10^3 kg", "kg", 1700.0, 100.0),
     ],
 )
 def test_parse_quantity_with_uncertainty(raw, unit, exp_v, exp_u):

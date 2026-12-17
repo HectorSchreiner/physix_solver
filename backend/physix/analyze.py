@@ -16,7 +16,7 @@ import unicodedata
 from pathlib import Path
 
 from . import calc, examsets, simtools
-from .core.units import dimension_of, parse_quantity
+from .core.units import dimension_of, parse_quantity, parse_quantity_with_uncertainty
 from .topics import load_topics, topic as get_topic
 
 # Curated Danish + English physics keywords per topic id (all deterministic, no generative AI).
@@ -85,6 +85,7 @@ TOPIC_KEYWORDS: dict[str, list[str]] = {
         "friktion", "friction", "skråplan", "inclined plane", "normalkraft", "normal force",
         "snorkraft", "tension", "newton", "klods", "box", "kasse", "ru overflade", "rough",
         "glat", "smooth", "trækkes", "pulled", "luftmodstand", "air resistance",
+        "kraft", "force", "maksimale kraft", "leverer",
     ],
     "energy": [
         "arbejde", "work", "kinetisk energi", "kinetic energy", "potentiel energi",
@@ -239,12 +240,19 @@ _SUP_TRANS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
 
 
 def normalize_pdf_text(raw: str) -> str:
-    """Clean PDFium/Word math-font artifacts (e.g., '𝑝𝑝 = 1.0 atm', '15. C', 'kJ\\nkg⋅K')."""
+    """Clean PDFium/Word math-font artifacts (e.g., '𝑝𝑝 = 1.0 atm', '15. C', 'm/s²', '(1.7 ± 0.1)·10³')."""
     if not raw:
         return ""
-    # Convert Unicode superscript exponents (10²⁴, 10⁻³, 10⁶) to 10^24 BEFORE NFKC merges them into 1024
+    # Convert Unicode superscript exponents (10²⁴, 10⁻³, 10⁶, m/s², m³, s⁻¹) BEFORE NFKC merges them into plain digits!
     text = re.sub(r"10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)", lambda m: "10^" + m.group(1).translate(_SUP_TRANS), raw)
+    text = re.sub(r"([A-Za-z])([²³⁴]|⁻[¹²³])", lambda m: m.group(1) + "^" + m.group(2).translate(_SUP_TRANS), text)
     text = unicodedata.normalize("NFKC", text)
+    # Expand parenthesized scientific uncertainty: '(1.7 ± 0.1) · 10^3' -> '1.7e3 ± 0.1e3'
+    text = re.sub(
+        r"\(\s*([+-]?\d+(?:[.,]\d*)?)\s*(?:±|\+/-|\+-)\s*([+-]?\d+(?:[.,]\d*)?)\s*\)\s*[·⋅×*x]\s*10\s*\^?\s*([+-]?\d+)",
+        r"\1e\3 ± \2e\3",
+        text,
+    )
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = text.replace("\u00a0", " ").replace("−", "-").replace("–", "-")
     text = text.replace("∙", "·").replace("⋅", "·")
@@ -723,43 +731,56 @@ def parse_options(answer_text: str) -> list[dict]:
 def match_options_with_derived(
     options: list[dict], derived: list[dict], q_units: dict[str, str] | None = None
 ) -> list[dict]:
-    """Annotate parsed options that numerically match any solver-derived quantity (within 3.5%)."""
+    """Annotate parsed options that numerically match any solver-derived quantity (value + optional ± unc)."""
     if not options or not derived:
         return options
     q_units = q_units or {}
-    parsed_derived: list[tuple[dict, str, float]] = []
-    sup = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
+    parsed_derived: list[tuple[dict, str, float, float | None]] = []
     for d in derived:
         disp = d.get("display", "")
-        # If result has ± uncertainty ("20,0 ± 0,6 V"), extract central value + unit
-        disp_core = re.sub(r"\s*±\s*[0-9.,eE+-]+", "", disp).strip("() ")
-        clean_disp = re.sub(r"·10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)", lambda m: "e" + m.group(1).translate(sup), disp_core)
+        clean_disp = re.sub(r"·10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)", lambda m: "e" + m.group(1).translate(_SUP_TRANS), disp).strip("() ")
+        # "(2.04e4 ± 2.1e3) N" -> "2.04e4 ± 2.1e3 N"
+        clean_disp = re.sub(r"^\(([^()]+)\)\s*", r"\1 ", clean_disp)
         unit = q_units.get(d.get("q", ""), "")
         if not unit:
-            # Infer unit from display string ("1114 s" -> "s", "0,9467 m/s²" -> "m/s²")
-            m_u = re.match(r"^\s*[+-]?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?\s*(.*)$", clean_disp)
+            m_u = re.search(r"([A-Za-zΩµμ°/%][A-Za-z0-9Ωµμ°/*^·\-]*)\s*$", clean_disp)
             unit = m_u.group(1).strip() if m_u else ""
         try:
-            d_mag = parse_quantity(clean_disp, unit)
-            parsed_derived.append((d, unit, d_mag))
+            d_mag, d_unc = parse_quantity_with_uncertainty(clean_disp, unit)
+            parsed_derived.append((d, unit, d_mag, d_unc))
         except Exception:
             continue
 
-    out = []
-    for raw_opt in options:
-        opt = {**raw_opt, "matched": False, "match_label": None}
-        if opt.get("value"):
-            for d, unit, d_mag in parsed_derived:
-                try:
-                    o_mag = parse_quantity(opt["value"], unit)
-                except Exception:
+    out = [{**raw_opt, "matched": False, "match_label": None, "_rel": 1.0} for raw_opt in options]
+    # For each derived value, pick ONLY the single closest matching option within 1.5%
+    # (prevents matching both the exact answer D=265 N and a nearby distractor C=258 N).
+    for d, unit, d_mag, d_unc in parsed_derived:
+        best_idx: int | None = None
+        best_rel = 0.015
+        for idx, opt in enumerate(out):
+            if not opt.get("value"):
+                continue
+            try:
+                o_mag, o_unc = parse_quantity_with_uncertainty(opt["value"], unit)
+            except Exception:
+                continue
+            denom = max(abs(d_mag), 1e-12)
+            rel = min(abs(o_mag - d_mag) / denom, abs(abs(o_mag) - abs(d_mag)) / denom)
+            if rel > best_rel:
+                continue
+            # If both option and derived carry ± uncertainty, require uncertainty to match too
+            if o_unc is not None and d_unc is not None and d_unc > 0:
+                if abs(o_unc - d_unc) / d_unc > 0.12:
                     continue
-                denom = max(abs(d_mag), 1e-12)
-                if abs(o_mag - d_mag) / denom <= 0.035 or abs(abs(o_mag) - abs(d_mag)) / denom <= 0.035:
-                    opt["matched"] = True
-                    opt["match_label"] = f"{d['label']} ({d['display']})"
-                    break
-        out.append(opt)
+            best_rel = rel
+            best_idx = idx
+        if best_idx is not None and best_rel < out[best_idx]["_rel"]:
+            out[best_idx]["matched"] = True
+            out[best_idx]["match_label"] = f"{d['label']} ({d['display']})"
+            out[best_idx]["_rel"] = best_rel
+
+    for opt in out:
+        opt.pop("_rel", None)
     return out
 
 

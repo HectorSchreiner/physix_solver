@@ -132,7 +132,7 @@ def bruteforce_matches(
     options: list[dict],
     topic_ids: list[str] | None = None,
     search_all_topics: bool = False,
-    tol: float = 0.025,
+    tol: float = 0.015,
     max_results: int = 6,
 ) -> dict[str, Any]:
     """Search dimensionally valid formulas (1-step + 2-step) matching any parsed answer option."""

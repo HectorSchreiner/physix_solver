@@ -52,6 +52,9 @@ def _normalize(text: str) -> str:
         s = s.replace(a, b)
     # Danish speed shorthand: km/t, m/t -> km/h, m/h (before pint interprets 't' as metric ton)
     s = re.sub(r"\b(km|m|cm|mm)\s*/\s*t\b", r"\1/h", s)
+    # Plain-digit exponents from PDF/keyboard: m/s2 -> m/s^2, rad/s2 -> rad/s^2, m2 -> m^2, s-2 -> s^-2
+    s = re.sub(r"\b(m|cm|mm|km|rad|s|K)([23])\b", r"\1^\2", s)
+    s = re.sub(r"\b(s|m|K)(-[123])\b", r"\1^\2", s)
     # astronomy: AU is the astronomical unit here, not pint's absorbance unit; Danish time and angle words
     for word, unit in (("AU", "au"), ("døgn", "day"), ("dage", "day"), ("dag", "day"), ("år", "year"),
                        ("timer", "hour"), ("time", "hour"), ("minutter", "min"), ("minut", "min"),
@@ -118,6 +121,11 @@ def _parse_single(text: str | float | int, unit: str = "", delta: bool = False) 
     return float(q.to(target).magnitude)
 
 
+_PAREN_SCI_PM_RE = re.compile(
+    r"^\s*\(\s*([^()]+?)\s*(?:±|\+/-|\+-)\s*([^()]+?)\s*\)\s*(?:[·⋅×*x]\s*10\s*\^?\s*([+-]?\d+)|e([+-]?\d+))\s*(.*)$"
+)
+
+
 def parse_quantity_with_uncertainty(
     text: str | float | int, unit: str = "", delta: bool = False
 ) -> tuple[float, float | None]:
@@ -128,8 +136,15 @@ def parse_quantity_with_uncertainty(
       - '1,4 s +- 0,01 s' (units on both; even mixed like '1,60 m +- 5 cm')
       - '1,4 s +- 0,01' (uncertainty inherits value's unit)
       - '1,4 s +- 2 %' (relative percent uncertainty)
+      - '(1,7 ± 0,1) · 10^3 kg' (parenthesized scientific notation)
       - '1,4 +- 0,01' (bare numbers in ``unit``)
     """
+    if isinstance(text, str):
+        mp = _PAREN_SCI_PM_RE.match(text.strip())
+        if mp:
+            exp = mp.group(3) or mp.group(4)
+            u_tail = mp.group(5).strip()
+            text = f"{mp.group(1).strip()}e{exp} ± {mp.group(2).strip()}e{exp} {u_tail}".strip()
     if not isinstance(text, str) or not _PM_RE.search(text):
         return _parse_single(text, unit, delta), None
 
