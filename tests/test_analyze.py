@@ -77,6 +77,22 @@ def test_danish_kmt_and_braking_to_stop():
     assert "C" in matched
 
 
+def test_gravitation_doegn_and_scientific_km_options():
+    txt = (
+        "En planet har massen m = 5.97 · 10²⁴ kg og er i cirkulært kredsløb omkring en stjerne. "
+        "Omløbstiden er 1039 døgn. Stjernen har massen M = 2.43 · 10²⁹ kg. "
+        "Hvad er afstanden fra planeten til stjernen?\n"
+        "A) 5.27 · 10⁶ km\n"
+        "G) 126 · 10⁶ km\n"
+        "H) 149 · 10⁶ km\n"
+        "I) 188 · 10⁶ km\n"
+    )
+    res = analyze.analyze_text(txt)
+    assert "gravitation" in res["chosen_topics"]
+    matched = [o["letter"] for o in res["options"] if o["matched"]]
+    assert "H" in matched
+
+
 def _minimal_pdf_with_text(lines: list[str]) -> bytes:
     """Create a valid 1-page PDF with real selectable text lines."""
     stream_lines = ["BT", "/F1 12 Tf", "72 720 Td", "18 TL"]

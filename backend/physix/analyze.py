@@ -140,7 +140,7 @@ UNIT_TOKENS = [
     "km", "cm", "mm", "µm", "um", "nm", "m",
     "kg", "mg", "µg", "ug", "g", "tons", "ton",
     "mL", "ml", "dL", "L",
-    "sekunder", "sekund", "sek", "minutter", "minut", "timer", "ms", "µs", "us", "ns", "min", "h", "s",
+    "sekunder", "sekund", "sek", "minutter", "minut", "timer", "døgn", "dage", "dag", "days", "day", "år", "years", "year", "ms", "µs", "us", "ns", "min", "h", "s",
     "mC", "µC", "uC", "nC", "pC", "C",
     "mA", "µA", "uA", "kA", "A",
     "kV", "mV", "V",
@@ -235,11 +235,16 @@ _SYM_ALIASES: dict[str, list[str]] = {
 }
 
 
+_SUP_TRANS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
+
+
 def normalize_pdf_text(raw: str) -> str:
     """Clean PDFium/Word math-font artifacts (e.g., '𝑝𝑝 = 1.0 atm', '15. C', 'kJ\\nkg⋅K')."""
     if not raw:
         return ""
-    text = unicodedata.normalize("NFKC", raw)
+    # Convert Unicode superscript exponents (10²⁴, 10⁻³, 10⁶) to 10^24 BEFORE NFKC merges them into 1024
+    text = re.sub(r"10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)", lambda m: "10^" + m.group(1).translate(_SUP_TRANS), raw)
+    text = unicodedata.normalize("NFKC", text)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = text.replace("\u00a0", " ").replace("−", "-").replace("–", "-")
     text = text.replace("∙", "·").replace("⋅", "·")
@@ -465,8 +470,15 @@ def _match_quantity(
         if p_el and dim is not None and p_el.get("dim") == dim:
             return p_el
 
-    # 1. Explicit symbol match
+    # 1. Explicit symbol match (exact case first so 'M' != 'm', 'T' != 't', 'V' != 'v')
     if sym:
+        sym_clean = unicodedata.normalize("NFKC", sym).strip()
+        for q in quantities:
+            if not dim_ok(q) or q["id"] in used_qs:
+                continue
+            qsym_exact = q.get("sym", "").replace("\\", "").replace("{", "").replace("}", "").strip()
+            if q["id"] == sym_clean or qsym_exact == sym_clean:
+                return q
         ns = _norm_sym(sym)
         alias_ids = _SYM_ALIASES.get(ns, [])
         candidates = []
@@ -804,6 +816,8 @@ def analyze_text(
 ) -> dict:
     """Pure text analysis pipeline (also directly unit-testable without a PDF)."""
     warnings: list[str] = []
+    question_text = normalize_pdf_text(question_text)
+    answer_text = normalize_pdf_text(answer_text)
     if not answer_text and question_text:
         question_text, answer_text = split_question_and_answers(question_text)
 

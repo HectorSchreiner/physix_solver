@@ -1,6 +1,8 @@
 import { KeyboardEvent, MouseEvent as ReactMouseEvent, MutableRefObject, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { AnalyzeResult, Block, Box, Draft, ExamQuestion, ExamSet, ExamWork, Topic, examsetsApi, topicsApi } from "../api";
+import { AnalyzeResult, Block, Box, BruteforceResult, Draft, ExamQuestion, ExamSet, ExamWork, Topic, examsetsApi, topicsApi } from "../api";
+import { Tex } from "../components/Math";
+import { daNumber } from "../numfmt";
 import { FolderIcon, LockIcon, OpenExamButton, useExamOpener } from "../components/ExamOpen";
 import { Ask, Confirm, FileMenu, FileView } from "../components/FileMenu";
 import { Loading, MainToolbar } from "../components/Layout";
@@ -1709,12 +1711,24 @@ function QuestionFigure(props: {
     try { localStorage.setItem(storeKey, JSON.stringify(boxes)); } catch { /* ignore */ }
   }, [storeKey, boxes]);
 
+  const resKey = `physix.analyze.result.${setId}.${q.n}`;
   const [markMode, setMarkMode] = useState<"off" | "q" | "a">("off");
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<AnalyzeResult | null>(null);
+  const [result, setResult] = useState<AnalyzeResult | null>(() => {
+    try { return JSON.parse(localStorage.getItem(resKey) ?? "null"); } catch { return null; }
+  });
   const [liveOptions, setLiveOptions] = useState<AnalyzeResult["options"] | null>(null);
+  const [bfBusy, setBfBusy] = useState(false);
+  const [bfAll, setBfAll] = useState(false);
+  const [bfRes, setBfRes] = useState<BruteforceResult | null>(null);
+  useEffect(() => {
+    try {
+      if (result) localStorage.setItem(resKey, JSON.stringify(result));
+      else localStorage.removeItem(resKey);
+    } catch { /* ignore */ }
+  }, [resKey, result]);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   // Re-match parsed answer options whenever the student edits and re-runs the page's Opgave-solver
@@ -1743,6 +1757,29 @@ function QuestionFigure(props: {
       x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
       y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
     };
+  };
+
+  const solverRows = useMemo(
+    () => blocks.flatMap((b) => (b.kind === "solver" ? (b.session.rows ?? []) : [])),
+    [blocks],
+  );
+  const runBruteforce = async (allTopicsFlag = bfAll) => {
+    if (!result?.options?.length) return;
+    setBfBusy(true);
+    try {
+      const useRows = solverRows.length ? solverRows : (result.rows ?? []);
+      const r = await examsetsApi.bruteforce({
+        rows: useRows,
+        options: result.options,
+        topics: topics.length ? topics.map((t) => t.id) : result.chosen_topics,
+        search_all_topics: allTopicsFlag,
+      });
+      setBfRes(r);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Formelsøgning fejlede.");
+    } finally {
+      setBfBusy(false);
+    }
   };
 
   const runAnalyze = async () => {
@@ -1895,6 +1932,55 @@ function QuestionFigure(props: {
                 Åbn {result.sim.title}
               </Link>
             </p>
+          ) : null}
+          {result.options.length ? (
+            <div className="bf-bar">
+              <button type="button" className="btn btn--small" disabled={bfBusy} onClick={() => void runBruteforce(bfAll)}>
+                {bfBusy ? "Søger formler …" : "Søg matchende formel"}
+              </button>
+              <label className="sim-check">
+                <input type="checkbox" checked={bfAll} onChange={(e) => setBfAll(e.target.checked)} />
+                Søg i alle emner
+              </label>
+              {bfRes ? <span className="muted small">({bfRes.checked_formulas} kombinationer tjekket)</span> : null}
+            </div>
+          ) : null}
+          {bfRes ? (
+            <div className="bf-results">
+              {bfRes.matches.length ? (
+                <ul className="bf-list">
+                  {bfRes.matches.map((m, i) => (
+                    <li key={`${m.letter}-${m.formula_id}-${i}`} className="bf-item">
+                      <div className="bf-item-head">
+                        <span className="bf-letter">{m.letter})</span>
+                        <Link to={`/emne/${m.topic_id}/${m.formula_id}`} className="link-btn"><strong>{m.formula}</strong></Link>
+                        {!m.in_page_topic ? <span className="muted small">({m.topic_title})</span> : null}
+                        <span className="bf-val">{daNumber(m.computed_display)}</span>
+                        <span className="muted small">afv. {daNumber(String(m.rel_error_pct))} %</span>
+                        <button type="button" className="btn btn--small" onClick={() => pickSuggested(m.letter)}>
+                          {pickedSet.has(m.letter) ? `✓ ${m.letter}` : `Vælg ${m.letter}`}
+                        </button>
+                      </div>
+                      <div className="bf-assign">
+                        {m.assignment.map((a, j) => (
+                          <span key={j}>
+                            {j > 0 ? " · " : ""}
+                            <Tex tex={a.sym} /> = {daNumber(a.value)}
+                            {a.via ? <span className="muted"> (fra {a.via})</span> : null}
+                          </span>
+                        ))}
+                      </div>
+                      <details className="analyze-details">
+                        <summary>Vis udregning</summary>
+                        <div className="bf-steps">
+                          {m.steps.map((st, k) => <Tex key={k} tex={st.latex} block />)}
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              ) : bfRes.note ? <p className="analyze-warn">{bfRes.note}</p> : null}
+            </div>
           ) : null}
           {result.warnings.map((w, i) => <p key={i} className="analyze-warn">{w}</p>)}
           <details className="analyze-details">

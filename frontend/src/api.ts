@@ -349,6 +349,28 @@ export type AnalyzeResult = {
   warnings: string[];
 };
 
+export type BruteforceMatch = {
+  letter: string;
+  option_text: string;
+  formula_id: string;
+  formula: string;
+  topic_id: string;
+  topic_title: string;
+  in_page_topic: boolean;
+  unknown_sym: string;
+  unknown_label: string;
+  computed_display: string;
+  rel_error_pct: number;
+  used_count: number;
+  assignment: { sym: string; label: string; value: string; via?: string | null }[];
+  steps: { text: string; latex: string }[];
+};
+export type BruteforceResult = {
+  matches: BruteforceMatch[];
+  checked_formulas: number;
+  note: string | null;
+};
+
 export const examsetsApi = {
   list: () => request<ExamSetSummary[]>("/api/examsets"),
   open: (file: File) =>
@@ -370,6 +392,8 @@ export const examsetsApi = {
     request<AnalyzeResult>(`/api/examsets/${id}/questions/${n}/analyze`, { method: "POST", body: JSON.stringify(body) }),
   matchOptions: (options: AnalyzeOption[], results: { q: string; label: string; display: string }[]) =>
     request<{ options: AnalyzeOption[] }>("/api/analyze/match", { method: "POST", body: JSON.stringify({ options, results }) }),
+  bruteforce: (body: { rows: SolverRow[]; options: AnalyzeOption[]; topics: string[]; search_all_topics?: boolean }) =>
+    request<BruteforceResult>("/api/analyze/bruteforce", { method: "POST", body: JSON.stringify(body) }),
   addImage: (id: string, n: number, image: Blob) =>
     request<ExamQuestion>(`/api/examsets/${id}/questions/${n}/images`, {
       method: "POST", body: image, headers: { "Content-Type": image.type || "application/octet-stream" },

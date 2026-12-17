@@ -21,7 +21,7 @@ from .calc import CalcError, convert_quantity, explore
 from .calc import explore_many
 from .calc import solve as solve_formula
 from .topics import topic, topic_summaries
-from . import analyze, examsets, simtools
+from . import analyze, bruteforce, examsets, simtools
 
 load_all()
 app = FastAPI(title="Physix solver", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -412,6 +412,23 @@ class MatchOptionsRequest(BaseModel):
 @app.post("/api/analyze/match")
 def analyze_match_options(req: MatchOptionsRequest) -> dict:
     return {"options": analyze.match_options_with_derived(req.options, req.results)}
+
+
+class BruteforceRequest(BaseModel):
+    rows: list[dict[str, Any]] = []
+    options: list[dict[str, Any]] = []
+    topics: list[str] = []
+    search_all_topics: bool = False
+
+
+@app.post("/api/analyze/bruteforce")
+def analyze_bruteforce(req: BruteforceRequest) -> dict:
+    return bruteforce.bruteforce_matches(
+        rows=req.rows,
+        options=req.options,
+        topic_ids=req.topics,
+        search_all_topics=req.search_all_topics,
+    )
 
 
 @app.delete("/api/examsets/{set_id}/questions/{n}")
